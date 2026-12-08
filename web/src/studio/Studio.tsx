@@ -291,6 +291,7 @@ export default function Studio() {
   const [left, setLeft] = useState<"add" | "media" | "layers">("add");
   const [preview, setPreview] = useState(false);
   const [compat, setCompat] = useState(false);
+  const [check, setCheck] = useState(false);
   const [importing, setImporting] = useState(false);
   const [mq, setMq] = useState("");
 
@@ -315,6 +316,7 @@ export default function Studio() {
         </div>
         <span className={`save-state ${saveState}`} role="status">{!write ? "Read only" : { saved: "All changes saved", pending: "Unsaved changes", saving: "Saving…", error: "Save failed", conflict: "Edited elsewhere" }[saveState]}</span>
         <div className="row" style={{ marginLeft: "auto", gap: 6 }}>
+          <button className="btn small" onClick={() => setCheck(true)}>Design check</button>
           <button className={`btn small compat-${worst}`} onClick={() => setCompat(true)}>Compatibility</button>
           {write && <button className="btn small" onClick={() => setImporting(true)}>Import design</button>}
           {meta.approval_status === "pending" && can("content.approve") && <button className="btn small" onClick={() => run(() => post(`/layouts/${id}/approve`), "Approved").then(() => setMeta({ ...meta, approval_status: "approved" }))}>Approve</button>}
@@ -387,8 +389,47 @@ export default function Studio() {
         {compatRows.map((r) => <div key={r.platform} className="compat-row"><span className={`badge ${r.level === "ok" ? "live" : r.level === "bad" ? "fault" : "tally"}`}>{r.level === "ok" ? "fine" : r.level === "bad" ? "will not play correctly" : "check"}</span><b>{r.platform}</b>
           {r.notes.length > 0 && <ul>{r.notes.map((n) => <li key={n}>{n}</li>)}</ul>}</div>)}
       </Modal>}
+      {check && <DesignCheck doc={doc} width={meta.width} height={meta.height} onClose={() => setCheck(false)} onSelect={(eid) => { setSel(expandGroups([eid])); setCheck(false); }} />}
       {importing && <ImportDesign onClose={() => setImporting(false)} onDone={(r) => { setImporting(false); reloadMedia(); if (r.layout_ids?.length) { toast(`Imported ${r.pages} page${r.pages > 1 ? "s" : ""}${r.playlist_id ? " and created a playlist" : ""}`); nav(`/studio/${r.layout_ids[0]}`); } }} />}
     </div>
+  );
+}
+
+const PURPOSE_OPTS: [string, string][] = [["", "General"], ["menu", "Menu board"], ["info", "Information board"], ["window", "Window signage"], ["promo", "Promotion"], ["event", "Conference and events"], ["wayfinding", "Wayfinding"], ["room", "Meeting rooms"], ["kpi", "Data and KPIs"], ["safety", "Safety"], ["welcome", "Welcome screen"]];
+
+/** Reviews the layout for legibility at the viewing distance, contrast, word count and unfinished widgets. */
+function DesignCheck({ doc, width, height, onClose, onSelect }: { doc: Doc; width: number; height: number; onClose: () => void; onSelect: (id: string) => void }) {
+  const [distance, setDistance] = useState(() => Number(localStorage.getItem("sm-dc-distance")) || 3);
+  const [screen, setScreen] = useState(() => Number(localStorage.getItem("sm-dc-screen")) || 55);
+  const [purpose, setPurpose] = useState(() => localStorage.getItem("sm-dc-purpose") || "");
+  const [res, setRes] = useState<any>(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    localStorage.setItem("sm-dc-distance", String(distance)); localStorage.setItem("sm-dc-screen", String(screen)); localStorage.setItem("sm-dc-purpose", purpose);
+    const h = setTimeout(() => post("/templates/design-check", { document: doc, width, height, distance_m: distance || 3, screen_in: screen || 55, purpose: purpose || null })
+      .then((r) => { setRes(r); setErr(""); }).catch((e) => setErr(e.message)), 200);
+    return () => clearTimeout(h);
+  }, [doc, width, height, distance, screen, purpose]);
+  const label = { error: "fix", warn: "check", tip: "tip" } as Record<string, string>;
+  const badge = { error: "fault", warn: "tally", tip: "" } as Record<string, string>;
+  return (
+    <Modal title="Design check" onClose={onClose} footer={<button className="btn primary" onClick={onClose}>Close</button>}>
+      <div className="row" style={{ gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>
+        <select className="input" style={{ width: 180 }} value={purpose} onChange={(e) => setPurpose(e.target.value)} aria-label="Screen purpose">{PURPOSE_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <label className="mini">Viewed from <input className="input" style={{ width: 70 }} type="number" min={0.5} step={0.5} value={distance} onChange={(e) => setDistance(Number(e.target.value))} /> m</label>
+        <label className="mini">on a <input className="input" style={{ width: 70 }} type="number" min={10} value={screen} onChange={(e) => setScreen(Number(e.target.value))} /> inch screen</label>
+      </div>
+      {err && <div className="banner fault">{err}</div>}
+      {res && <>
+        <p className="muted" style={{ marginTop: 0 }}>Text should be at least <b>{res.min_text_px}px</b> on this canvas to read from {distance} m. About {res.words} words on screen.</p>
+        {res.findings.length === 0 ? <div className="banner ok">No problems found.</div> :
+          <ul className="dc-list">{res.findings.map((f: any, i: number) => <li key={i}>
+            <span className={`badge ${badge[f.level]}`}>{label[f.level]}</span>
+            <span>{f.message}</span>
+            {f.id && <button className="btn small ghost" onClick={() => onSelect(f.id)}>Select</button>}
+          </li>)}</ul>}
+      </>}
+    </Modal>
   );
 }
 

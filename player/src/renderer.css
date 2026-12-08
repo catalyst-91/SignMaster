@@ -95,6 +95,7 @@
 .sm-cal-loc, .sm-cal-time { font-size: .65em; opacity: .7; }
 .sm-cal-state { font-size: 1.8em; font-weight: 800; }
 .sm-cal-state.busy { color: #f87171; } .sm-cal-state.free { color: #4ade80; }
+.sm-cal-state.plain { color: inherit; }
 .sm-cal-now { margin-top: .4em; } .sm-cal-next { margin-top: 1em; font-size: .7em; opacity: .85; }
 .sm-cal-next span { text-transform: uppercase; letter-spacing: .1em; font-weight: 700; margin-right: .4em; }
 .sm-cal-empty { opacity: .6; }

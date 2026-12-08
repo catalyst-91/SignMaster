@@ -3,14 +3,16 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import recommend
 from ..audit import audit
 from ..integrations import SECRET_KEYS
 from ..datasources import KINDS as DS_KINDS, payload as ds_payload, refresh as ds_refresh
@@ -266,23 +268,92 @@ def approve_layout(lid: int, approved: bool = True, actor: Actor = Depends(requi
 
 
 # --------------------------------------------------------------- templates
-def builtin_templates() -> list[dict[str, Any]]:
+@lru_cache(maxsize=1)
+def _load_builtins() -> tuple[dict[str, Any], ...]:
     out = []
     for p in sorted(TEMPLATE_DIR.glob("*.json")):
         t = json.loads(p.read_text(encoding="utf-8"))
         t["key"] = p.stem
+        t["builtin"] = True
+        t.setdefault("orientation", "portrait" if t["height"] > t["width"] else "landscape")
         out.append(t)
+    return tuple(out)
+
+
+def builtin_templates() -> list[dict[str, Any]]:
+    return [json.loads(json.dumps(t)) for t in _load_builtins()]
+
+
+SUMMARY_KEYS = ("key", "name", "category", "width", "height", "description", "builtin", "duration_ms", "purpose",
+                "orientation", "theme", "mood", "tags", "needs")
+
+
+def _custom_templates(db: Session, full: bool) -> list[dict[str, Any]]:
+    out = []
+    for lay in db.scalars(select(Layout).where(Layout.is_template.is_(True))):
+        d = {**ser_layout(lay, full=full), "key": f"layout:{lay.id}", "category": lay.template_category, "builtin": False,
+             "orientation": "portrait" if lay.height > lay.width else "landscape",
+             "purpose": (lay.template_category or "").lower() or None, "tags": [], "needs": []}
+        if full:
+            d["document"] = lay.document
+        out.append(d)
     return out
 
 
 @router.get("/templates")
-def list_templates(actor: Actor = Depends(require("content.read")), db: Session = Depends(get_db)):
-    builtins = [{"key": t["key"], "name": t["name"], "category": t.get("category"), "width": t["width"],
-                 "height": t["height"], "description": t.get("description", ""), "builtin": True,
-                 "document": t["document"], "duration_ms": t.get("duration_ms", 15000)} for t in builtin_templates()]
-    custom = [{**ser_layout(lay), "key": f"layout:{lay.id}", "category": lay.template_category, "builtin": False}
-              for lay in db.scalars(select(Layout).where(Layout.is_template.is_(True)))]
-    return builtins + custom
+def list_templates(full: bool = False, actor: Actor = Depends(require("content.read")), db: Session = Depends(get_db)):
+    """Built-in and saved templates. Summaries by default; fetch a document with /templates/doc/{key}."""
+    builtins = [t if full else {k: t.get(k) for k in SUMMARY_KEYS} for t in _load_builtins()]
+    return builtins + _custom_templates(db, full)
+
+
+@router.get("/templates/doc/{key}")
+def get_template(key: str, response: Response, actor: Actor = Depends(require("content.read")), db: Session = Depends(get_db)):
+    if key.startswith("layout:"):
+        lay = get_or_404(db, Layout, int(key.split(":")[1]) if key.split(":")[1].isdigit() else 0, "Template")
+        return {**ser_layout(lay), "key": key, "builtin": False}
+    t = next((t for t in _load_builtins() if t["key"] == key), None)
+    if t is None:
+        raise HTTPException(404, "Template not found")
+    response.headers["Cache-Control"] = "private, max-age=3600"
+    return t
+
+
+@router.get("/templates/purposes")
+def template_purposes(actor: Actor = Depends(require("content.read"))):
+    counts: dict[str, int] = {}
+    for t in _load_builtins():
+        counts[t.get("purpose") or "info"] = counts.get(t.get("purpose") or "info", 0) + 1
+    return [{"key": k, "label": v["label"], "hint": v["hint"], "count": counts.get(k, 0)} for k, v in recommend.PURPOSES.items()]
+
+
+@router.get("/templates/recommend")
+def recommend_templates(purpose: str | None = None, orientation: str | None = None, mood: str | None = None,
+                        distance_m: float = Query(3.0, gt=0, le=200), screen_in: float = Query(55.0, ge=7, le=400),
+                        limit: int = Query(12, ge=1, le=60),
+                        actor: Actor = Depends(require("content.read")), db: Session = Depends(get_db)):
+    if orientation not in (None, "", "landscape", "portrait"):
+        raise HTTPException(422, "orientation must be landscape or portrait")
+    kinds = {ds.kind for ds in db.scalars(select(DataSource))}
+    if "json_url" in kinds:
+        kinds.add("json")
+    pool = list(_load_builtins()) + _custom_templates(db, True)
+    return recommend.recommend(pool, purpose or None, orientation or None, mood or None, distance_m, screen_in, kinds, limit)
+
+
+class DesignCheckIn(BaseModel):
+    document: dict[str, Any]
+    width: int = Field(default=1920, ge=64, le=16384)
+    height: int = Field(default=1080, ge=64, le=16384)
+    distance_m: float = Field(default=3.0, gt=0, le=200)
+    screen_in: float = Field(default=55.0, ge=7, le=400)
+    purpose: str | None = None
+
+
+@router.post("/templates/design-check")
+def design_check(body: DesignCheckIn, actor: Actor = Depends(require("content.read")), db: Session = Depends(get_db)):
+    ids = set(db.scalars(select(DataSource.id)))
+    return recommend.design_check(body.document, body.width, body.height, body.distance_m, body.screen_in, body.purpose, ids)
 
 
 class FromTemplateIn(BaseModel):

@@ -361,6 +361,37 @@ async def import_design(file: UploadFile = File(...), name: str = Form(""), make
     return {"layout_ids": [lay.id for lay in layouts], "playlist_id": playlist_id, "pages": len(layouts)}
 
 
+_COLOR = r"^#[0-9a-fA-F]{6}$"
+
+
+@router.get("/tools/qr")
+def qr_tool(data: str = Query(..., min_length=1, max_length=2000), fmt: str = Query("svg", pattern="^(svg|png)$"),
+            dark: str = Query("#000000", pattern=_COLOR), light: str = Query("#ffffff", pattern=_COLOR),
+            error: str = Query("m", pattern="^[lmqhLMQH]$"), scale: int = Query(10, ge=1, le=40), border: int = Query(2, ge=0, le=10),
+            download: bool = False, actor: Actor = Depends(require("content.read"))):
+    """QR code generator: SVG or PNG, custom colours and error correction."""
+    import io
+
+    import segno
+    from fastapi.responses import Response
+    try:
+        qr = segno.make(data, error=error.lower())
+    except Exception as exc:  # data too long for a QR code at this error level
+        raise HTTPException(422, f"Cannot encode this text as a QR code: {exc}")
+    buf = io.BytesIO()
+    if fmt == "png":
+        qr.save(buf, kind="png", scale=scale, border=border, dark=dark, light=light)
+        media_type = "image/png"
+    else:
+        qr.save(buf, kind="svg", scale=scale, border=border, dark=dark, light=light, xmldecl=False)
+        media_type = "image/svg+xml"
+        size = qr.symbol_size(scale=scale, border=border)
+        svg = buf.getvalue().replace(b"<svg ", f'<svg viewBox="0 0 {size[0]} {size[1]}" '.encode(), 1)
+        buf = io.BytesIO(svg)
+    headers = {"Content-Disposition": f'attachment; filename="qr-code.{fmt}"'} if download else {}
+    return Response(buf.getvalue(), media_type=media_type, headers=headers)
+
+
 @router.get("/tools/qr.svg")
 def qr_preview(data: str = Query("", max_length=2000), actor: Actor = Depends(require("content.read"))):
     """QR code preview for the Studio (players receive the same SVG in their manifest)."""

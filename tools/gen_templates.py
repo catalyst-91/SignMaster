@@ -4,7 +4,11 @@ Document format: see docs/STUDIO_FORMAT.md. Coordinates are layout pixels.
 Run: python tools/gen_templates.py
 """
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from template_blueprints import BLUEPRINTS, THEMES, Canvas  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / "server" / "signmaster" / "templates_lib"
 FONT = "Inter, 'Segoe UI', Roboto, Arial, sans-serif"
@@ -34,13 +38,51 @@ def rect(x, y, w, h, fill, radius=0, **style):
     return el("shape", x, y, w, h, {"shape": "rect"}, {"fill": fill, "radius": radius, **style}, name="Panel")
 
 
-def save(key, name, category, desc, w, h, bg, elements, duration=15000):
+PURPOSE_BY_CATEGORY = {"Welcome": "welcome", "Menus": "menu", "Advertising": "promo", "Events": "event",
+                       "Announcements": "info", "Weather": "info", "Information": "info", "Wayfinding": "wayfinding"}
+NEEDS = {"weather": "weather", "rss": "rss", "ticker": None, "datatable": "json", "datavalue": "json",
+         "calendar": "ical", "social": "instagram"}
+
+
+def _needs(elements):
+    out = []
+    for e in elements:
+        k = NEEDS.get(e["type"])
+        if k and k not in out and "datasource_id" in e.get("props", {}):
+            out.append(k)
+    return out
+
+
+def save(key, name, category, desc, w, h, bg, elements, duration=15000, purpose=None, theme=None, mood=None,
+         tags=None, needs=None):
     global _n
     doc = {"version": 1, "background": bg, "elements": elements}
-    (OUT / f"{key}.json").write_text(json.dumps({"name": name, "category": category, "description": desc,
-                                                 "width": w, "height": h, "duration_ms": duration,
-                                                 "document": doc}, indent=1))
+    (OUT / f"{key}.json").write_text(json.dumps({
+        "name": name, "category": category, "description": desc, "width": w, "height": h, "duration_ms": duration,
+        "purpose": purpose or PURPOSE_BY_CATEGORY.get(category, "info"),
+        "orientation": "portrait" if h > w else "landscape",
+        "theme": theme, "mood": mood, "tags": tags or [], "needs": needs if needs is not None else _needs(elements),
+        "document": doc}, separators=(",", ":")))
     _n = 0
+
+
+def write_blueprints():
+    count = 0
+    for bp in BLUEPRINTS:
+        for tk in bp.themes:
+            t = THEMES[tk]
+            for orient in bp.orientations:
+                w, h = (1920, 1080) if orient == "landscape" else (1080, 1920)
+                c = Canvas(w, h, t)
+                bp.build(c)
+                bg = {"color": t.bg}
+                if t.gradient:
+                    bg["gradient"] = t.gradient
+                suffix = "" if len(bp.themes) == 1 else f", {t.label}"
+                save(f"{bp.key}-{tk}-{orient}", f"{bp.name}{suffix}", bp.category, bp.description, w, h, bg, c.els,
+                     bp.duration, bp.purpose, tk, t.mood, bp.tags, bp.needs)
+                count += 1
+    return count
 
 
 def main():
@@ -126,7 +168,7 @@ def main():
              text(100, 60, 1200, 100, "Local Weather", 80, weight=800),
              el("clock", 1400, 60, 420, 100, {"format": "24h"}, {"color": "#fff", "fontSize": 80, "fontWeight": 700, "fontFamily": FONT, "align": "right"}),
              el("weather", 100, 200, 1720, 760, {"datasource_id": None, "mode": "full"}, {"color": "#fff", "fontFamily": FONT, "fontSize": 40}, name="Weather"),
-             text(100, 990, 1720, 50, "Weather data by Open-Meteo.com", 24, color="#e0f2fe", weight=400, align="right"),
+             text(100, 990, 1720, 50, "Weather data by Open-Meteo.com", 30, color="#e0f2fe", weight=400, align="right"),
          ])
 
     # 8 Corporate info display with news ticker
@@ -201,7 +243,8 @@ def main():
              text(100, 980, 1400, 60, "Supporting message and call to action", 40, color="#d4d4d8", weight=500,
                   anim={"in": "slide-up", "out": "none", "duration_ms": 700, "delay_ms": 800}),
          ])
-    print("templates written to", OUT)
+    n = write_blueprints()
+    print(f"{n} blueprint templates plus 13 classics written to", OUT)
 
 
 if __name__ == "__main__":

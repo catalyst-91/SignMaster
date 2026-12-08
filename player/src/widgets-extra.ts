@@ -37,10 +37,10 @@ function timer(ctx: RenderContext, e: LayoutElement, dir: "down" | "up"): Widget
   let last = "";
   const tick = (now: number) => {
     let html: string;
-    if (isNaN(at)) html = esc(p.label || "");
-    else if (dir === "down" && at - now <= 0) html = esc(p.done_text || "00:00:00");
+    // No date set yet: show a zero value so the design previews at its real size.
+    if (dir === "down" && !isNaN(at) && at - now <= 0) html = esc(p.done_text || "00:00:00");
     else {
-      const body = formatDuration(dir === "down" ? at - now : now - at, fmt);
+      const body = formatDuration(isNaN(at) ? 0 : dir === "down" ? at - now : now - at, fmt);
       const isHtml = fmt === "boxes";
       html = `${p.label ? `<span class="sm-cd-label">${esc(p.label)}</span>` : ""}${isHtml ? body : `<span class="sm-cd-value">${esc(body)}</span>`}${p.suffix ? `<span class="sm-cd-suffix">${esc(p.suffix)}</span>` : ""}`;
     }
@@ -217,7 +217,7 @@ export function calendarWidget(ctx: RenderContext, e: LayoutElement): Widget {
     if (p.mode === "now_next") {
       const cur = evs.find((x) => Date.parse(x.start) <= now);
       const next = evs.find((x) => Date.parse(x.start) > now);
-      html = `<div class="sm-cal-state ${cur ? "busy" : "free"}">${cur ? esc(p.busy_text || "In use") : esc(p.free_text || "Available")}</div>
+      html = `<div class="sm-cal-state ${cur ? "busy" : "free"}${p.state_colors === false ? " plain" : ""}">${cur ? esc(p.busy_text || "In use") : esc(p.free_text || "Available")}</div>
         ${cur ? `<div class="sm-cal-now"><div class="sm-cal-title">${esc(cur.title)}</div><div class="sm-cal-time">until ${time(cur.end)}</div></div>` : ""}
         ${next ? `<div class="sm-cal-next"><span>Next</span> ${esc(next.title)} · ${day(next.start) === day(new Date(now).toISOString()) ? "" : day(next.start) + " "}${time(next.start, next.all_day)}</div>` : ""}`;
     } else {

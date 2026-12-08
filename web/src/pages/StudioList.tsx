@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ago, del, post, useApi } from "../api";
+import { ago, del, get, post, useApi } from "../api";
 import { useAuth } from "../auth";
 import { Confirm, Empty, Field, Modal, PageHead, Tabs, useAction } from "../ui";
 import { LayoutThumb } from "../studio/LayoutThumb";
@@ -13,7 +13,6 @@ export default function StudioList() {
   const run = useAction();
   const [tab, setTab] = useState<"layouts" | "templates">("layouts");
   const { data: layouts, reload } = useApi<any[]>("/layouts");
-  const { data: templates } = useApi<any[]>("/templates");
   const [create, setCreate] = useState<null | { template?: any }>(null);
   const [delq, setDelq] = useState<any>(null);
   const write = can("content.write");
@@ -33,11 +32,7 @@ export default function StudioList() {
               <button className="btn small ghost" onClick={() => run(() => post(`/layouts/${l.id}/duplicate`), "Duplicated").then(reload)}>Duplicate</button>
               <button className="btn small ghost" onClick={() => setDelq(l)}>Delete</button></div>}
           </div>))}</div>)}
-      {tab === "templates" && <div className="media-grid large">{templates?.map((t) => (
-        <button key={t.key} className="media-card" onClick={() => write && setCreate({ template: t })}>
-          <div className="thumb" style={{ aspectRatio: `${t.width}/${t.height}` }}>{t.thumbnail ? <img src={t.thumbnail} alt="" /> : <LayoutThumb layout={t} />}</div>
-          <div className="name">{t.name}</div><div className="muted meta">{t.category}, {t.width}×{t.height}</div>
-        </button>))}</div>}
+      {tab === "templates" && <TemplateBrowser onPick={(t) => write && setCreate({ template: t })} />}
       {create && <CreateModal template={create.template} onClose={() => setCreate(null)} onCreated={(id) => nav(`/studio/${id}`)} />}
       {delq && <Confirm text={`Delete ${delq.name}? Playlists and schedules that use it stop showing it.`} onClose={() => setDelq(null)} onYes={() => run(() => del(`/layouts/${delq.id}`), "Layout deleted").then(reload)} />}
     </>
@@ -65,5 +60,102 @@ function CreateModal({ template, onClose, onCreated }: { template?: any; onClose
           <Field label="Height"><input className="input" type="number" min={64} max={16384} value={h} onChange={(e) => { setH(Number(e.target.value)); setPreset(-1); }} /></Field></div>
       </>}
     </Modal>
+  );
+}
+
+const docCache = new Map<string, Promise<any>>();
+function loadDoc(key: string) {
+  if (!docCache.has(key)) docCache.set(key, get(`/templates/doc/${encodeURIComponent(key)}`).catch((e) => { docCache.delete(key); throw e; }));
+  return docCache.get(key)!;
+}
+
+/** Renders a template thumbnail only once the card scrolls into view. */
+function LazyTemplateThumb({ t }: { t: any }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState<any>(null);
+  useEffect(() => {
+    if (t.thumbnail || !ref.current) return;
+    const io = new IntersectionObserver((ents) => {
+      if (ents.some((e) => e.isIntersecting)) { io.disconnect(); loadDoc(t.key).then(setFull).catch(() => {}); }
+    }, { rootMargin: "300px" });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [t.key, t.thumbnail]);
+  return <div ref={ref} className="thumb" style={{ aspectRatio: `${t.width}/${t.height}` }}>
+    {t.thumbnail ? <img src={t.thumbnail} alt="" /> : full ? <LayoutThumb layout={full} /> : <span className="muted">{t.width}×{t.height}</span>}</div>;
+}
+
+const MOODS: [string, string][] = [["", "Any look"], ["calm", "Calm"], ["bold", "Bold"], ["fresh", "Fresh"], ["warm", "Warm"], ["premium", "Premium"], ["playful", "Playful"], ["alert", "High visibility"]];
+
+function TemplateCard({ t, onPick, reasons }: { t: any; onPick: (t: any) => void; reasons?: string[] }) {
+  return (
+    <button className="media-card tpl-card" onClick={() => onPick(t)} title={t.description}>
+      <LazyTemplateThumb t={t} />
+      <div className="name">{t.name}</div>
+      <div className="muted meta">{t.orientation === "portrait" ? "Portrait" : "Landscape"}{t.category ? `, ${t.category}` : ""}</div>
+      {reasons && reasons.length > 0 && <ul className="tpl-reasons">{reasons.slice(0, 3).map((r) => <li key={r}>{r}</li>)}</ul>}
+    </button>
+  );
+}
+
+function TemplateBrowser({ onPick }: { onPick: (t: any) => void }) {
+  const { data: templates } = useApi<any[]>("/templates");
+  const { data: purposes } = useApi<any[]>("/templates/purposes");
+  const [purpose, setPurpose] = useState("");
+  const [orientation, setOrientation] = useState("");
+  const [mood, setMood] = useState("");
+  const [distance, setDistance] = useState(3);
+  const [screen, setScreen] = useState(55);
+  const [q, setQ] = useState("");
+  const [rec, setRec] = useState<any>(null);
+  useEffect(() => {
+    if (!purpose) { setRec(null); return; }
+    const params = new URLSearchParams({ purpose, distance_m: String(distance || 3), screen_in: String(screen || 55), limit: "8" });
+    if (orientation) params.set("orientation", orientation);
+    if (mood) params.set("mood", mood);
+    const h = setTimeout(() => get(`/templates/recommend?${params}`).then(setRec).catch(() => setRec(null)), 200);
+    return () => clearTimeout(h);
+  }, [purpose, orientation, mood, distance, screen]);
+  const byKey = useMemo(() => new Map((templates || []).map((t) => [t.key, t])), [templates]);
+  const list = (templates || []).filter((t) => (!purpose || t.purpose === purpose) && (!orientation || t.orientation === orientation)
+    && (!mood || t.mood === mood || !t.mood) && (!q || `${t.name} ${t.description} ${(t.tags || []).join(" ")}`.toLowerCase().includes(q.toLowerCase())));
+  const adv = rec?.advice;
+  return (
+    <div className="tpl-browser">
+      <section className="panel tpl-chooser" aria-label="Help me choose">
+        <div className="tpl-chooser-head">
+          <div><h3>What is the screen for?</h3><p className="muted">Pick a purpose and we'll suggest designs and the text sizes that will read well where the screen is.</p></div>
+        </div>
+        <div className="chips" role="group" aria-label="Purpose">
+          <button className={`chip ${purpose === "" ? "on" : ""}`} onClick={() => setPurpose("")}>Everything</button>
+          {(purposes || []).filter((p) => p.count > 0).map((p) => <button key={p.key} className={`chip ${purpose === p.key ? "on" : ""}`} title={p.hint} onClick={() => setPurpose(p.key)}>{p.label}</button>)}
+        </div>
+        <div className="row tpl-filters">
+          <div className="seg-ctl" role="group" aria-label="Orientation">
+            {[["", "Any"], ["landscape", "Landscape"], ["portrait", "Portrait"]].map(([v, l]) => <button key={v} className={orientation === v ? "on" : ""} onClick={() => setOrientation(v)}>{l}</button>)}
+          </div>
+          <select className="input" style={{ width: 170 }} aria-label="Look" value={mood} onChange={(e) => setMood(e.target.value)}>{MOODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <label className="mini">Viewed from <input className="input" style={{ width: 70 }} type="number" min={0.5} max={100} step={0.5} value={distance} onChange={(e) => setDistance(Number(e.target.value))} /> m</label>
+          <label className="mini">on a <input className="input" style={{ width: 70 }} type="number" min={10} max={300} value={screen} onChange={(e) => setScreen(Number(e.target.value))} /> inch screen</label>
+          <input className="input" style={{ width: 220, marginLeft: "auto" }} placeholder="Search templates" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search templates" />
+        </div>
+        {adv && <div className="tpl-advice">
+          <div className="tpl-sizes">
+            <div><b>{adv.headline_px}px</b><span>headlines</span></div>
+            <div><b>{adv.body_text_px}px</b><span>body text</span></div>
+            <div><b>{adv.min_text_px}px</b><span>smallest text</span></div>
+            <div><b>{adv.max_words}</b><span>words per screen, at most</span></div>
+          </div>
+          <ul className="tpl-tips">{adv.tips.map((t: string) => <li key={t}>{t}</li>)}</ul>
+        </div>}
+      </section>
+      {rec?.results?.length > 0 && <>
+        <h3 className="tpl-section">Recommended for you</h3>
+        <div className="media-grid large">{rec.results.map((r: any) => <TemplateCard key={r.key} t={{ ...(byKey.get(r.key) || r) }} reasons={r.reasons} onPick={onPick} />)}</div>
+      </>}
+      <h3 className="tpl-section">{purpose ? "All matching templates" : "All templates"} <span className="muted">({list.length})</span></h3>
+      {templates && list.length === 0 ? <Empty title="No templates match">Try another purpose or orientation, or clear the search.</Empty> :
+        <div className="media-grid large">{list.map((t) => <TemplateCard key={t.key} t={t} onPick={onPick} />)}</div>}
+    </div>
   );
 }
