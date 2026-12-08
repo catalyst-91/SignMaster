@@ -18,6 +18,13 @@ DEFAULTS: dict[str, Any] = {
     "backup_encrypt_password_set": False,
     "storage_quota_mb": 0,         # 0 = unlimited
     "setup_complete": False,
+    # shown when nothing is scheduled and no fallback content exists (or always, when idle)
+    "screensaver": {"mode": "clock", "media_ids": [], "rotate_s": 30, "show_name": False},
+    "default_fallback": None,       # {"type": "playlist"|"layout"|"media", "id": N}
+    # player health thresholds that raise alerts (see health.py)
+    "health": {"storage_low_pct": 10, "storage_low_bytes": 1_000_000_000, "fps_low": 20,
+               "stall_seconds": 30, "not_playing_seconds": 120, "memory_high_pct": 90},
+    "touch_idle_return_s": 30,
 }
 
 

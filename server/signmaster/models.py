@@ -76,6 +76,8 @@ class Site(Base):
     timezone: Mapped[str] = mapped_column(String(64), default="Australia/Brisbane")
     address: Mapped[str | None] = mapped_column(String(500), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # wayfinding: {"destinations": [{"name", "x", "y", "floor", "icon"}], "floors": [...], "units": "m"}
+    options: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
 
 
@@ -197,6 +199,8 @@ class Player(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     tags: Mapped[list[Any]] = mapped_column(JSON, default=list)
     wall: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # video wall tile config
+    # fallback content, screensaver, wayfinding position/heading, touch settings
+    options: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
 
     # reported status
     capabilities: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
@@ -555,6 +559,27 @@ class Alert(Base):
     resolved: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
     resolved_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+
+
+class EmergencyBroadcast(Base):
+    """Instant on-screen message pushed over the top of whatever is playing.
+
+    Targets: ``scope`` all|sites|groups|players with matching id lists. Delivered by WebSocket push
+    and every heartbeat, independent of auto-publish/approval, so it reaches players immediately."""
+
+    __tablename__ = "emergency_broadcasts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    message: Mapped[str] = mapped_column(Text, default="")
+    level: Mapped[str] = mapped_column(String(20), default="warning")  # info|warning|critical|evacuation
+    scope: Mapped[str] = mapped_column(String(20), default="all")
+    target_ids: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    style: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # fullscreen|banner, flash, sound
+    starts_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+    ends_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+    cleared_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
 
 
 class ProvisioningProfile(Base):

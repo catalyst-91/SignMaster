@@ -42,6 +42,7 @@ class PlayerPatch(BaseModel):
     notes: str | None = None
     tags: list[str] | None = None
     wall: dict[str, Any] | None = None
+    options: dict[str, Any] | None = None
     group_ids: list[int] | None = None
 
 

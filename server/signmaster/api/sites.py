@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import time
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -24,6 +25,7 @@ class SiteIn(BaseModel):
     timezone: str = "Australia/Brisbane"
     address: str | None = None
     notes: str | None = None
+    options: dict[str, Any] | None = None  # wayfinding destinations etc; omitted = unchanged
 
 
 def _tz(tz: str) -> None:
@@ -35,14 +37,15 @@ def _tz(tz: str) -> None:
 
 @router.get("/sites")
 def list_sites(actor: Actor = Depends(require("players.read")), db: Session = Depends(get_db)):
-    return [{"id": s.id, "name": s.name, "timezone": s.timezone, "address": s.address, "notes": s.notes}
+    return [{"id": s.id, "name": s.name, "timezone": s.timezone, "address": s.address, "notes": s.notes,
+             "options": s.options or {}}
             for s in db.scalars(select(Site).order_by(Site.name)) if actor.can_site(s.id)]
 
 
 @router.post("/sites", status_code=201)
 def create_site(body: SiteIn, actor: Actor = Depends(require("players.manage")), db: Session = Depends(get_db)):
     _tz(body.timezone)
-    s = Site(**body.model_dump())
+    s = Site(**{**body.model_dump(), "options": body.options or {}})
     db.add(s)
     db.flush()
     audit(db, actor, "site.create", "site", s.id, body.model_dump())
@@ -54,7 +57,9 @@ def create_site(body: SiteIn, actor: Actor = Depends(require("players.manage")),
 def update_site(site_id: int, body: SiteIn, actor: Actor = Depends(require("players.manage")), db: Session = Depends(get_db)):
     _tz(body.timezone)
     s = get_or_404(db, Site, site_id, "Site")
-    for k, v in body.model_dump().items():
+    for k, v in body.model_dump(exclude_none=False).items():
+        if k == "options" and v is None:
+            continue
         setattr(s, k, v)
     audit(db, actor, "site.update", "site", s.id, body.model_dump())
     db.commit()

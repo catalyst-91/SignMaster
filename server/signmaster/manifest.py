@@ -19,6 +19,7 @@ from .models import (
     Schedule, ScheduleTarget, Site, SyncGroup,
 )
 from .store import get_setting
+from .wayfinding import compute as compute_wayfinding
 
 
 def player_timezone(db: Session, player: Player) -> str:
@@ -191,6 +192,22 @@ class _Collector:
         return True
 
 
+def resolve_fallback(db: Session, player: Player) -> dict[str, Any] | None:
+    """Content shown when nothing is scheduled: player option > player default playlist >
+    site option > server-wide default."""
+    candidates = [(player.options or {}).get("fallback")]
+    if player.default_playlist_id:
+        candidates.append({"type": "playlist", "id": player.default_playlist_id})
+    if player.site_id:
+        site = db.get(Site, player.site_id)
+        candidates.append((site.options or {}).get("fallback") if site else None)
+    candidates.append(get_setting(db, "default_fallback"))
+    for c in candidates:
+        if isinstance(c, dict) and c.get("type") in ("playlist", "layout", "media") and c.get("id"):
+            return {"type": c["type"], "id": int(c["id"])}
+    return None
+
+
 def build_manifest(db: Session, player: Player) -> dict[str, Any]:
     require_approval = bool(get_setting(db, "require_approval"))
     col = _Collector(db, require_approval)
@@ -211,6 +228,18 @@ def build_manifest(db: Session, player: Player) -> dict[str, Any]:
             col.warnings.append(f"schedule '{sched.name}' skipped: content unavailable")
     if player.default_playlist_id:
         col.add_playlist(player.default_playlist_id)
+    opts = player.options or {}
+    fallback = resolve_fallback(db, player)
+    if fallback:
+        ok = {"playlist": col.add_playlist, "layout": col.add_layout, "media": col.add_media}[fallback["type"]](fallback["id"])
+        if not ok:
+            col.warnings.append("fallback content unavailable")
+            fallback = None
+    screensaver = {**(get_setting(db, "screensaver") or {}), **(opts.get("screensaver") or {})}
+    for mid in screensaver.get("media_ids") or []:
+        col.add_media(int(mid))
+    site = db.get(Site, player.site_id) if player.site_id else None
+    wayfinding = compute_wayfinding(site.options if site else None, opts.get("wayfinding"))
 
     region = get_setting(db, "holiday_region") or get_settings().holiday_region
     today = date.today()
@@ -239,6 +268,8 @@ def build_manifest(db: Session, player: Player) -> dict[str, Any]:
             "heartbeat_interval": get_settings().heartbeat_interval, "maintenance": player.maintenance or {},
             "wall": player.wall or {},
             "idle_message": get_setting(db, "idle_message"),
+            "fallback": fallback, "screensaver": screensaver, "wayfinding": wayfinding,
+            "touch": opts.get("touch") or {},
         },
         "schedules": sorted(rules, key=lambda r: r["id"]),
         "holidays": sorted(h.isoformat() for h in hols),

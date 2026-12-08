@@ -50,7 +50,7 @@ def ser_player(p: Player, group_ids: list[int] | None = None) -> dict[str, Any]:
         "default_playlist_id": p.default_playlist_id, "sync_group_id": p.sync_group_id,
         "manual_display_state": p.manual_display_state, "manual_display_until": iso(p.manual_display_until),
         "volume": p.volume, "maintenance": p.maintenance or {}, "is_test_player": p.is_test_player,
-        "notes": p.notes, "tags": p.tags or [], "wall": p.wall or {}, "capabilities": p.capabilities or {},
+        "notes": p.notes, "tags": p.tags or [], "wall": p.wall or {}, "options": p.options or {}, "capabilities": p.capabilities or {},
         "online": player_online(p), "ws_connected": hub.is_connected(p.id),
         "last_heartbeat_at": iso(p.last_heartbeat_at), "last_ip": p.last_ip, "status": st,
         "active_manifest_version": p.active_manifest_version,

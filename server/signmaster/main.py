@@ -21,7 +21,7 @@ FALLBACK_HTML = """<!doctype html><html><head><meta charset=utf-8><title>SIGNMAS
 
 
 def create_app(start_background: bool | None = None) -> FastAPI:
-    from .api import auth, content, deployments, device, media, ops, pairing, players, schedules, sites, system, users
+    from .api import auth, content, deployments, device, emergency, media, ops, pairing, players, schedules, sites, system, users
     from .backup import apply_pending_restore
     from .db import migrate
     from .discovery import DiscoveryResponder
@@ -68,7 +68,7 @@ def create_app(start_background: bool | None = None) -> FastAPI:
         return resp
 
     api_prefix = "/api/v1"
-    for r in (auth, users, sites, pairing, players, device, media, content, schedules, deployments, ops, system):
+    for r in (auth, users, sites, pairing, players, device, media, content, schedules, deployments, ops, system, emergency):
         app.include_router(r.router, prefix=api_prefix)
 
     @app.get("/healthz", include_in_schema=False)

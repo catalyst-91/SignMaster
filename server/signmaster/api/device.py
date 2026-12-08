@@ -20,6 +20,8 @@ from ..config import get_settings
 from ..datasources import payload as ds_payload, refresh as ds_refresh
 from ..db import SessionLocal, get_db
 from ..deps import client_ip, current_device
+from .. import health
+from ..emergency import active_broadcasts_for
 from ..events import hub
 from ..manifest import latest_deployment, publish_player
 from ..models import (
@@ -72,6 +74,9 @@ class HeartbeatIn(BaseModel):
     clock_offset_ms: int | None = None
     capabilities: dict[str, Any] | None = None
     errors: list[str] = []
+    # fps, long_tasks, memory_used/limit, stall_seconds, stalled_item, not_playing_seconds,
+    # not_playing_reason, playback_errors, last_error (see health.py)
+    health: dict[str, Any] | None = None
 
 
 @router.post("/heartbeat")
@@ -82,6 +87,9 @@ def heartbeat(body: HeartbeatIn, request: Request, player: Player = Depends(curr
     st.update({k: v for k, v in body.model_dump(exclude={"capabilities", "app_version", "os_version"}).items()
                if v is not None})
     st["online"] = True
+    issues = health.apply(db, player, st)
+    st["health_issues"] = issues
+    st["health_state"] = health.summary(issues)
     player.status = st
     player.last_heartbeat_at = now
     player.last_ip = client_ip(request)
@@ -126,7 +134,8 @@ def heartbeat(body: HeartbeatIn, request: Request, player: Player = Depends(curr
     return {"server_time_ms": int(time.time() * 1000), "protocol": PROTOCOL_VERSION,
             "manifest_version": latest.version if latest else None,
             "heartbeat_interval": get_settings().heartbeat_interval,
-            "commands": [{"id": c.id, "command": c.command, "payload": c.payload} for c in pending]}
+            "commands": [{"id": c.id, "command": c.command, "payload": c.payload} for c in pending],
+            "emergency": active_broadcasts_for(db, player)}
 
 
 class PlaybackEventIn(BaseModel):
