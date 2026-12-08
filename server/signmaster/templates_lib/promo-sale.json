@@ -1,0 +1,222 @@
+{
+ "name": "Promotional Sale",
+ "category": "Advertising",
+ "description": "Bold sale banner with countdown",
+ "width": 1920,
+ "height": 1080,
+ "duration_ms": 15000,
+ "document": {
+  "version": 1,
+  "background": {
+   "color": "#e0245e",
+   "gradient": "linear-gradient(120deg,#ff4d6d 0%,#c9184a 55%,#590d22 100%)"
+  },
+  "elements": [
+   {
+    "id": "e1",
+    "type": "image",
+    "name": "Product image",
+    "x": 1000,
+    "y": 0,
+    "w": 920,
+    "h": 1080,
+    "rotation": 0,
+    "opacity": 1,
+    "locked": false,
+    "hidden": false,
+    "style": {},
+    "props": {
+     "media_id": null,
+     "fit": "cover"
+    },
+    "animation": {
+     "in": "fade",
+     "out": "none",
+     "duration_ms": 600,
+     "delay_ms": 0
+    },
+    "timeline": {
+     "start_ms": 0,
+     "end_ms": null
+    }
+   },
+   {
+    "id": "e2",
+    "type": "shape",
+    "name": "Panel",
+    "x": 1000,
+    "y": 0,
+    "w": 920,
+    "h": 1080,
+    "rotation": 0,
+    "opacity": 1,
+    "locked": false,
+    "hidden": false,
+    "style": {
+     "fill": "linear-gradient(90deg,rgba(201,24,74,1),rgba(201,24,74,0))",
+     "radius": 0
+    },
+    "props": {
+     "shape": "rect"
+    },
+    "animation": {
+     "in": "fade",
+     "out": "none",
+     "duration_ms": 600,
+     "delay_ms": 0
+    },
+    "timeline": {
+     "start_ms": 0,
+     "end_ms": null
+    }
+   },
+   {
+    "id": "e3",
+    "type": "text",
+    "name": "MID-SEASON",
+    "x": 110,
+    "y": 180,
+    "w": 900,
+    "h": 120,
+    "rotation": 0,
+    "opacity": 1,
+    "locked": false,
+    "hidden": false,
+    "style": {
+     "color": "#ffffff",
+     "fontSize": 90,
+     "fontWeight": 900,
+     "fontFamily": "Inter, 'Segoe UI', Roboto, Arial, sans-serif",
+     "align": "left",
+     "valign": "middle",
+     "lineHeight": 1.15,
+     "letterSpacing": 6
+    },
+    "props": {
+     "text": "MID-SEASON"
+    },
+    "animation": {
+     "in": "fade",
+     "out": "none",
+     "duration_ms": 600,
+     "delay_ms": 0
+    },
+    "timeline": {
+     "start_ms": 0,
+     "end_ms": null
+    }
+   },
+   {
+    "id": "e4",
+    "type": "text",
+    "name": "50% OFF",
+    "x": 100,
+    "y": 300,
+    "w": 900,
+    "h": 300,
+    "rotation": 0,
+    "opacity": 1,
+    "locked": false,
+    "hidden": false,
+    "style": {
+     "color": "#ffffff",
+     "fontSize": 260,
+     "fontWeight": 900,
+     "fontFamily": "Inter, 'Segoe UI', Roboto, Arial, sans-serif",
+     "align": "left",
+     "valign": "middle",
+     "lineHeight": 1.15,
+     "textShadow": "0 8px 30px rgba(0,0,0,0.35)",
+     "anim": {
+      "in": "zoom",
+      "out": "none",
+      "duration_ms": 800,
+      "delay_ms": 200
+     }
+    },
+    "props": {
+     "text": "50% OFF"
+    },
+    "animation": {
+     "in": "fade",
+     "out": "none",
+     "duration_ms": 600,
+     "delay_ms": 0
+    },
+    "timeline": {
+     "start_ms": 0,
+     "end_ms": null
+    }
+   },
+   {
+    "id": "e5",
+    "type": "text",
+    "name": "Selected styles \u2022 In sto",
+    "x": 110,
+    "y": 620,
+    "w": 860,
+    "h": 70,
+    "rotation": 0,
+    "opacity": 1,
+    "locked": false,
+    "hidden": false,
+    "style": {
+     "color": "#ffe5ec",
+     "fontSize": 44,
+     "fontWeight": 500,
+     "fontFamily": "Inter, 'Segoe UI', Roboto, Arial, sans-serif",
+     "align": "left",
+     "valign": "middle",
+     "lineHeight": 1.15
+    },
+    "props": {
+     "text": "Selected styles \u2022 In store & online"
+    },
+    "animation": {
+     "in": "fade",
+     "out": "none",
+     "duration_ms": 600,
+     "delay_ms": 0
+    },
+    "timeline": {
+     "start_ms": 0,
+     "end_ms": null
+    }
+   },
+   {
+    "id": "e6",
+    "type": "countdown",
+    "name": "Countdown",
+    "x": 110,
+    "y": 760,
+    "w": 820,
+    "h": 130,
+    "rotation": 0,
+    "opacity": 1,
+    "locked": false,
+    "hidden": false,
+    "style": {
+     "color": "#fff",
+     "fontSize": 64,
+     "fontWeight": 800,
+     "fontFamily": "Inter, 'Segoe UI', Roboto, Arial, sans-serif"
+    },
+    "props": {
+     "target": "2027-01-31T23:59:00",
+     "label": "Ends in",
+     "done_text": "Sale ended"
+    },
+    "animation": {
+     "in": "fade",
+     "out": "none",
+     "duration_ms": 600,
+     "delay_ms": 0
+    },
+    "timeline": {
+     "start_ms": 0,
+     "end_ms": null
+    }
+   }
+  ]
+ }
+}

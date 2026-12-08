@@ -1,0 +1,185 @@
+{
+ "name": "Announcement",
+ "category": "Announcements",
+ "description": "Large headline announcement with icon panel",
+ "width": 1920,
+ "height": 1080,
+ "duration_ms": 15000,
+ "document": {
+  "version": 1,
+  "background": {
+   "color": "#0d1b2a",
+   "gradient": "radial-gradient(circle at 20% 20%,#1b263b,#0d1b2a)"
+  },
+  "elements": [
+   {
+    "id": "e1",
+    "type": "shape",
+    "name": "Panel",
+    "x": 120,
+    "y": 160,
+    "w": 14,
+    "h": 760,
+    "rotation": 0,
+    "opacity": 1,
+    "locked": false,
+    "hidden": false,
+    "style": {
+     "fill": "#ffb703",
+     "radius": 7
+    },
+    "props": {
+     "shape": "rect"
+    },
+    "animation": {
+     "in": "fade",
+     "out": "none",
+     "duration_ms": 600,
+     "delay_ms": 0
+    },
+    "timeline": {
+     "start_ms": 0,
+     "end_ms": null
+    }
+   },
+   {
+    "id": "e2",
+    "type": "text",
+    "name": "ANNOUNCEMENT",
+    "x": 190,
+    "y": 160,
+    "w": 1500,
+    "h": 90,
+    "rotation": 0,
+    "opacity": 1,
+    "locked": false,
+    "hidden": false,
+    "style": {
+     "color": "#ffb703",
+     "fontSize": 48,
+     "fontWeight": 800,
+     "fontFamily": "Inter, 'Segoe UI', Roboto, Arial, sans-serif",
+     "align": "left",
+     "valign": "middle",
+     "lineHeight": 1.15,
+     "letterSpacing": 8
+    },
+    "props": {
+     "text": "ANNOUNCEMENT"
+    },
+    "animation": {
+     "in": "fade",
+     "out": "none",
+     "duration_ms": 600,
+     "delay_ms": 0
+    },
+    "timeline": {
+     "start_ms": 0,
+     "end_ms": null
+    }
+   },
+   {
+    "id": "e3",
+    "type": "text",
+    "name": "Building maintenance thi",
+    "x": 190,
+    "y": 270,
+    "w": 1550,
+    "h": 330,
+    "rotation": 0,
+    "opacity": 1,
+    "locked": false,
+    "hidden": false,
+    "style": {
+     "color": "#ffffff",
+     "fontSize": 96,
+     "fontWeight": 800,
+     "fontFamily": "Inter, 'Segoe UI', Roboto, Arial, sans-serif",
+     "align": "left",
+     "valign": "middle",
+     "lineHeight": 1.15
+    },
+    "props": {
+     "text": "Building maintenance this Saturday from 8am to 2pm"
+    },
+    "animation": {
+     "in": "fade",
+     "out": "none",
+     "duration_ms": 600,
+     "delay_ms": 0
+    },
+    "timeline": {
+     "start_ms": 0,
+     "end_ms": null
+    }
+   },
+   {
+    "id": "e4",
+    "type": "text",
+    "name": "Lifts on the east side w",
+    "x": 190,
+    "y": 650,
+    "w": 1500,
+    "h": 180,
+    "rotation": 0,
+    "opacity": 1,
+    "locked": false,
+    "hidden": false,
+    "style": {
+     "color": "#cbd5e1",
+     "fontSize": 44,
+     "fontWeight": 400,
+     "fontFamily": "Inter, 'Segoe UI', Roboto, Arial, sans-serif",
+     "align": "left",
+     "valign": "middle",
+     "lineHeight": 1.15
+    },
+    "props": {
+     "text": "Lifts on the east side will be unavailable. Please use the west lifts or stairs. Thank you for your patience."
+    },
+    "animation": {
+     "in": "fade",
+     "out": "none",
+     "duration_ms": 600,
+     "delay_ms": 0
+    },
+    "timeline": {
+     "start_ms": 0,
+     "end_ms": null
+    }
+   },
+   {
+    "id": "e5",
+    "type": "clock",
+    "name": "Clock",
+    "x": 1500,
+    "y": 940,
+    "w": 320,
+    "h": 90,
+    "rotation": 0,
+    "opacity": 1,
+    "locked": false,
+    "hidden": false,
+    "style": {
+     "color": "#94a3b8",
+     "fontSize": 54,
+     "fontFamily": "Inter, 'Segoe UI', Roboto, Arial, sans-serif",
+     "align": "right"
+    },
+    "props": {
+     "format": "24h"
+    },
+    "animation": {
+     "in": "fade",
+     "out": "none",
+     "duration_ms": 600,
+     "delay_ms": 0
+    },
+    "timeline": {
+     "start_ms": 0,
+     "end_ms": null
+    }
+   }
+  ]
+ }
+}

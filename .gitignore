@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+build/
+data/
+*.db
+*.db-journal
+.pytest_cache/
+server/signmaster/static/web/
+server/signmaster/static/player/
+test-results/
+playwright-report/
+*.egg-info/
+.DS_Store
