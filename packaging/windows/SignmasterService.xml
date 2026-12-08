@@ -1,0 +1,22 @@
+<!-- WinSW service definition. The installer copies WinSW.exe next to this file as SignmasterService.exe. -->
+<service>
+  <id>SIGNMASTER</id>
+  <name>SIGNMASTER Server</name>
+  <description>SIGNMASTER digital signage server (dashboard, player content and API).</description>
+  <executable>%BASE%\signmaster.exe</executable>
+  <arguments>run</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+  <env name="SIGNMASTER_DATA_DIR" value="%ProgramData%\SIGNMASTER"/>
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>30 sec</stoptimeout>
+  <logpath>%ProgramData%\SIGNMASTER\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+</service>

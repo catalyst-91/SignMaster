@@ -1,0 +1,107 @@
+"""FastAPI dependencies: authentication of users, API keys and devices."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+from fastapi import Depends, HTTPException, Request, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .db import get_db
+from .models import ApiKey, Player, User, UserSession
+from .security import ROLE_PERMISSIONS, token_hash
+
+SESSION_COOKIE = "sm_session"
+
+
+@dataclass
+class Actor:
+    kind: str  # user|apikey
+    id: Any
+    name: str
+    role: str
+    ip: str | None = None
+    all_sites: bool = True
+    site_ids: set[int] = field(default_factory=set)
+    user: User | None = None
+
+    def can(self, permission: str) -> bool:
+        return permission in ROLE_PERMISSIONS.get(self.role, set())
+
+    def can_site(self, site_id: int | None) -> bool:
+        if self.role == "admin" or self.all_sites or site_id is None:
+            return True
+        return site_id in self.site_ids
+
+
+def client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def _bearer(request: Request) -> str | None:
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return None
+
+
+def optional_actor(request: Request, db: Session = Depends(get_db)) -> Actor | None:
+    token = _bearer(request) or request.cookies.get(SESSION_COOKIE)
+    if not token:
+        return None
+    ip = client_ip(request)
+    if token.startswith("smk_"):
+        key = db.scalar(select(ApiKey).where(ApiKey.key_hash == token_hash(token), ApiKey.revoked.is_(False)))
+        if not key:
+            return None
+        key.last_used_at = datetime.now(timezone.utc)
+        db.commit()
+        return Actor("apikey", key.id, f"apikey:{key.name}", key.role, ip)
+    sess = db.scalar(select(UserSession).where(UserSession.token_hash == token_hash(token)))
+    now = datetime.now(timezone.utc)
+    if not sess or sess.expires_at < now:
+        return None
+    user = sess.user
+    if not user or not user.is_active:
+        return None
+    if (now - sess.last_seen_at) > timedelta(minutes=1):
+        sess.last_seen_at = now
+        db.commit()
+    return Actor("user", user.id, user.username, user.role, ip, user.all_sites,
+                 {a.site_id for a in user.site_access}, user)
+
+
+def current_actor(actor: Actor | None = Depends(optional_actor)) -> Actor:
+    if actor is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Authentication required")
+    return actor
+
+
+def require(permission: str):
+    def dep(actor: Actor = Depends(current_actor)) -> Actor:
+        if not actor.can(permission):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, f"Missing permission: {permission}")
+        return actor
+
+    return dep
+
+
+def current_device(request: Request, db: Session = Depends(get_db)) -> Player:
+    """Authenticate a paired player using its device credential (``Authorization: Device <token>``
+    or ``Bearer smd_...``)."""
+    auth = request.headers.get("authorization", "")
+    token = None
+    if auth.lower().startswith("device "):
+        token = auth[7:].strip()
+    elif auth.lower().startswith("bearer smd_"):
+        token = auth[7:].strip()
+    if not token:
+        token = request.query_params.get("device_token")  # used only for WebSocket handshakes
+    if not token:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Device credential required")
+    player = db.scalar(select(Player).where(Player.credential_hash == token_hash(token)))
+    if not player or player.revoked_at is not None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Device credential invalid or revoked")
+    return player

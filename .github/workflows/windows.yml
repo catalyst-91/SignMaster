@@ -1,0 +1,32 @@
+name: Windows installer
+on:
+  workflow_dispatch:
+  workflow_call:      # used by release.yml
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: choco install innosetup -y --no-progress
+      - name: Build installer
+        shell: pwsh
+        run: ./packaging/windows/build.ps1
+      - name: Silent install, health check, uninstall
+        shell: pwsh
+        run: |
+          $exe = "packaging/windows/output/SIGNMASTER-Server-Setup.exe"
+          Start-Process $exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/LOG=install.log" -Wait
+          Get-Service SIGNMASTER
+          $ok = $false
+          foreach ($i in 1..30) { try { Invoke-RestMethod http://localhost:8080/healthz; $ok = $true; break } catch { Start-Sleep 2 } }
+          if (-not $ok) { Get-Content install.log; Get-ChildItem "$env:ProgramData\SIGNMASTER\logs" | Get-Content; exit 1 }
+          Start-Process "$env:ProgramFiles\SIGNMASTER\unins000.exe" -ArgumentList "/VERYSILENT" -Wait
+          if (Get-Service SIGNMASTER -ErrorAction SilentlyContinue) { throw "service still present" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SIGNMASTER-Server-Setup
+          path: packaging/windows/output/*.exe

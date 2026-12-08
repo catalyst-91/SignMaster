@@ -1,0 +1,38 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg poppler-utils
+      - name: Player
+        working-directory: player
+        run: npm ci && npm run typecheck && npm test && npm run build
+      - name: Dashboard
+        working-directory: web
+        run: npm ci && npx tsc --noEmit && npm test && npm run build
+      - name: Server tests
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r server/requirements.txt pytest httpx
+          .venv/bin/pip install -e server
+          cd server && ../.venv/bin/python -m pytest -q
+      - name: Player end-to-end
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node e2e/player.e2e.mjs
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f packaging/docker/Dockerfile -t signmaster:ci .
+      - run: |
+          docker run -d --name sm -p 8080:8080 signmaster:ci
+          for i in $(seq 1 30); do curl -fs localhost:8080/healthz && exit 0; sleep 2; done
+          docker logs sm; exit 1

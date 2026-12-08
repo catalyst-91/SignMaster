@@ -1,0 +1,19 @@
+# Pinned, tested versions (Python 3.11-3.13). Regenerate with: pip freeze after testing.
+fastapi==0.165.2
+starlette==1.10.0
+uvicorn[standard]==0.56.0
+SQLAlchemy==2.1.10
+alembic==1.20.1
+argon2-cffi==25.1.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-multipart
+pillow==13.0.0
+feedparser==6.0.14
+segno==1.6.6
+cryptography==51.0.1
+httpx==0.29.0
+tzdata
+holidays==0.110
+icalendar==7.3.3
+recurring-ical-events==3.8.2

@@ -1,0 +1,170 @@
+# User guide
+
+How to do the common jobs in the Signmaster dashboard. To install the server or a player, see the
+[install guides](../README.md#documentation).
+
+## Connect your first screen
+
+1. Open `http://<server>:8080/player` on the screen, or install a player app.
+2. The screen shows an 8-character pairing code.
+3. In the dashboard: **Players → Pair a player**. Enter the code, a name, and the site and groups
+   the screen belongs to.
+
+To set up many screens without pairing codes, create an enrolment key under **Integrations → Bulk
+provisioning**, with the site, groups and settings new players should get. Put the server address
+and key on each player (the install guides show how for each platform).
+
+## Put something on screen
+
+The quickest way: upload a picture or video under **Media library**, then **Schedule → New
+schedule**, choose **Single file**, pick it, and choose the screens.
+
+Usually you'll build a **playlist** (**Playlists → New playlist**) of files and layouts that
+rotate, each with its own duration. Playlists can shuffle, play items only on certain days or
+times, and play a different item each time through ("rotation").
+
+## Design a layout in the Studio
+
+1. **Studio → Templates.** Pick what the screen is for, for example *Menu board* or *Events*.
+2. Enter how far away people stand and the screen size. Signmaster recommends templates and shows
+   the text sizes that will read well from there.
+3. Click a template, name it, and **Create and open**.
+4. Click any element to edit it in the panel on the right. Drag to move, use the handles to resize.
+5. **Design check** (top bar) lists text that is too small or too low in contrast, too many words,
+   and widgets that still need setting up. Click **Select** on a finding to jump to the element.
+6. **Save**. Add the layout to a playlist, or schedule it directly.
+
+Every template comes in landscape and portrait. Fonts come from the built-in library of 54
+open-licence fonts, which are sent to players so they work offline.
+
+## Menu boards
+
+Start from a template under **Studio → Templates → Menu board**. The **Menu** element holds
+sections and items with prices, descriptions and dietary tags. Edit them in the panel on the
+right.
+
+To keep prices in a spreadsheet instead, connect a Google Sheet under **Integrations → Data
+sources**, then set the menu element's data source to that sheet. Columns named `section` (or
+`category`), `name` (or `item`), `description`, `price`, `tags` and `available` are used
+automatically; write `no` or `sold out` under `available` to show an item as sold out. Updates reach screens within a few
+minutes.
+
+## Touch screens
+
+In the Studio, select an element and open the **Touch** section. A tap can:
+
+- show, hide or toggle another element, such as a pop-up panel (optionally hiding it again after
+  some seconds);
+- jump to another layout, a playlist or a single file;
+- open a web page;
+- go back.
+
+The **Interactive directory** templates show how this works. After a jump, players return to the
+schedule when nobody touches the screen for the action's **Return after** time, or the player's
+**Players → (player) → Playback → Return to the schedule after** setting.
+
+## Schedules, fallback content and screensavers
+
+**Schedule → New schedule** plays a playlist, a layout or a single file on chosen screens, sites or
+groups, between dates and times and on chosen weekdays. When schedules overlap, the higher
+priority wins. A schedule can skip public holidays, or run only on them; the region is Queensland
+unless you change `SIGNMASTER_HOLIDAY_REGION`.
+
+When nothing is scheduled, a screen shows, in this order:
+
+1. its own fallback content: **Players → (player) → Playback → Fallback content**;
+2. its site's fallback: **Sites and groups → (site) → Directions → Fallback content for every
+   player at this site**;
+3. the server-wide fallback: **Settings → Fallback content for all players**;
+4. the screensaver chosen under **Players → (player) → Playback → Screensaver**: a clock, a clock
+   on your own wallpaper, wallpaper images that change every few seconds, quotes, or black.
+
+The dashboard shows *Nothing scheduled* for a player in this state so you can spot gaps.
+
+## Emergency messages
+
+**Emergency messages → New message**, or start from a preset (evacuation, lockdown, shelter in
+place, medical, all clear).
+
+- **Severity** sets the colours. Tick **Flash the headline** for extra attention.
+- **How it appears:** full screen, or a banner along the bottom over normal content.
+- **Show on:** all screens, chosen sites, groups or players.
+- **Clear automatically after:** leave empty to keep it up until you clear it.
+
+The message reaches screens within seconds over the push channel, even when content changes need
+approval. Full-screen messages wake screens that are blacked out or switched off by schedule.
+Click **Clear from screens** to end it.
+
+Other systems, such as a fire panel gateway, can start a message with an API key that has the
+*display control* permission (**Integrations → API keys**):
+
+```bash
+curl -X POST http://<server>:8080/api/v1/broadcasts -H "Authorization: Bearer smd_…" -H "Content-Type: application/json" -d '{"title":"Evacuate now","message":"Use the nearest exit","level":"evacuation","scope":"all","style":{"layout":"fullscreen"}}'
+```
+
+## Wayfinding: arrows that point the right way
+
+Arrows on a directions screen depend on where the screen is and which way it faces. Signmaster
+works them out for each screen, so one layout serves the whole building.
+
+1. **Sites and groups → (site) → Directions.** Add each destination (reception, lifts, toilets,
+   rooms) with its position in metres on a simple site plan, and its floor.
+2. **Players → (player) → Directions.** Choose which way the front of the screen faces, and its
+   position on the same plan. Portrait or landscape doesn't matter; the arrows adjust.
+3. Use a **Directions** template, or add a **Wayfinding** element to any layout.
+
+The site plan preview shows destinations and screens so you can check positions. If an arrow is
+still wrong, for example because a corridor bends, use **Override an arrow** on that player.
+
+## Video walls
+
+**One player per screen:** pair each screen as its own player. On each, open **Players → (player) →
+Video wall**, choose **One player per screen**, set the rows and columns, and click the position
+of this screen. Set **Bezel gap** to the number of pixels hidden by the frames between screens so
+images line up. Then schedule a layout at the wall's full size (for example 3840×2160 for 2×2
+Full HD) to the group of wall players. Players in a sync group start items together.
+
+**One player, several outputs:** connect all screens to one Windows or Linux PC and start the
+player with `--span`. Choose **One player, several outputs**. The layout is stretched across the
+combined desktop.
+
+## Audio: HDMI or the audio jack
+
+**Players → (player) → Playback → Audio output**: Device default, HDMI, Audio jack (3.5 mm),
+Optical (S/PDIF), USB audio or Muted. The choices a player can actually switch to are listed for
+it; see the install guide for each platform for what's possible. Background music for a layout is
+an **Audio** element in the Studio. Volume is on the player's **Settings** tab, and can be changed at once from **Remote control**.
+
+## QR codes
+
+**QR codes** makes codes for a web address, Wi-Fi login, contact card, email, phone call, SMS or
+plain text. Choose colours (keep them dark on light for reliable scanning), download as PNG or
+SVG, or **Save to media library** to use it in layouts. In the Studio, the **QR code** element
+makes codes directly and updates them when you change the text.
+
+## Integrations
+
+Add data sources under **Integrations → Data sources**, then pick them in Studio elements. Each
+source's form says what it needs. See [Third-party services](THIRD_PARTY.md) for which services
+need accounts, app approval or payment.
+
+## Health and alerts
+
+The dashboard and **Monitoring wall** show each player's state: Playing, Nothing scheduled,
+Blacked out, Display off, or Offline. Players report problems on their own, and alerts clear
+when the problem goes away:
+
+- storage nearly full, or downloads failing;
+- video dropping frames or stalling, or playback failing;
+- high memory use;
+- no heartbeat (offline).
+
+Open a player to see details, its log, and a live screenshot (**Remote control → Screenshot**).
+Alert limits are under **Settings → Player health alerts**. Alerts are also sent as events to
+webhooks (**Integrations → Webhooks**) and to MQTT when `SIGNMASTER_MQTT_URL` is set.
+
+## Backups
+
+The server makes a backup every 24 hours and keeps the last 14 (change with
+`SIGNMASTER_AUTO_BACKUP_HOURS` and `SIGNMASTER_BACKUP_RETENTION`). Make one now, download it, or
+restore one under **System → Backups**. Backups can be encrypted with a password.

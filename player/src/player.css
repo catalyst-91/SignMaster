@@ -1,0 +1,55 @@
+/* Player shell: full-screen app, pairing and idle screens. renderer.css is prepended at build time. */
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; color: #fff;
+  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; cursor: none; -webkit-user-select: none; user-select: none; }
+#app { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; overflow: hidden; background: #000; }
+#stage { position: absolute; inset: 0; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+#blackout { position: fixed; inset: 0; left: 0; top: 0; right: 0; bottom: 0; background: #000; display: none; z-index: 50; }
+#screen { position: fixed; inset: 0; left: 0; top: 0; right: 0; bottom: 0; display: none; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 30% 20%, #1c2a52, #070a14 70%); z-index: 100; cursor: default; }
+.sm-idle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh;
+  background: radial-gradient(circle at 30% 20%, #18223f, #05070d 70%); }
+.sm-idle-clock { font-size: 12vh; font-weight: 800; }
+.sm-brand { font-size: 5vh; font-weight: 900; letter-spacing: .3em; color: #8fb0ff; }
+.sm-muted { color: #9aa3b8; }
+.sm-card { background: rgba(10, 14, 28, .85); border: 1px solid rgba(143,176,255,.25); border-radius: 24px; padding: 5vh 6vw;
+  text-align: center; max-width: 80vw; font-size: 2.4vh; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.sm-code { font-family: "JetBrains Mono", Consolas, monospace; font-size: 14vh; font-weight: 800; letter-spacing: .12em; margin: 3vh 0; color: #fff; }
+.sm-input { width: 100%; font-size: 3vh; padding: 1.5vh 2vh; border-radius: 12px; border: 1px solid #3a4a7a; background: #0b1020; color: #fff; box-sizing: border-box; }
+.sm-row { display: flex; gap: 2vw; justify-content: center; margin-top: 3vh; }
+.sm-btn { font-size: 2.6vh; padding: 1.5vh 3vw; border-radius: 12px; border: 0; background: #4f7dff; color: #fff; cursor: pointer; }
+.sm-btn-alt { background: #263354; }
+.sm-identify { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 200; background: #4f7dff; color: #fff;
+  font-size: 10vh; font-weight: 900; padding: 4vh 6vw; border-radius: 30px; box-shadow: 0 0 0 2vh rgba(79,125,255,.35); }
+body.sm-debug::after { content: "debug"; position: fixed; right: 8px; bottom: 8px; font-size: 12px; color: #0f0; z-index: 300; }
+
+/* Screensaver */
+.sm-idle { position: absolute; }
+.sm-ss-bg { position: absolute; inset: 0; }
+.sm-ss-img { object-fit: cover; position: absolute; inset: 0; }
+.sm-ss-fg { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 1.5vh; text-align: center; padding: 0 8vw; }
+.sm-ss-clock_wallpaper .sm-ss-fg, .sm-ss-wallpaper .sm-ss-fg { position: absolute; left: 5vw; bottom: 6vh; align-items: flex-start; text-align: left; padding: 0;
+  text-shadow: 0 2px 24px rgba(0,0,0,.6); }
+.sm-ss-date { font-size: 3.4vh; color: #c9d2e6; font-weight: 500; }
+.sm-ss-quote blockquote { margin: 0; font-size: 5.2vh; line-height: 1.3; font-weight: 600; max-width: 70vw; }
+.sm-ss-quote cite { display: block; margin-top: 2vh; font-style: normal; color: #9fb4e6; font-size: 2.8vh; letter-spacing: .04em; }
+.sm-ss-quotes .sm-idle-clock { font-size: 4vh; font-weight: 600; color: #9aa3b8; margin-top: 6vh; }
+.sm-ss-quotes .sm-ss-date { display: none; }
+
+/* Emergency messages: above blackout (z 50) and identify (z 200) */
+.sm-emergency { position: absolute; z-index: 250; color: #fff; display: flex; flex-direction: column; justify-content: center; text-align: center;
+  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; }
+.sm-em-fullscreen { inset: 0; padding: 8vh 8vw; gap: 4vh; }
+.sm-em-banner { left: 0; right: 0; bottom: 0; padding: 3vh 5vw; gap: 1vh; box-shadow: 0 -10px 40px rgba(0,0,0,.4); }
+.sm-em-info { background: #1d4ed8; }
+.sm-em-warning { background: #b45309; }
+.sm-em-critical { background: #b91c1c; }
+.sm-em-evacuation { background: #15803d; }
+.sm-em-title { font-weight: 800; letter-spacing: .01em; }
+.sm-em-fullscreen .sm-em-title { font-size: 12vh; line-height: 1.05; }
+.sm-em-fullscreen .sm-em-msg { font-size: 5vh; line-height: 1.35; max-width: 80vw; margin: 0 auto; }
+.sm-em-banner .sm-em-title { font-size: 4.5vh; }
+.sm-em-banner .sm-em-msg { font-size: 3vh; }
+.sm-em-more { font-size: 2.4vh; opacity: .8; }
+.sm-em-flash .sm-em-title { animation: sm-em-flash 1.2s steps(2, jump-none) infinite; }
+@keyframes sm-em-flash { 0% { opacity: 1; } 100% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .sm-em-flash .sm-em-title { animation: none; } }

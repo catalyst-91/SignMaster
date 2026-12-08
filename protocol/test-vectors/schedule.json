@@ -1,0 +1,452 @@
+{
+ "description": "Shared schedule-resolution vectors. 'at' is local wall-clock time in the player's timezone. Both server/signmaster/schedule_engine.py and player/src/schedule.ts must pass all cases.",
+ "cases": [
+  {
+   "name": "business hours weekday playlist with fallback",
+   "fallback_playlist_id": 99,
+   "schedules": [
+    {
+     "id": 1,
+     "content_type": "playlist",
+     "content_id": 10,
+     "start_date": "2026-12-01",
+     "start_time": "08:00",
+     "end_time": "17:00",
+     "days": "01234",
+     "priority": 10
+    }
+   ],
+   "checks": [
+    {
+     "at": "2026-12-07T07:59",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "fallback",
+      "content_type": "playlist",
+      "content_id": 99,
+      "schedule_id": null
+     }
+    },
+    {
+     "at": "2026-12-07T08:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "schedule",
+      "content_type": "playlist",
+      "content_id": 10,
+      "schedule_id": 1
+     }
+    },
+    {
+     "at": "2026-12-07T16:59",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "schedule",
+      "content_type": "playlist",
+      "content_id": 10,
+      "schedule_id": 1
+     }
+    },
+    {
+     "at": "2026-12-07T17:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "fallback",
+      "content_type": "playlist",
+      "content_id": 99,
+      "schedule_id": null
+     }
+    },
+    {
+     "at": "2026-12-12T10:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "fallback",
+      "content_type": "playlist",
+      "content_id": 99,
+      "schedule_id": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "overnight blackout belongs to start day",
+   "schedules": [
+    {
+     "id": 1,
+     "content_type": "layout",
+     "content_id": 5,
+     "start_date": "2026-12-01",
+     "priority": 5
+    },
+    {
+     "id": 2,
+     "content_type": "blackout",
+     "start_date": "2026-12-01",
+     "start_time": "22:00",
+     "end_time": "06:00",
+     "days": "01234",
+     "priority": 50
+    }
+   ],
+   "checks": [
+    {
+     "at": "2026-12-07T21:59",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "schedule",
+      "content_type": "layout",
+      "content_id": 5,
+      "schedule_id": 1
+     }
+    },
+    {
+     "at": "2026-12-07T22:00",
+     "expect": {
+      "state": "BLACKOUT",
+      "source": "schedule",
+      "content_type": null,
+      "content_id": null,
+      "schedule_id": 2
+     }
+    },
+    {
+     "at": "2026-12-08T05:59",
+     "expect": {
+      "state": "BLACKOUT",
+      "source": "schedule",
+      "content_type": null,
+      "content_id": null,
+      "schedule_id": 2
+     }
+    },
+    {
+     "at": "2026-12-08T06:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "schedule",
+      "content_type": "layout",
+      "content_id": 5,
+      "schedule_id": 1
+     }
+    },
+    {
+     "at": "2026-12-12T02:00",
+     "expect": {
+      "state": "BLACKOUT",
+      "source": "schedule",
+      "content_type": null,
+      "content_id": null,
+      "schedule_id": 2
+     }
+    },
+    {
+     "at": "2026-12-13T02:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "schedule",
+      "content_type": "layout",
+      "content_id": 5,
+      "schedule_id": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "priority then specificity then recency",
+   "schedules": [
+    {
+     "id": 1,
+     "content_type": "playlist",
+     "content_id": 1,
+     "start_date": "2026-12-01",
+     "priority": 10,
+     "specificity": 1,
+     "seq": 1
+    },
+    {
+     "id": 2,
+     "content_type": "playlist",
+     "content_id": 2,
+     "start_date": "2026-12-01",
+     "priority": 10,
+     "specificity": 2,
+     "seq": 2
+    },
+    {
+     "id": 3,
+     "content_type": "playlist",
+     "content_id": 3,
+     "start_date": "2026-12-07",
+     "end_date": "2026-12-07",
+     "priority": 20,
+     "specificity": 1,
+     "seq": 3
+    },
+    {
+     "id": 4,
+     "content_type": "playlist",
+     "content_id": 4,
+     "start_date": "2026-12-08",
+     "end_date": "2026-12-08",
+     "priority": 10,
+     "specificity": 2,
+     "seq": 4
+    }
+   ],
+   "checks": [
+    {
+     "at": "2026-12-06T12:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "schedule",
+      "content_type": "playlist",
+      "content_id": 2,
+      "schedule_id": 2
+     }
+    },
+    {
+     "at": "2026-12-07T12:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "schedule",
+      "content_type": "playlist",
+      "content_id": 3,
+      "schedule_id": 3
+     }
+    },
+    {
+     "at": "2026-12-08T12:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "schedule",
+      "content_type": "playlist",
+      "content_id": 4,
+      "schedule_id": 4
+     }
+    }
+   ]
+  },
+  {
+   "name": "holidays excluded and holiday-only",
+   "holidays": [
+    "2026-12-25"
+   ],
+   "schedules": [
+    {
+     "id": 1,
+     "content_type": "playlist",
+     "content_id": 1,
+     "start_date": "2026-12-01",
+     "exclude_holidays": true
+    },
+    {
+     "id": 2,
+     "content_type": "playlist",
+     "content_id": 2,
+     "start_date": "2026-12-01",
+     "holidays_only": true
+    }
+   ],
+   "checks": [
+    {
+     "at": "2026-12-24T12:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "schedule",
+      "content_type": "playlist",
+      "content_id": 1,
+      "schedule_id": 1
+     }
+    },
+    {
+     "at": "2026-12-25T12:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "schedule",
+      "content_type": "playlist",
+      "content_id": 2,
+      "schedule_id": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "emergency beats manual blackout; manual beats schedule",
+   "manual": {
+    "state": "BLACKOUT",
+    "until": "2026-12-07T12:00"
+   },
+   "schedules": [
+    {
+     "id": 1,
+     "content_type": "playlist",
+     "content_id": 1,
+     "start_date": "2026-12-01",
+     "priority": 999
+    },
+    {
+     "id": 2,
+     "content_type": "layout",
+     "content_id": 7,
+     "start_date": "2026-12-07",
+     "end_date": "2026-12-07",
+     "start_time": "10:00",
+     "end_time": "10:30",
+     "is_emergency": true,
+     "priority": 1000
+    }
+   ],
+   "checks": [
+    {
+     "at": "2026-12-07T09:00",
+     "expect": {
+      "state": "BLACKOUT",
+      "source": "manual",
+      "content_type": null,
+      "content_id": null,
+      "schedule_id": null
+     }
+    },
+    {
+     "at": "2026-12-07T10:15",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "emergency",
+      "content_type": "layout",
+      "content_id": 7,
+      "schedule_id": 2
+     }
+    },
+    {
+     "at": "2026-12-07T12:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "schedule",
+      "content_type": "playlist",
+      "content_id": 1,
+      "schedule_id": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "manual force-on overrides scheduled blackout",
+   "manual": {
+    "state": "ACTIVE",
+    "until": null
+   },
+   "fallback_playlist_id": 9,
+   "schedules": [
+    {
+     "id": 1,
+     "content_type": "display_off",
+     "start_date": "2026-12-01",
+     "priority": 50
+    }
+   ],
+   "checks": [
+    {
+     "at": "2026-12-07T09:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "fallback",
+      "content_type": "playlist",
+      "content_id": 9,
+      "schedule_id": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "display off and idle",
+   "schedules": [
+    {
+     "id": 1,
+     "content_type": "display_off",
+     "start_date": "2026-12-01",
+     "start_time": "00:00",
+     "end_time": "07:00"
+    }
+   ],
+   "checks": [
+    {
+     "at": "2026-12-07T03:00",
+     "expect": {
+      "state": "DISPLAY_OFF",
+      "source": "schedule",
+      "content_type": null,
+      "content_id": null,
+      "schedule_id": 1
+     }
+    },
+    {
+     "at": "2026-12-07T08:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "idle",
+      "content_type": null,
+      "content_id": null,
+      "schedule_id": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "full-day 24h window when start equals end",
+   "schedules": [
+    {
+     "id": 1,
+     "content_type": "media",
+     "content_id": 3,
+     "start_date": "2026-12-07",
+     "end_date": "2026-12-07",
+     "start_time": "09:00",
+     "end_time": "09:00"
+    }
+   ],
+   "checks": [
+    {
+     "at": "2026-12-07T08:59",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "idle",
+      "content_type": null,
+      "content_id": null,
+      "schedule_id": null
+     }
+    },
+    {
+     "at": "2026-12-07T23:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "schedule",
+      "content_type": "media",
+      "content_id": 3,
+      "schedule_id": 1
+     }
+    },
+    {
+     "at": "2026-12-08T08:59",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "schedule",
+      "content_type": "media",
+      "content_id": 3,
+      "schedule_id": 1
+     }
+    },
+    {
+     "at": "2026-12-08T09:00",
+     "expect": {
+      "state": "ACTIVE",
+      "source": "idle",
+      "content_type": null,
+      "content_id": null,
+      "schedule_id": null
+     }
+    }
+   ]
+  }
+ ]
+}

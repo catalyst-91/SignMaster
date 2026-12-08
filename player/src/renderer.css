@@ -1,0 +1,116 @@
+/* Styles for rendered content (layouts, media, widgets). Shared by the player and the Studio. */
+.sm-fill { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.sm-slide { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+.sm-media img, .sm-media video, .sm-fill > img, .sm-fill > video { width: 100%; height: 100%; display: block; }
+.sm-layout { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+.sm-el { box-sizing: border-box; overflow: hidden; }
+.sm-text { white-space: pre-wrap; word-break: break-word; }
+.sm-missing { background: repeating-linear-gradient(45deg, #222, #222 10px, #2a2a2a 10px, #2a2a2a 20px); }
+.sm-qr svg { width: 100%; height: 100%; display: block; }
+.sm-iframe { border: 0; background: transparent; }
+.sm-offline-overlay { position: absolute; inset: 0; left: 0; top: 0; right: 0; bottom: 0; display: none; align-items: center; justify-content: center;
+  background: #111; color: #888; font-size: 24px; }
+.sm-ticker { overflow: hidden; position: relative; }
+.sm-ticker-inner { display: inline-block; white-space: nowrap; padding-left: 100%; animation: sm-marquee 30s linear infinite;
+  position: relative; top: 50%; transform: translateY(-50%); }
+@keyframes sm-marquee { from { transform: translate(0, -50%); } to { transform: translate(-100%, -50%); } }
+.sm-rss { display: flex; gap: 40px; align-items: center; }
+.sm-rss-img { width: 40%; height: 100%; object-fit: cover; border-radius: 16px; }
+.sm-rss-text { flex: 1; }
+.sm-rss-summary { font-size: 0.45em; font-weight: 400; opacity: .85; margin-top: .6em; }
+.sm-weather { display: flex; flex-direction: column; gap: 40px; justify-content: center; }
+.sm-weather-now { display: flex; align-items: center; gap: 40px; }
+.sm-weather-icon { font-size: 4em; }
+.sm-weather-temp { font-size: 4em; font-weight: 800; }
+.sm-weather-days { display: flex; gap: 20px; }
+.sm-weather-day { flex: 1; text-align: center; background: rgba(255,255,255,.12); border-radius: 18px; padding: 18px 8px; font-size: .8em; }
+.sm-weather-di { font-size: 2em; margin: 8px 0; }
+.sm-table { width: 100%; border-collapse: collapse; }
+.sm-table th, .sm-table td { text-align: left; padding: .45em .7em; }
+/* animations */
+.sm-anim-in-fade { animation-name: sm-fade-in; } .sm-anim-out-fade { animation-name: sm-fade-out; }
+.sm-anim-in-zoom { animation-name: sm-zoom-in; } .sm-anim-out-zoom { animation-name: sm-zoom-out; }
+.sm-anim-in-slide-left { animation-name: sm-slide-left-in; } .sm-anim-out-slide-left { animation-name: sm-slide-left-out; }
+.sm-anim-in-slide-up { animation-name: sm-slide-up-in; } .sm-anim-out-slide-up { animation-name: sm-slide-up-out; }
+[class*="sm-anim-"] { animation-duration: 600ms; animation-fill-mode: both; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+@keyframes sm-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sm-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sm-zoom-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
+@keyframes sm-zoom-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.1); } }
+@keyframes sm-slide-left-in { from { opacity: 0; transform: translateX(8%); } to { opacity: 1; transform: none; } }
+@keyframes sm-slide-left-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-8%); } }
+@keyframes sm-slide-up-in { from { opacity: 0; transform: translateY(12%); } to { opacity: 1; transform: none; } }
+@keyframes sm-slide-up-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-12%); } }
+.sm-rot { position: absolute; }
+.sm-rot > .sm-el { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; }
+
+/* Countdown / count-up */
+.sm-el-countdown, .sm-el-countup { gap: .2em; }
+.sm-cd-label, .sm-cd-suffix { font-size: .42em; opacity: .85; font-weight: 500; }
+.sm-cd-boxes { display: flex; gap: .3em; justify-content: inherit; }
+.sm-cd-box { display: flex; flex-direction: column; align-items: center; min-width: 1.6em; padding: .12em .2em; border-radius: .14em;
+  background: rgba(255,255,255,.1); }
+.sm-cd-box b { font-variant-numeric: tabular-nums; line-height: 1; }
+.sm-cd-box span { font-size: .22em; text-transform: uppercase; letter-spacing: .12em; opacity: .75; margin-top: .3em; font-weight: 600; }
+.sm-el-countdown, .sm-el-countup, .sm-el-clock { font-variant-numeric: tabular-nums; }
+.sm-analog { display: flex; align-items: center; justify-content: center; }
+.sm-analog svg { max-width: 100%; max-height: 100%; }
+
+/* Quotes */
+.sm-quote blockquote { margin: 0; }
+.sm-quote cite { display: block; margin-top: .7em; font-size: .5em; font-style: normal; opacity: .8; letter-spacing: .03em; }
+
+/* Menu board */
+.sm-menu { overflow: hidden; }
+.sm-menu-sec { break-inside: avoid; margin-bottom: 1.1em; }
+.sm-menu-sec h3 { margin: 0 0 .4em; font-weight: 800; letter-spacing: .01em; line-height: 1.1; }
+.sm-menu-item { margin: 0 0 .55em; break-inside: avoid; }
+.sm-menu-line { display: flex; align-items: baseline; gap: .4em; }
+.sm-menu-name { font-weight: 600; }
+.sm-menu-tags { font-size: .6em; font-weight: 700; letter-spacing: .06em; }
+.sm-menu-dots { flex: 1; border-bottom: .06em dotted currentColor; opacity: .35; transform: translateY(-.25em); min-width: 1em; }
+.sm-menu-price { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sm-menu-desc { font-size: .66em; opacity: .75; margin-top: .15em; line-height: 1.3; font-weight: 400; }
+.sm-menu-item.sold .sm-menu-name { text-decoration: line-through; opacity: .55; }
+
+/* Wayfinding */
+.sm-wf { justify-content: flex-start !important; gap: .45em; }
+.sm-wf-row { display: flex; align-items: center; gap: .6em; padding: .35em 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+.sm-wf-arrow { width: 1.6em; height: 1.6em; flex: none; transition: transform .6s; }
+.sm-wf-text { flex: 1; min-width: 0; }
+.sm-wf-name { font-weight: 700; }
+.sm-wf-note { font-size: .6em; opacity: .75; }
+.sm-wf-dist { font-size: .65em; opacity: .7; font-variant-numeric: tabular-nums; }
+.sm-wf-single { align-items: center; justify-content: center !important; text-align: center; }
+.sm-wf-single .sm-wf-arrow { width: 3.4em; height: 3.4em; }
+.sm-wf-empty { opacity: .6; font-size: .6em; }
+
+/* Calendar / room board */
+.sm-cal { justify-content: flex-start !important; gap: .3em; }
+.sm-cal-row { display: grid; grid-template-columns: 6em 1fr; gap: .8em; padding: .45em .5em; border-radius: .25em; }
+.sm-cal-row.live { background: rgba(255,255,255,.1); box-shadow: inset .18em 0 0 #e8a33d; }
+.sm-cal-when { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sm-cal-when small { display: block; font-size: .6em; opacity: .7; font-weight: 600; }
+.sm-cal-title { font-weight: 600; }
+.sm-cal-loc, .sm-cal-time { font-size: .65em; opacity: .7; }
+.sm-cal-state { font-size: 1.8em; font-weight: 800; }
+.sm-cal-state.busy { color: #f87171; } .sm-cal-state.free { color: #4ade80; }
+.sm-cal-state.plain { color: inherit; }
+.sm-cal-now { margin-top: .4em; } .sm-cal-next { margin-top: 1em; font-size: .7em; opacity: .85; }
+.sm-cal-next span { text-transform: uppercase; letter-spacing: .1em; font-weight: 700; margin-right: .4em; }
+.sm-cal-empty { opacity: .6; }
+
+/* Social */
+.sm-social { justify-content: center; }
+.sm-social-card .sm-social-post { display: flex; gap: 1em; height: 100%; align-items: center; }
+.sm-social-grid { flex-direction: row !important; gap: .8em; }
+.sm-social-grid .sm-social-post { flex: 1; display: flex; flex-direction: column; gap: .5em; min-width: 0; }
+.sm-social-img { flex: 0 0 45%; align-self: stretch; overflow: hidden; border-radius: .3em; }
+.sm-social-grid .sm-social-img { flex: 1 1 auto; aspect-ratio: 1; }
+.sm-social-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sm-social-body { flex: 1; min-width: 0; }
+.sm-social-body p { margin: .4em 0 0; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.sm-social-meta { display: flex; gap: .6em; align-items: baseline; font-size: .7em; }
+.sm-social-meta span { opacity: .65; }
+.sm-social-empty { opacity: .7; }
+.sm-touch { cursor: pointer; }
