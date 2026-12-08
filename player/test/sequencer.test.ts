@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { syncPosition } from "../src/sequencer.ts";
+import { syncPosition } from "../src/sequencer";
 
 test("sync position is deterministic from epoch", () => {
   const items = [{ duration_ms: 10000 }, { duration_ms: 5000 }, { duration_ms: 15000 }];

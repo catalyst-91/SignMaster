@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Rule, resolve, parseLocal, localCompare, localTimeIn, weekday } from "../src/schedule.ts";
+import { Rule, resolve, parseLocal, localCompare, localTimeIn, weekday } from "../src/schedule";
 
 const vectors = JSON.parse(readFileSync(new URL("../../protocol/test-vectors/schedule.json", import.meta.url), "utf8"));
 

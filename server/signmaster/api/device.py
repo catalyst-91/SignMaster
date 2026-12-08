@@ -77,6 +77,7 @@ class HeartbeatIn(BaseModel):
     # fps, long_tasks, memory_used/limit, stall_seconds, stalled_item, not_playing_seconds,
     # not_playing_reason, playback_errors, last_error (see health.py)
     health: dict[str, Any] | None = None
+    audio: dict[str, Any] | None = None  # requested/applied output and method
 
 
 @router.post("/heartbeat")

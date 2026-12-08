@@ -3,6 +3,10 @@
 import { localTimeIn } from "./schedule";
 import { shuffled } from "./sequencer";
 import type { Layout, LayoutElement, Manifest, MediaEntry, Playlist, PlaylistItem } from "./types";
+import {
+  analogClock, calendarWidget, countdownWidget, countupWidget, menuWidget, officeWidget, quoteWidget, radarWidget,
+  slidesWidget, socialWidget, wayfindingWidget, youtubeId,
+} from "./widgets-extra";
 
 export interface RenderContext {
   manifest: () => Manifest;
@@ -11,7 +15,17 @@ export interface RenderContext {
   now: () => number; // server-corrected epoch ms
   timezone: () => string;
   volume: () => number;
+  /** output device for media elements (setSinkId), when routing is done in the browser engine */
+  audioSink?: () => string | null;
   log: (level: string, msg: string, ctx?: any) => void;
+  /** Touch/click actions that leave the layout (go to another layout, playlist, back). */
+  action?: (a: TouchAction) => void;
+}
+
+/** Interactive actions attached to an element. Local ones (show/hide/toggle) run inside the layout. */
+export interface TouchAction {
+  do: "go_layout" | "go_playlist" | "play_media" | "back" | "show" | "hide" | "toggle" | "open_url";
+  target?: string | number; url?: string; duration_s?: number;
 }
 
 export interface Slide { el: HTMLElement; dispose: () => void; tick?: (now: number) => void; video?: HTMLVideoElement; }
@@ -64,7 +78,7 @@ function getPath(obj: any, path: string): any {
   return path.split(".").reduce((o, k) => (o === undefined || o === null ? undefined : o[k]), obj);
 }
 
-function esc(s: any): string {
+export function esc(s: any): string {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 }
 
@@ -93,7 +107,22 @@ function mediaNode(ctx: RenderContext, mediaId: number | null | undefined, fit: 
     wrap.className += " sm-missing";
     return { el: wrap };
   }
-  if ((kind || entry.kind) === "video") {
+  const k = kind || entry.kind;
+  if (k === "audio" || (entry.kind === "audio" && k !== "image")) {
+    // Audio: plays through the selected output; shows an optional cover image or nothing.
+    const a = document.createElement("audio");
+    a.src = url;
+    a.volume = Math.max(0, Math.min(1, ctx.volume() / 100));
+    a.muted = ctx.volume() === 0;
+    a.loop = !!opts.loop;
+    a.autoplay = true;
+    routeAudio(ctx, a);
+    wrap.appendChild(a);
+    if (opts.cover) wrap.appendChild(Object.assign(document.createElement("img"), { src: opts.cover, className: "sm-fill", alt: "" }));
+    a.play().catch(() => ctx.log("warn", "audio autoplay blocked; the platform needs autoplay with sound enabled"));
+    return { el: wrap, video: a as any, dispose: () => { a.pause(); a.removeAttribute("src"); a.load(); } };
+  }
+  if (k === "video") {
     const v = document.createElement("video");
     v.src = url;
     v.muted = opts.muted !== false || ctx.volume() === 0;
@@ -103,6 +132,7 @@ function mediaNode(ctx: RenderContext, mediaId: number | null | undefined, fit: 
     v.setAttribute("playsinline", "");
     v.style.objectFit = fit;
     v.className = "sm-fill";
+    routeAudio(ctx, v);
     wrap.appendChild(v);
     const p = v.play();
     if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(() => undefined); });
@@ -115,6 +145,11 @@ function mediaNode(ctx: RenderContext, mediaId: number | null | undefined, fit: 
   img.alt = "";
   wrap.appendChild(img);
   return { el: wrap };
+}
+
+function routeAudio(ctx: RenderContext, m: HTMLMediaElement) {
+  const sink = ctx.audioSink?.();
+  if (sink && (m as any).setSinkId) (m as any).setSinkId(sink).catch(() => undefined);
 }
 
 function clockWidget(ctx: RenderContext, e: LayoutElement): Widget {
@@ -140,24 +175,6 @@ function dateWidget(ctx: RenderContext, e: LayoutElement): Widget {
       : { timeZone: ctx.timezone(), weekday: "long", day: "numeric", month: "long", year: "numeric" };
     const s = new Intl.DateTimeFormat(p.locale || "en-AU", opts).format(new Date(now));
     if (s !== last) el.textContent = last = s;
-  };
-  return { el, tick };
-}
-
-function countdownWidget(ctx: RenderContext, e: LayoutElement): Widget {
-  const el = document.createElement("div");
-  const p = e.props || {};
-  const target = zonedToEpoch(String(p.target || ""), ctx.timezone());
-  const tick = (now: number) => {
-    let ms = target - now;
-    if (isNaN(target)) { el.textContent = p.label || ""; return; }
-    if (ms <= 0) { el.textContent = p.done_text || "00:00:00"; return; }
-    const d = Math.floor(ms / 86400000); ms -= d * 86400000;
-    const h = Math.floor(ms / 3600000); ms -= h * 3600000;
-    const m = Math.floor(ms / 60000); ms -= m * 60000;
-    const s = Math.floor(ms / 1000);
-    const pad = (n: number) => String(n).padStart(2, "0");
-    el.textContent = `${p.label ? p.label + " " : ""}${d > 0 ? d + "d " : ""}${pad(h)}:${pad(m)}:${pad(s)}`;
   };
   return { el, tick };
 }
@@ -237,7 +254,7 @@ function weatherWidget(ctx: RenderContext, e: LayoutElement): Widget {
   return { el, dispose: () => clearInterval(t) };
 }
 
-function iframeWidget(src: string | null, srcdoc?: string, refreshS?: number): Widget {
+export function iframeWidget(src: string | null, srcdoc?: string, refreshS?: number): Widget {
   const f = document.createElement("iframe");
   f.className = "sm-fill sm-iframe";
   f.setAttribute("allow", "autoplay; fullscreen");
@@ -320,6 +337,9 @@ function playlistZone(ctx: RenderContext, e: LayoutElement, depth: number): Widg
   return { el, tick: (n) => current?.tick?.(n), dispose: () => { clearTimeout(timer); current?.dispose(); } };
 }
 
+export const TEXT_TYPES = ["text", "clock", "date", "countdown", "countup", "datavalue", "ticker", "rss", "weather", "datatable",
+  "quote", "menu", "wayfinding", "calendar", "social"];
+
 export function buildElement(ctx: RenderContext, e: LayoutElement, depth: number): Widget | null {
   const p = e.props || {};
   const st = e.style || {};
@@ -341,7 +361,17 @@ export function buildElement(ctx: RenderContext, e: LayoutElement, depth: number
     }
     case "image": w = mediaNode(ctx, p.media_id, p.fit || "cover", "image"); break;
     case "video": w = mediaNode(ctx, p.media_id, p.fit || "cover", "video", { muted: p.muted !== false, loop: p.loop !== false }); break;
-    case "clock": w = clockWidget(ctx, e); break;
+    case "audio": w = mediaNode(ctx, p.media_id, "contain", "audio", { loop: p.loop !== false }); w.el.style.pointerEvents = "none"; break;
+    case "clock": w = p.style === "analog" ? analogClock(ctx, e) : clockWidget(ctx, e); break;
+    case "countup": w = countupWidget(ctx, e); break;
+    case "quote": w = quoteWidget(ctx, e); break;
+    case "radar": w = radarWidget(ctx, e); break;
+    case "slides": w = slidesWidget(ctx, e); break;
+    case "office": w = officeWidget(ctx, e); break;
+    case "menu": w = menuWidget(ctx, e); break;
+    case "wayfinding": w = wayfindingWidget(ctx, e); break;
+    case "calendar": w = calendarWidget(ctx, e); break;
+    case "social": w = socialWidget(ctx, e); break;
     case "date": w = dateWidget(ctx, e); break;
     case "countdown": w = countdownWidget(ctx, e); break;
     case "qr": {
@@ -356,7 +386,7 @@ export function buildElement(ctx: RenderContext, e: LayoutElement, depth: number
     case "weather": w = weatherWidget(ctx, e); break;
     case "webpage": w = iframeWidget(p.url || null, undefined, p.refresh_s); break;
     case "youtube": {
-      const id = String(p.video_id || "").replace(/[^A-Za-z0-9_-]/g, "");
+      const id = youtubeId(ctx, p).replace(/[^A-Za-z0-9_-]/g, "");
       w = iframeWidget(`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&rel=0`);
       break;
     }
@@ -374,8 +404,9 @@ export function buildElement(ctx: RenderContext, e: LayoutElement, depth: number
   w.el.classList.add("sm-el", `sm-el-${e.type}`);
   applyBox(w.el, e);
   applyBoxStyle(w.el, st);
-  if (["text", "clock", "date", "countdown", "datavalue", "ticker", "rss", "weather", "datatable"].indexOf(e.type) >= 0) applyTextStyle(w.el, st);
+  if (TEXT_TYPES.indexOf(e.type) >= 0) applyTextStyle(w.el, st);
   if (e.type === "ticker") { w.el.style.display = "block"; w.el.style.whiteSpace = "nowrap"; }
+  if (e.type === "menu") w.el.style.display = "block";
   return w;
 }
 
@@ -387,6 +418,8 @@ function animate(el: HTMLElement, kind: string | undefined, dir: "in" | "out", m
   el.classList.add(`sm-anim-${dir}-${kind}`);
 }
 
+const p0 = (e: LayoutElement) => e.props || {};
+
 export function renderLayout(ctx: RenderContext, layout: Layout, depth = 0): Slide {
   const stage = document.createElement("div");
   stage.className = "sm-layout";
@@ -397,6 +430,7 @@ export function renderLayout(ctx: RenderContext, layout: Layout, depth = 0): Sli
   stage.style.background = bg.gradient || bg.color || "#000";
   const widgets: Widget[] = [];
   const timers: any[] = [];
+  const nodes = new Map<string, HTMLElement>();
   if (bg.media_id) {
     const m = mediaNode(ctx, bg.media_id, bg.fit || "cover", undefined, { loop: true });
     stage.appendChild(m.el);
@@ -419,6 +453,23 @@ export function renderLayout(ctx: RenderContext, layout: Layout, depth = 0): Sli
       node.style.opacity = "";
       w.el.style.transform = "";
       node.appendChild(w.el);
+    }
+    nodes.set(e.id, node);
+    if (p0(e).start_hidden) node.style.display = "none";
+    if (e.actions && e.actions.length) {
+      node.classList.add("sm-touch");
+      node.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        for (const a of e.actions as TouchAction[]) {
+          if (a.do === "show" || a.do === "hide" || a.do === "toggle") {
+            const t = nodes.get(String(a.target));
+            if (!t) continue;
+            const visible = t.style.display !== "none";
+            t.style.display = a.do === "show" || (a.do === "toggle" && !visible) ? "" : "none";
+            if (t.style.display === "" && a.duration_s) timers.push(setTimeout(() => { t.style.display = "none"; }, a.duration_s * 1000));
+          } else if (ctx.action) ctx.action(a);
+        }
+      });
     }
     const show = () => {
       stage.appendChild(node);

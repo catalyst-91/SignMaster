@@ -6,7 +6,9 @@ import { present, renderItem, renderLayout, renderMedia, RenderContext, Slide } 
 import { localTimeIn, resolve, Resolution, Rule } from "./schedule";
 import { shuffled, syncPosition } from "./sequencer";
 import { settings, store } from "./store";
-import type { Manifest, Playlist, PlaylistItem } from "./types";
+import type { EmergencyBroadcast, Manifest, Playlist, PlaylistItem } from "./types";
+import { HealthMonitor } from "./health";
+import { quoteFor } from "./quotes";
 
 declare const __PLAYER_VERSION__: string;
 const VERSION = typeof __PLAYER_VERSION__ !== "undefined" ? __PLAYER_VERSION__ : "dev";
@@ -48,6 +50,11 @@ class PlayerApp {
   syncing = false;
   errors: string[] = [];
   hbTimer: any = null;
+  health = new HealthMonitor();
+  audioOutput = "";
+  audioResult = "";
+  emergency: EmergencyBroadcast[] = [];
+  emergencyKey = "";
 
   // ------------------------------------------------------------------ boot
   async start() {
@@ -168,6 +175,17 @@ class PlayerApp {
     } else {
       this.showIdle("Waiting for content…");
     }
+    this.health.start();
+    // any touch extends interactive content
+    document.addEventListener("pointerdown", () => {
+      if (this.interactiveUntil > this.api.now()) {
+        const idle = (Number(this.manifest?.player.touch?.idle_return_s) || 30) * 1000;
+        this.interactiveUntil = this.api.now() + idle;
+        clearTimeout(this.interactiveTimer);
+        this.interactiveTimer = setTimeout(() => this.endInteractive(), idle + 50);
+      }
+    });
+    this.emergency = (await store.get("kv", "emergency").catch(() => undefined)) || [];
     setInterval(() => this.tick(), 500);
     this.scheduleHeartbeat(5000);
     setInterval(() => this.flushQueue(), 30000);
@@ -213,6 +231,8 @@ class PlayerApp {
         await downloadManifest(this.api, man, (p) => { this.deployment.progress = p; });
       } catch (e) {
         this.deployment = { status: "failed", failed: man.version, reason: String(e) };
+        this.health.downloadFailures++;
+        this.health.lastDownloadError = String(e).slice(0, 200);
         settings.set("failed_at", String(Date.now()));
         this.log("error", `deployment ${man.version.slice(0, 8)} failed: ${e}`);
         this.heartbeat();
@@ -221,6 +241,7 @@ class PlayerApp {
       await this.activate(man, true);
       $("screen").style.display = "none";
       this.deployment = { status: "active" };
+      this.health.downloadFailures = 0;
       this.log("info", `activated manifest ${man.version.slice(0, 8)}`);
       this.heartbeat();
     } catch (e) {
@@ -250,6 +271,12 @@ class PlayerApp {
     this.rules = man.schedules.map((s) => new Rule(s));
     this.holidays = new Set(man.holidays);
     this.applyDisplayGeometry();
+    const out = (man.player.audio?.output || "auto") as any;
+    if (out !== this.audioOutput) {
+      this.audioOutput = out;
+      this.audioResult = await this.platform.setAudioOutput(out).catch(() => "unsupported");
+      if (this.audioResult === "unsupported") this.log("warn", `audio output '${out}' cannot be selected on this device; using its default output`);
+    }
     for (const id of Object.keys(man.datasources)) {
       const cached = await store.get("kv", `ds:${id}`).catch(() => undefined);
       if (cached !== undefined) this.ds.set(Number(id), cached);
@@ -282,6 +309,27 @@ class PlayerApp {
     const tx = rot === 90 ? (W + sh) / 2 : rot === 180 ? (W + sw) / 2 : rot === 270 ? (W - sh) / 2 : (W - sw) / 2;
     const ty = rot === 90 ? (H - sw) / 2 : rot === 180 ? (H + sh) / 2 : rot === 270 ? (H + sw) / 2 : (H - sh) / 2;
     app.style.transform = `translate(${tx}px, ${ty}px) rotate(${rot}deg) scale(${scale})`;
+    this.applyWall(lw, lh);
+  }
+
+  /** Video wall (multi_player): the stage is sized to the whole wall, including bezel gaps, and
+   * shifted so this screen shows only its own tile. Content hidden behind bezels is not drawn,
+   * which keeps straight lines straight across screens. */
+  applyWall(lw: number, lh: number) {
+    const w = this.manifest?.player.wall || {};
+    const st = this.stage.style;
+    const rows = Math.max(1, Number(w.rows) || 1), cols = Math.max(1, Number(w.cols) || 1);
+    if (!w.enabled || w.mode === "single_player" || rows * cols === 1) {
+      st.width = st.height = st.left = st.top = st.right = st.bottom = "";
+      return;
+    }
+    const bh = Math.max(0, Number(w.bezel_h_px) || 0), bv = Math.max(0, Number(w.bezel_v_px) || 0);
+    const row = Math.min(rows - 1, Math.max(0, Number(w.row) || 0)), col = Math.min(cols - 1, Math.max(0, Number(w.col) || 0));
+    st.right = st.bottom = "auto";
+    st.width = `${cols * lw + (cols - 1) * bh}px`;
+    st.height = `${rows * lh + (rows - 1) * bv}px`;
+    st.left = `${-col * (lw + bh)}px`;
+    st.top = `${-row * (lh + bv)}px`;
   }
 
   // ---------------------------------------------------------- data sources
@@ -310,9 +358,62 @@ class PlayerApp {
     datasource: (id) => this.ds.get(Number(id)),
     now: () => this.api.now(),
     timezone: () => this.manifest?.player.timezone || "Australia/Brisbane",
-    volume: () => this.manifest?.player.volume ?? 100,
+    volume: () => (this.manifest?.player.audio?.mute || this.manifest?.player.audio?.output === "none") ? 0 : this.manifest?.player.volume ?? 100,
+    audioSink: () => this.platform.audioSinkId,
     log: (l, m, c) => this.log(l, m, c),
+    action: (a) => this.touchAction(a),
   };
+
+  // ------------------------------------------------------------ touch
+  interactiveUntil = 0;
+  interactiveTimer: any = null;
+
+  /** Interactive content temporarily replaces the schedule; it returns after the idle time. */
+  touchAction(a: { do: string; target?: string | number; url?: string; duration_s?: number }) {
+    const man = this.manifest;
+    if (!man) return;
+    const idle = (a.duration_s || Number(man.player.touch?.idle_return_s) || 30) * 1000;
+    const hold = () => {
+      this.interactiveUntil = this.api.now() + idle;
+      clearTimeout(this.interactiveTimer);
+      this.interactiveTimer = setTimeout(() => this.endInteractive(), idle + 50);
+    };
+    const res = { state: "ACTIVE", source: "touch", content_type: null, content_id: null, schedule_id: null } as any;
+    if (a.do === "back") return this.endInteractive();
+    if (a.do === "go_layout") {
+      const lay = man.layouts[String(a.target)];
+      if (!lay) return this.log("warn", `touch target layout ${a.target} is not on this player`);
+      hold(); this.endPlay(true); clearTimeout(this.seqTimer);
+      this.show(renderLayout(this.ctx, lay), "fade");
+      this.beginPlay({ ...res, content_type: "layout", content_id: lay.id }, { name: lay.name });
+    } else if (a.do === "go_playlist") {
+      const pl = man.playlists[String(a.target)];
+      if (!pl) return;
+      hold(); this.endPlay(true); clearTimeout(this.seqTimer);
+      this.playPlaylist(pl, { ...res, content_type: "playlist", content_id: pl.id });
+    } else if (a.do === "play_media") {
+      const m = man.media[String(a.target)];
+      if (!m) return;
+      hold(); this.endPlay(true); clearTimeout(this.seqTimer);
+      this.show(renderMedia(this.ctx, m, "contain", false), "fade");
+      this.beginPlay({ ...res, content_type: "media", content_id: m.id }, { name: m.name });
+    } else if (a.do === "open_url" && a.url && /^https?:/.test(a.url)) {
+      hold(); clearTimeout(this.seqTimer);
+      const el = h("div", "sm-fill");
+      const f = document.createElement("iframe");
+      f.className = "sm-fill sm-iframe";
+      f.src = a.url;
+      el.appendChild(f);
+      this.show({ el, dispose: () => { f.src = "about:blank"; } }, "fade");
+    }
+  }
+
+  endInteractive() {
+    clearTimeout(this.interactiveTimer);
+    this.interactiveUntil = 0;
+    this.state.key = "";
+    this.tick();
+  }
 
   // ------------------------------------------------------------- schedule
   tick() {
@@ -323,10 +424,12 @@ class PlayerApp {
     const md = p.manual_display;
     const manualActive = !!md && (md.until_ms === null || now < md.until_ms);
     const res = resolve(this.rules, local, this.holidays, {
-      manualState: md ? md.state : null, manualActive, fallbackPlaylistId: p.default_playlist_id,
+      manualState: md ? md.state : null, manualActive, fallbackPlaylistId: p.default_playlist_id, fallback: p.fallback || null,
     });
+    this.renderEmergency(now);
     const key = `${res.state}|${res.content_type}|${res.content_id}|${res.schedule_id}`;
-    if (key !== this.state.key) {
+    const interactive = this.interactiveUntil > now && res.state === "ACTIVE" && res.source !== "emergency";
+    if (key !== this.state.key && !interactive) {
       this.state = { key, res };
       this.switchTo(res);
     }
@@ -337,6 +440,8 @@ class PlayerApp {
     this.endPlay(false);
     clearTimeout(this.seqTimer);
     if (res.state !== "ACTIVE") {
+      this.health.setPlaying(true);
+      this.health.watchVideo(null, null);
       this.overlay.style.display = "block";
       this.clearSlide();
       if (res.state === "DISPLAY_OFF") {
@@ -359,6 +464,8 @@ class PlayerApp {
       if (lay) {
         const loop = () => {
           this.show(renderLayout(this.ctx, lay), "fade");
+          this.health.setPlaying(true);
+          this.health.watchVideo(null, null);
           this.beginPlay(res, { name: lay.name });
           this.seqTimer = setTimeout(() => { this.endPlay(true); loop(); }, Math.max(5000, lay.duration_ms));
         };
@@ -367,10 +474,18 @@ class PlayerApp {
     } else if (res.content_type === "media") {
       const m = man.media[String(res.content_id)];
       if (m) {
-        this.show(renderMedia(this.ctx, m, "contain", true), "fade");
+        const slide = renderMedia(this.ctx, m, "contain", true);
+        this.show(slide, "fade");
+        this.health.setPlaying(true);
+        this.health.watchVideo(slide.video, m.name);
         this.beginPlay(res, { name: m.name });
         return;
       }
+    }
+    if (res.source === "idle") this.health.setPlaying(true); // nothing scheduled: screensaver is intended
+    else {
+      this.health.setPlaying(false, `${res.content_type} ${res.content_id} is not available on the player`);
+      this.log("warn", `scheduled ${res.content_type} ${res.content_id} unavailable; showing screensaver`);
     }
     this.showIdle(man.player.idle_message || "");
   }
@@ -394,11 +509,18 @@ class PlayerApp {
         remaining = it.duration_ms;
       }
       const slide = renderItem(this.ctx, it);
-      if (!slide) { this.seqTimer = setTimeout(step, 1000); return; }
+      if (!slide) {
+        this.health.playbackError(`${it.type} ${it.ref} missing from playlist ${pl.name}`);
+        this.health.setPlaying(false, `items in playlist '${pl.name}' cannot be shown`);
+        this.seqTimer = setTimeout(step, 1000);
+        return;
+      }
+      this.health.setPlaying(true);
       this.endPlay(true);
       this.show(slide, elapsed > 500 ? "none" : it.transition);
       const name = it.type === "media" ? this.manifest!.media[String(it.ref)]?.name : this.manifest!.layouts[String(it.ref)]?.name;
       this.beginPlay(res, { item: it, playlist: pl.id, name });
+      this.health.watchVideo(slide.video, name || null);
       if (slide.video) {
         if (elapsed > 0) {
           const v = slide.video;
@@ -426,17 +548,86 @@ class PlayerApp {
     if (this.slide) { this.slide.dispose(); this.slide.el.remove(); this.slide = null; }
   }
 
+  /** Screensaver shown when nothing is scheduled and there is no fallback content. */
   showIdle(message: string) {
-    const el = h("div", "sm-idle sm-fill");
-    el.appendChild(h("div", "sm-brand", message || "SIGNMASTER"));
+    const p = this.manifest?.player;
+    const ss = p?.screensaver || { mode: "clock" };
+    const mode = ss.mode || "clock";
+    const el = h("div", `sm-idle sm-fill sm-ss-${mode}`);
+    if (mode === "off") { this.show({ el: h("div", "sm-fill"), dispose: () => undefined }, "fade"); return; }
+    const timers: any[] = [];
+    const walls = (ss.media_ids || []).filter((id) => this.blobUrls.has(Number(id)));
+    if ((mode === "wallpaper" || mode === "clock_wallpaper") && walls.length) {
+      const bg = h("div", "sm-ss-bg sm-fill");
+      el.appendChild(bg);
+      let i = 0;
+      const next = () => {
+        const id = Number(walls[i++ % walls.length]);
+        const entry = this.manifest?.media[String(id)];
+        const node = entry?.kind === "video" ? document.createElement("video") : document.createElement("img");
+        node.className = "sm-fill sm-ss-img sm-anim-in-fade";
+        (node as any).src = this.blobUrls.get(id);
+        if (node instanceof HTMLVideoElement) { node.muted = true; node.autoplay = true; node.loop = true; node.setAttribute("playsinline", ""); }
+        bg.appendChild(node);
+        while (bg.children.length > 2) bg.firstElementChild?.remove();
+      };
+      next();
+      if (walls.length > 1) timers.push(setInterval(next, Math.max(5, ss.rotate_s || 30) * 1000));
+    }
+    const fg = h("div", "sm-ss-fg");
+    el.appendChild(fg);
     const clk = h("div", "sm-idle-clock");
-    el.appendChild(clk);
-    el.appendChild(h("div", "sm-muted", this.manifest?.player.name || ""));
+    const date = h("div", "sm-ss-date");
+    const quote = h("div", "sm-ss-quote");
+    if (mode === "quotes") fg.appendChild(quote);
+    if (mode !== "wallpaper" || !walls.length) { fg.appendChild(clk); fg.appendChild(date); }
+    if (mode === "clock" && message && message !== "SIGNMASTER") fg.appendChild(h("div", "sm-brand", message));
+    if (ss.show_name) fg.appendChild(h("div", "sm-muted", p?.name || ""));
+    let lastSlot = -1;
+    const tz = this.ctx.timezone();
     const tick = (now: number) => {
-      clk.textContent = new Intl.DateTimeFormat("en-AU", { timeZone: this.ctx.timezone(), hour: "2-digit", minute: "2-digit" }).format(new Date(now));
+      clk.textContent = new Intl.DateTimeFormat("en-AU", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(now));
+      date.textContent = new Intl.DateTimeFormat("en-AU", { timeZone: tz, weekday: "long", day: "numeric", month: "long" }).format(new Date(now));
+      const slot = Math.floor(now / (Math.max(10, ss.rotate_s || 30) * 1000));
+      if (mode === "quotes" && slot !== lastSlot) {
+        lastSlot = slot;
+        const q = quoteFor(slot);
+        quote.innerHTML = "";
+        quote.appendChild(h("blockquote", "sm-anim-in-fade", `“${q.text}”`));
+        quote.appendChild(h("cite", "", q.author));
+      }
     };
-    tick(Date.now());
-    this.show({ el, tick, dispose: () => undefined }, "fade");
+    tick(this.api ? this.api.now() : Date.now());
+    this.show({ el, tick, dispose: () => timers.forEach(clearInterval) }, "fade");
+  }
+
+  // ------------------------------------------------------------ emergency
+  setEmergency(list: EmergencyBroadcast[]) {
+    this.emergency = list;
+    store.put("kv", "emergency", list).catch(() => undefined);
+    this.renderEmergency(this.api.now());
+  }
+
+  /** Emergency messages sit above everything, including blackout, and wake the display. */
+  renderEmergency(now: number) {
+    const live = this.emergency.filter((b) => b.ends_ms === null || b.ends_ms > now);
+    const key = live.map((b) => b.id).join(",");
+    if (key === this.emergencyKey) return;
+    this.emergencyKey = key;
+    document.getElementById("sm-emergency")?.remove();
+    if (!live.length) { this.state.key = ""; return; }
+    const order = { evacuation: 3, critical: 2, warning: 1, info: 0 } as Record<string, number>;
+    const b = live.slice().sort((x, y) => (order[y.level] || 0) - (order[x.level] || 0))[0];
+    const layout = b.style?.layout || (b.level === "info" || b.level === "warning" ? "banner" : "fullscreen");
+    const el = h("div", `sm-emergency sm-em-${b.level} sm-em-${layout}${b.style?.flash ? " sm-em-flash" : ""}`);
+    el.id = "sm-emergency";
+    el.setAttribute("role", "alert");
+    el.appendChild(h("div", "sm-em-title", b.title));
+    if (b.message) el.appendChild(h("div", "sm-em-msg", b.message));
+    if (live.length > 1) el.appendChild(h("div", "sm-em-more", `+${live.length - 1} more`));
+    $("app").appendChild(el);
+    if (layout === "fullscreen") this.platform.setDisplayPower(true).catch(() => undefined);
+    this.log("warn", `emergency message shown: ${b.title}`);
   }
 
   // ----------------------------------------------------- proof of playback
@@ -507,7 +698,10 @@ class PlayerApp {
       storage_total: st.total ?? null, storage_free: st.free ?? null, cache_bytes: await cacheBytes().catch(() => null),
       uptime_s: Math.round((Date.now() - BOOT) / 1000), app_version: VERSION,
       network: { online: navigator.onLine, ws: this.ws?.readyState === 1 },
-      download: this.deployment.progress ? { done: this.deployment.progress.done, total: this.deployment.progress.total } : null,
+      download: { ...(this.deployment.progress ? { done: this.deployment.progress.done, total: this.deployment.progress.total } : {}),
+        failures: this.health.downloadFailures, last_error: this.health.lastDownloadError },
+      health: this.health.report(),
+      audio: { requested: this.audioOutput || "auto", applied: this.audioResult || "auto", method: this.platform.audioMethod },
       clock_offset_ms: this.api.clockOffsetMs, capabilities: this.platform.capabilities(), errors: this.errors.slice(-5),
     };
     try {
@@ -516,6 +710,7 @@ class PlayerApp {
       this.api.learnClock(t0, Date.now(), r.server_time_ms);
       if (r.manifest_version && r.manifest_version !== this.manifest?.version && this.deployment.status !== "downloading") this.sync();
       for (const c of r.commands || []) this.command(c);
+      if (Array.isArray(r.emergency)) this.setEmergency(r.emergency);
       this.flushQueue();
     } catch (e) {
       if (e instanceof AuthError) this.onAuthError();
@@ -540,6 +735,7 @@ class PlayerApp {
       else if (m.type === "revoked") this.onAuthError();
       else if (m.type === "pong" && m.t0) this.api.learnClock(m.t0, Date.now(), m.server_time_ms);
       else if (m.type === "datasource_updated") this.startDataSources();
+      else if (m.type === "emergency") this.setEmergency(m.broadcasts || []);
     };
     ws.onclose = (ev) => {
       clearInterval(ping);

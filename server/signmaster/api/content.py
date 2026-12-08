@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..audit import audit
+from ..integrations import SECRET_KEYS
 from ..datasources import KINDS as DS_KINDS, payload as ds_payload, refresh as ds_refresh
 from ..db import get_db
 from ..deps import Actor, client_ip, require
@@ -306,8 +307,20 @@ class DataSourceIn(BaseModel):
     refresh_seconds: int = Field(default=900, ge=30, le=86400)
 
 
+MASK = "********"
+
+
+def _mask(cfg: dict[str, Any] | None) -> dict[str, Any]:
+    return {k: (MASK if k in SECRET_KEYS and v else v) for k, v in (cfg or {}).items()}
+
+
+def _unmask(new: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
+    """Secrets come back from the dashboard masked; keep the stored value unless a new one is typed."""
+    return {k: ((old or {}).get(k) if k in SECRET_KEYS and v == MASK else v) for k, v in new.items()}
+
+
 def _ds_out(ds: DataSource, include_data: bool = False) -> dict[str, Any]:
-    d = {"id": ds.id, "name": ds.name, "kind": ds.kind, "config": ds.config, "refresh_seconds": ds.refresh_seconds,
+    d = {"id": ds.id, "name": ds.name, "kind": ds.kind, "config": _mask(ds.config), "refresh_seconds": ds.refresh_seconds,
          "cached_at": ds.cached_at.isoformat() if ds.cached_at else None, "last_error": ds.last_error,
          "push_enabled": bool(ds.push_key_hash)}
     if include_data:
@@ -319,7 +332,15 @@ def _validate_ds(body: DataSourceIn) -> None:
     if body.kind not in DS_KINDS:
         raise HTTPException(422, f"kind must be one of {DS_KINDS}")
     need = {"rss": ["url"], "json_url": ["url"], "google_sheet": ["url"], "weather": ["latitude", "longitude"],
-            "powerbi": ["embed_url"]}.get(body.kind, [])
+            "powerbi": ["embed_url"], "ical": ["url"],
+            "ms_graph": ["tenant_id", "client_id", "client_secret", "path"],
+            "salesforce": ["my_domain", "client_id", "client_secret", "soql"],
+            "instagram": ["access_token"], "instagram_business": ["ig_user_id", "access_token"],
+            "linkedin": ["organization_id", "access_token"], "x": ["username", "bearer_token"]}.get(body.kind, [])
+    if body.kind == "youtube" and not any(body.config.get(k) for k in ("channel_id", "playlist_id", "handle")):
+        raise HTTPException(422, "config requires a channel_id, playlist_id or handle")
+    if body.kind == "youtube" and body.config.get("handle") and not body.config.get("api_key"):
+        raise HTTPException(422, "a @handle needs a YouTube API key; use the channel ID (UC…) to work without one")
     missing = [k for k in need if not body.config.get(k)]
     if missing:
         raise HTTPException(422, f"config requires: {', '.join(missing)}")
@@ -360,7 +381,7 @@ def update_datasource(dsid: int, body: DataSourceIn, actor: Actor = Depends(requ
                       db: Session = Depends(get_db)):
     _validate_ds(body)
     ds = get_or_404(db, DataSource, dsid, "Data source")
-    ds.name, ds.config, ds.refresh_seconds = body.name, body.config, body.refresh_seconds
+    ds.name, ds.config, ds.refresh_seconds = body.name, _unmask(body.config, ds.config), body.refresh_seconds
     ds.cached_at = None
     audit(db, actor, "datasource.update", "datasource", ds.id)
     db.commit()

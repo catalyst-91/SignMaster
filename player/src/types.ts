@@ -12,6 +12,8 @@ export interface LayoutElement {
   hidden?: boolean; style?: Record<string, any>; props?: Record<string, any>;
   animation?: { in?: string; out?: string; duration_ms?: number; delay_ms?: number };
   timeline?: { start_ms?: number; end_ms?: number | null };
+  /** touch/click actions (see TouchAction in renderer.ts) */
+  actions?: { do: string; target?: string | number; url?: string; duration_s?: number }[];
 }
 export interface LayoutDoc { version?: number; background?: { color?: string; gradient?: string; media_id?: number | null; fit?: string }; elements: LayoutElement[]; }
 export interface Layout { id: number; name: string; width: number; height: number; duration_ms: number; document: LayoutDoc; }
@@ -22,9 +24,23 @@ export interface Manifest {
     id: string; name: string; timezone: string; orientation: string; resolution_override: string | null; volume: number;
     default_playlist_id: number | null; sync: { group_id: number; epoch_ms: number } | null;
     manual_display: { state: string; until_ms: number | null } | null; heartbeat_interval: number;
-    maintenance: Record<string, any>; wall: Record<string, any>; idle_message?: string;
+    maintenance: Record<string, any>; wall: WallConfig; idle_message?: string;
+    fallback?: { type: string; id: number } | null; screensaver?: Screensaver; wayfinding?: any; touch?: Record<string, any>;
+    audio?: { output?: string; mute?: boolean };
   };
   schedules: RuleInput[]; holidays: string[];
   playlists: Record<string, Playlist>; layouts: Record<string, Layout>; media: Record<string, MediaEntry>;
   datasources: Record<string, DataSourceDef>; warnings: string[];
+}
+
+/** Video wall: this player's tile in a rows x cols wall. multi_player = one tile per player (use a
+ * sync group for timing); single_player = one player drives several outputs as one desktop. */
+export interface WallConfig {
+  enabled?: boolean; mode?: "multi_player" | "single_player"; rows?: number; cols?: number; row?: number; col?: number;
+  bezel_h_px?: number; bezel_v_px?: number;
+}
+export interface Screensaver { mode?: "off" | "clock" | "wallpaper" | "clock_wallpaper" | "quotes"; media_ids?: number[]; rotate_s?: number; show_name?: boolean; }
+export interface EmergencyBroadcast {
+  id: number; title: string; message: string; level: "info" | "warning" | "critical" | "evacuation";
+  style: { layout?: "fullscreen" | "banner"; flash?: boolean }; ends_ms: number | null;
 }

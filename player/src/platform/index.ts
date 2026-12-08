@@ -3,6 +3,7 @@
 // unsupported operations are reported honestly as "unsupported".
 
 export interface DeviceInfo { uid?: string; serial?: string; model?: string; os_version?: string; platform?: string; }
+export type AudioOutput = "auto" | "hdmi" | "analog" | "spdif" | "usb" | "none";
 export type PowerResult = "confirmed" | "requested" | "unsupported";
 
 export interface NativeBridge {
@@ -17,6 +18,9 @@ export interface NativeBridge {
   discover?(timeoutMs: number): Promise<{ host: string; port: number; scheme: string }[]>;
   displayResolution?(): Promise<{ width: number; height: number } | null>;
   setVolume?(v: number): Promise<void>;
+  /** Route sound to an output. Returns the output actually selected, or false if unsupported. */
+  setAudioOutput?(output: AudioOutput): Promise<AudioOutput | false>;
+  audioOutputs?(): Promise<AudioOutput[]>;
   updateApp?(url?: string): Promise<void>;
   serverUrl?(): string | null; // pre-provisioned server URL
   enrollmentKey?(): string | null; // pre-provisioned bulk enrolment key
@@ -53,6 +57,7 @@ export class Platform {
       display_power_control: !!this.native?.setDisplayPower,
       display_power_status: !!this.native?.getDisplayPower,
       screenshot: !!this.native?.screenshot,
+      audio_output_control: this.native?.setAudioOutput ? "native" : "setSinkId" in HTMLMediaElement.prototype ? "sink" : "none",
       reboot: !!this.native?.reboot,
       secure_context: window.isSecureContext,
       service_worker: "serviceWorker" in navigator && window.isSecureContext,
@@ -60,6 +65,33 @@ export class Platform {
       device_pixel_ratio: window.devicePixelRatio || 1,
     };
     return { ...base, ...(this.native?.capabilities?.() || {}) };
+  }
+
+  /** Media sink id used by browser-engine players (Chromium/Electron setSinkId) after routing. */
+  audioSinkId: string | null = null;
+  audioMethod: "native" | "sink" | "none" = "none";
+
+  /** Select HDMI or the analogue/optical output. Native bridges switch the hardware output
+   * (BrightSign, Android, Electron); a Chromium-based browser can pick an output device by name
+   * via setSinkId when device labels are available. Otherwise the OS default output is used. */
+  async setAudioOutput(output: AudioOutput): Promise<string> {
+    if (this.native?.setAudioOutput) {
+      try {
+        const r = await this.native.setAudioOutput(output);
+        if (r) { this.audioMethod = "native"; return r; }
+      } catch { /* fall through */ }
+    }
+    this.audioSinkId = null;
+    const md: any = (navigator as any).mediaDevices;
+    if (output === "auto" || output === "none" || !md?.enumerateDevices || !("setSinkId" in HTMLMediaElement.prototype)) return output === "auto" ? "auto" : "unsupported";
+    try {
+      const outs = ((await md.enumerateDevices()) as any[]).filter((d) => d.kind === "audiooutput");
+      const pattern = { hdmi: /hdmi|display|nvidia high definition|intel.*display|dp|monitor/i, analog: /speaker|headphone|line out|analog|realtek|3\.5/i,
+        spdif: /s\/?pdif|optical|digital output|toslink/i, usb: /usb/i }[output as "hdmi" | "analog" | "spdif" | "usb"];
+      const hit = outs.find((d) => d.label && pattern.test(d.label));
+      if (hit) { this.audioSinkId = hit.deviceId; this.audioMethod = "sink"; return output; }
+    } catch { /* no permission to read labels */ }
+    return "unsupported";
   }
 
   async setDisplayPower(on: boolean): Promise<PowerResult> {

@@ -142,6 +142,8 @@ export interface ResolveOptions {
   /** manual override active while `manualActive` is true (caller evaluates expiry in its own clock). */
   manualActive?: boolean;
   fallbackPlaylistId?: number | string | null;
+  /** fallback content of any type (playlist, layout or media); wins over fallbackPlaylistId */
+  fallback?: { type: string; id: number | string } | null;
 }
 
 export function resolve(rules: Rule[], t: LocalTime, holidays: Set<string>, opts: ResolveOptions = {}): Resolution {
@@ -156,6 +158,9 @@ export function resolve(rules: Rule[], t: LocalTime, holidays: Set<string>, opts
     }
   }
   if (win) return fromRule(win, "schedule");
+  if (opts.fallback && opts.fallback.id !== undefined && opts.fallback.id !== null) {
+    return { state: "ACTIVE", source: "fallback", content_type: opts.fallback.type, content_id: opts.fallback.id, schedule_id: null };
+  }
   if (opts.fallbackPlaylistId !== undefined && opts.fallbackPlaylistId !== null) {
     return { state: "ACTIVE", source: "fallback", content_type: "playlist", content_id: opts.fallbackPlaylistId, schedule_id: null };
   }

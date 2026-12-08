@@ -84,6 +84,7 @@ class _Collector:
         self.media: dict[int, dict] = {}
         self.datasources: dict[int, dict] = {}
         self.warnings: list[str] = []
+        self._visiting: set[int] = set()
         self.now = datetime.now(timezone.utc)
 
     def _approved(self, obj: Any, label: str) -> bool:
@@ -138,7 +139,7 @@ class _Collector:
     def add_layout(self, layout_id: int | None, depth: int = 0) -> bool:
         if layout_id is None:
             return False
-        if layout_id in self.layouts:
+        if layout_id in self.layouts or layout_id in self._visiting:
             return True
         lay = self.db.get(Layout, layout_id)
         if lay is None:
@@ -162,6 +163,22 @@ class _Collector:
         bg = doc.get("background", {})
         if isinstance(bg, dict) and bg.get("media_id"):
             self.add_media(int(bg["media_id"]))
+        # content reached through touch actions travels with the layout so it works offline
+        self._visiting.add(lay.id)
+        for el in doc.get("elements", []):
+            for a in el.get("actions") or []:
+                tgt = a.get("target")
+                try:
+                    tid = int(tgt)
+                except (TypeError, ValueError):
+                    continue
+                if a.get("do") == "go_layout" and depth < 4:
+                    self.add_layout(tid, depth + 1)
+                elif a.get("do") == "go_playlist" and depth < 4:
+                    self.add_playlist(tid, depth + 1)
+                elif a.get("do") == "play_media":
+                    self.add_media(tid)
+        self._visiting.discard(lay.id)
         self.layouts[lay.id] = {"id": lay.id, "name": lay.name, "width": lay.width, "height": lay.height,
                                 "duration_ms": lay.duration_ms, "document": doc}
         return True
@@ -270,6 +287,7 @@ def build_manifest(db: Session, player: Player) -> dict[str, Any]:
             "idle_message": get_setting(db, "idle_message"),
             "fallback": fallback, "screensaver": screensaver, "wayfinding": wayfinding,
             "touch": opts.get("touch") or {},
+            "audio": opts.get("audio") or {"output": "auto"},
         },
         "schedules": sorted(rules, key=lambda r: r["id"]),
         "holidays": sorted(h.isoformat() for h in hols),

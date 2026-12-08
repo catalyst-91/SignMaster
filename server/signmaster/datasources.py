@@ -16,12 +16,14 @@ import feedparser
 import httpx
 from sqlalchemy.orm import Session
 
+from . import integrations
 from .models import DataSource
 
 log = logging.getLogger("signmaster.datasources")
 
 USER_AGENT = "SIGNMASTER/0.1 (+self-hosted digital signage)"
-KINDS = ("rss", "weather", "json_url", "google_sheet", "push", "powerbi")
+KINDS = ("rss", "weather", "json_url", "google_sheet", "push", "powerbi", "quotes",
+         "ical", "ms_graph", "salesforce", "instagram", "instagram_business", "linkedin", "x", "youtube")
 
 WMO_CODES = {
     0: "Clear", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Rime fog",
@@ -129,6 +131,8 @@ def fetch(ds: DataSource) -> Any:
             r = c.get(_validate_url(cfg["url"]), headers=cfg.get("headers") or {})
             r.raise_for_status()
         return r.json()
+    if ds.kind == "google_sheet" and cfg.get("api_key"):
+        return integrations.fetch_google_sheet_api(cfg)
     if ds.kind == "google_sheet":
         with _client() as c:
             r = c.get(_validate_url(google_sheet_csv_url(cfg["url"])))
@@ -139,6 +143,11 @@ def fetch(ds: DataSource) -> Any:
         return {"embed_url": cfg.get("embed_url")}
     if ds.kind == "push":
         return ds.cached_data  # updated via the inbound push API
+    if ds.kind == "quotes":
+        # organisation's own quote list, entered in the dashboard: [{"text", "author"}]
+        return {"items": [q for q in cfg.get("quotes", []) if isinstance(q, dict) and q.get("text")]}
+    if ds.kind in integrations.FETCHERS:
+        return integrations.FETCHERS[ds.kind](cfg)
     raise ValueError(f"unknown data source kind {ds.kind}")
 
 

@@ -16,3 +16,4 @@ playwright-report/
 .DS_Store
 .sim-state/
 e2e/last-run.json
+player/.test-dist/
