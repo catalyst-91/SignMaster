@@ -19,7 +19,7 @@ from ..events import hub
 from ..manifest import build_manifest, content_changed, player_group_ids, player_timezone, publish_player
 from ..models import Deployment, DeviceCommand, Player, PlayerGroupMember, PlayerLog, Schedule
 from ..schedule_engine import Rule, resolve, to_local
-from .common import get_or_404, iso, ser_player
+from .common import get_or_404, iso, ser_player, with_current_name
 
 router = APIRouter(prefix="/players", tags=["players"])
 
@@ -87,7 +87,7 @@ def list_players(site_id: int | None = None, group_id: int | None = None, q: str
             continue
         if q and q.lower() not in (p.name + " " + (p.model or "") + " " + " ".join(p.tags or [])).lower():
             continue
-        out.append(ser_player(p, memberships.get(p.id, [])))
+        out.append(with_current_name(db, ser_player(p, memberships.get(p.id, []))))
     return out
 
 
@@ -95,7 +95,7 @@ def list_players(site_id: int | None = None, group_id: int | None = None, q: str
 def get_player(player_id: str, actor: Actor = Depends(require("players.read")), db: Session = Depends(get_db)):
     p = get_or_404(db, Player, player_id, "Player")
     _visible(actor, p)
-    return ser_player(p, player_group_ids(db, p.id))
+    return with_current_name(db, ser_player(p, player_group_ids(db, p.id)))
 
 
 @router.patch("/{player_id}")

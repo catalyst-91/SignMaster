@@ -19,7 +19,7 @@ from ..events import hub
 from ..jobs import enqueue
 from ..manifest import content_changed
 from ..media_processing import ALLOWED_EXT, classify, new_tmp_path, store_upload
-from ..models import Layout, MediaAsset, MediaFolder, MediaVersion, Playlist, PlaylistItem, Schedule
+from ..models import Layout, MediaAsset, MediaFolder, MediaVersion, Playlist, PlaylistItem, Schedule  # noqa: F401
 from ..store import get_setting
 from .common import get_or_404, ser_media
 
@@ -50,6 +50,27 @@ def _check_quota(db: Session, incoming: int) -> None:
             raise HTTPException(507, "Storage quota exceeded")
 
 
+def ingest_file(db: Session, actor: Actor, tmp: Path, name: str, content_type: str | None, folder_id: int | None,
+                tags: list[str], require_approval: bool) -> tuple[MediaAsset, bool]:
+    """Store an uploaded temp file content-addressed and create (or reuse) its asset. Returns (asset, duplicate)."""
+    rel, sha, size = store_upload(tmp, name)
+    dup = db.scalar(select(MediaAsset).where(MediaAsset.sha256 == sha).limit(1))
+    if dup:
+        return dup, True
+    kind, mime = classify(name, content_type)
+    asset = MediaAsset(name=Path(name).stem, original_name=name, kind=kind, mime=mime, path=rel, size=size,
+                       sha256=sha, folder_id=folder_id, tags=tags,
+                       approval_status="pending" if require_approval and not actor.can("content.approve") else "approved",
+                       created_by=actor.user.id if actor.user else None)
+    db.add(asset)
+    db.flush()
+    db.add(MediaVersion(asset_id=asset.id, version=1, path=rel, sha256=sha, size=size, original_name=name))
+    enqueue(db, "process_media", {"asset_id": asset.id})
+    audit(db, actor, "media.upload", "media", asset.id, {"name": name, "size": size})
+    hub.emit("media.uploaded", {"id": asset.id, "name": asset.name, "kind": kind})
+    return asset, False
+
+
 @router.post("/media", status_code=201)
 async def upload_media(files: list[UploadFile] = File(...), folder_id: int | None = Form(None),
                        tags: str = Form(""), actor: Actor = Depends(require("media.write")),
@@ -68,23 +89,9 @@ async def upload_media(files: list[UploadFile] = File(...), folder_id: int | Non
         except HTTPException:
             tmp.unlink(missing_ok=True)
             raise
-        rel, sha, size = store_upload(tmp, name)
-        dup = db.scalar(select(MediaAsset).where(MediaAsset.sha256 == sha).limit(1))
-        if dup:
-            results.append({**ser_media(dup), "duplicate": True})
-            continue
-        kind, mime = classify(name, f.content_type)
-        asset = MediaAsset(name=Path(name).stem, original_name=name, kind=kind, mime=mime, path=rel, size=size,
-                           sha256=sha, folder_id=folder_id, tags=[t.strip() for t in tags.split(",") if t.strip()],
-                           approval_status="pending" if require_approval and not actor.can("content.approve") else "approved",
-                           created_by=actor.user.id if actor.user else None)
-        db.add(asset)
-        db.flush()
-        db.add(MediaVersion(asset_id=asset.id, version=1, path=rel, sha256=sha, size=size, original_name=name))
-        enqueue(db, "process_media", {"asset_id": asset.id})
-        audit(db, actor, "media.upload", "media", asset.id, {"name": name, "size": size})
-        results.append({**ser_media(asset), "duplicate": False})
-        hub.emit("media.uploaded", {"id": asset.id, "name": asset.name, "kind": kind})
+        asset, dup = ingest_file(db, actor, tmp, name, f.content_type, folder_id,
+                                 [t.strip() for t in tags.split(",") if t.strip()], require_approval)
+        results.append({**ser_media(asset), "duplicate": dup})
     db.commit()
     return results
 
@@ -229,8 +236,15 @@ def media_thumbnail(asset_id: int, actor: Actor = Depends(require("media.read"))
 
 
 @router.get("/media/{asset_id}/file")
-def media_file(asset_id: int, actor: Actor = Depends(require("media.read")), db: Session = Depends(get_db)):
+def media_file(asset_id: int, variant: str | None = None, actor: Actor = Depends(require("media.read")),
+               db: Session = Depends(get_db)):
+    """Original file, or a processed variant (for example ``variant=playback``) for dashboard previews."""
     m = get_or_404(db, MediaAsset, asset_id, "Media")
+    v = next((x for x in m.variants if x.profile == variant), None) if variant else None
+    if v is not None:
+        vp = get_settings().media_path / v.path
+        if vp.exists():
+            return FileResponse(vp, media_type=v.mime, headers={"Cache-Control": "private, max-age=86400"})
     path = get_settings().media_path / m.path
     if not path.exists():
         raise HTTPException(410, "File missing")
@@ -262,3 +276,94 @@ def delete_folder(fid: int, actor: Actor = Depends(require("media.write")), db: 
     db.delete(f)
     db.commit()
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- design import (Canva and similar exports)
+def _image_size(path: Path) -> tuple[int, int] | None:
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            return im.size
+    except Exception:
+        return None
+
+
+def _pdf_to_pngs(pdf: Path, long_edge: int = 1920, max_pages: int = 50) -> list[Path]:
+    """Rasterise PDF pages with pdftoppm (poppler). Returns [] when poppler is unavailable."""
+    import shutil
+    import subprocess
+    tool = get_settings().tool("pdftoppm") or shutil.which("pdftoppm")
+    if not tool:
+        return []
+    prefix = new_tmp_path()
+    try:
+        subprocess.run([tool, "-png", "-scale-to", str(long_edge), "-l", str(max_pages), str(pdf), str(prefix)],
+                       check=True, capture_output=True, timeout=300)
+    except (subprocess.SubprocessError, OSError):
+        return []
+    return sorted(prefix.parent.glob(prefix.name + "-*.png"))
+
+
+@router.post("/import/design", status_code=201)
+async def import_design(file: UploadFile = File(...), name: str = Form(""), make_playlist: bool = Form(True),
+                        page_seconds: int = Form(10), actor: Actor = Depends(require("content.write")),
+                        db: Session = Depends(get_db)):
+    """Import a design exported from Canva (or any editor) as PNG, JPEG, SVG, PDF or MP4.
+    Each page becomes a full-bleed Studio layout; multi-page designs also get a playlist."""
+    fname = Path(file.filename or "design").name
+    ext = Path(fname).suffix.lower()
+    if ext not in {".png", ".jpg", ".jpeg", ".svg", ".pdf", ".mp4", ".webp"}:
+        raise HTTPException(422, "Export the design as PNG, JPEG, SVG, PDF or MP4")
+    tmp, size = await _save_upload(file)
+    _check_quota(db, size)
+    base = name or Path(fname).stem
+    pages: list[tuple[Path, str]] = []
+    if ext == ".pdf":
+        pngs = _pdf_to_pngs(tmp)
+        if not pngs:
+            tmp.unlink(missing_ok=True)
+            raise HTTPException(422, "PDF import needs poppler (pdftoppm) on the server. Export the design as PNG or MP4 instead.")
+        tmp.unlink(missing_ok=True)
+        pages = [(p, f"{base} page {i + 1}.png") for i, p in enumerate(pngs)]
+    else:
+        pages = [(tmp, fname)]
+    require_approval = bool(get_setting(db, "require_approval"))
+    layouts = []
+    for i, (path, pname) in enumerate(pages):
+        dims = _image_size(path) if ext != ".mp4" and ext != ".svg" else None
+        asset, _ = ingest_file(db, actor, path, pname, None, None, ["imported"], require_approval)
+        w, h = dims or (asset.width or 1920, asset.height or 1080)
+        scale = 1920 / max(w, h)
+        W, H = max(64, round(w * scale)), max(64, round(h * scale))
+        el_type = "video" if asset.kind == "video" else "image"
+        doc = {"version": 1, "background": {"color": "#000000"}, "elements": [{
+            "id": "imported", "type": el_type, "name": pname, "x": 0, "y": 0, "w": W, "h": H, "rotation": 0, "opacity": 1,
+            "locked": True, "hidden": False, "style": {}, "props": {"media_id": asset.id, "fit": "contain"},
+            "animation": {"in": "none", "out": "none"}, "timeline": {"start_ms": 0, "end_ms": None}}]}
+        lay = Layout(name=base if len(pages) == 1 else f"{base} page {i + 1}", width=W, height=H,
+                     duration_ms=max(1, page_seconds) * 1000, document=doc,
+                     approval_status="pending" if require_approval and not actor.can("content.approve") else "approved")
+        db.add(lay)
+        db.flush()
+        layouts.append(lay)
+    playlist_id = None
+    if make_playlist and len(layouts) > 1:
+        pl = Playlist(name=base, approval_status=layouts[0].approval_status)
+        db.add(pl)
+        db.flush()
+        for i, lay in enumerate(layouts):
+            db.add(PlaylistItem(playlist_id=pl.id, position=i, item_type="layout", layout_id=lay.id,
+                                duration_ms=lay.duration_ms, transition="fade", fit="contain"))
+        playlist_id = pl.id
+    audit(db, actor, "design.import", "layout", layouts[0].id if layouts else None, {"file": fname, "pages": len(layouts)})
+    db.commit()
+    content_changed(db)
+    return {"layout_ids": [lay.id for lay in layouts], "playlist_id": playlist_id, "pages": len(layouts)}
+
+
+@router.get("/tools/qr.svg")
+def qr_preview(data: str = Query("", max_length=2000), actor: Actor = Depends(require("content.read"))):
+    """QR code preview for the Studio (players receive the same SVG in their manifest)."""
+    from fastapi.responses import Response
+    from ..manifest import _qr_svg
+    return Response(_qr_svg(data), media_type="image/svg+xml")

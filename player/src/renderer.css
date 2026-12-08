@@ -1,0 +1,45 @@
+/* Styles for rendered content (layouts, media, widgets). Shared by the player and the Studio. */
+.sm-fill { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.sm-slide { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+.sm-media img, .sm-media video, .sm-fill > img, .sm-fill > video { width: 100%; height: 100%; display: block; }
+.sm-layout { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+.sm-el { box-sizing: border-box; overflow: hidden; }
+.sm-text { white-space: pre-wrap; word-break: break-word; }
+.sm-missing { background: repeating-linear-gradient(45deg, #222, #222 10px, #2a2a2a 10px, #2a2a2a 20px); }
+.sm-qr svg { width: 100%; height: 100%; display: block; }
+.sm-iframe { border: 0; background: transparent; }
+.sm-offline-overlay { position: absolute; inset: 0; left: 0; top: 0; right: 0; bottom: 0; display: none; align-items: center; justify-content: center;
+  background: #111; color: #888; font-size: 24px; }
+.sm-ticker { overflow: hidden; position: relative; }
+.sm-ticker-inner { display: inline-block; white-space: nowrap; padding-left: 100%; animation: sm-marquee 30s linear infinite;
+  position: relative; top: 50%; transform: translateY(-50%); }
+@keyframes sm-marquee { from { transform: translate(0, -50%); } to { transform: translate(-100%, -50%); } }
+.sm-rss { display: flex; gap: 40px; align-items: center; }
+.sm-rss-img { width: 40%; height: 100%; object-fit: cover; border-radius: 16px; }
+.sm-rss-text { flex: 1; }
+.sm-rss-summary { font-size: 0.45em; font-weight: 400; opacity: .85; margin-top: .6em; }
+.sm-weather { display: flex; flex-direction: column; gap: 40px; justify-content: center; }
+.sm-weather-now { display: flex; align-items: center; gap: 40px; }
+.sm-weather-icon { font-size: 4em; }
+.sm-weather-temp { font-size: 4em; font-weight: 800; }
+.sm-weather-days { display: flex; gap: 20px; }
+.sm-weather-day { flex: 1; text-align: center; background: rgba(255,255,255,.12); border-radius: 18px; padding: 18px 8px; font-size: .8em; }
+.sm-weather-di { font-size: 2em; margin: 8px 0; }
+.sm-table { width: 100%; border-collapse: collapse; }
+.sm-table th, .sm-table td { text-align: left; padding: .45em .7em; }
+/* animations */
+.sm-anim-in-fade { animation-name: sm-fade-in; } .sm-anim-out-fade { animation-name: sm-fade-out; }
+.sm-anim-in-zoom { animation-name: sm-zoom-in; } .sm-anim-out-zoom { animation-name: sm-zoom-out; }
+.sm-anim-in-slide-left { animation-name: sm-slide-left-in; } .sm-anim-out-slide-left { animation-name: sm-slide-left-out; }
+.sm-anim-in-slide-up { animation-name: sm-slide-up-in; } .sm-anim-out-slide-up { animation-name: sm-slide-up-out; }
+[class*="sm-anim-"] { animation-duration: 600ms; animation-fill-mode: both; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+@keyframes sm-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sm-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sm-zoom-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
+@keyframes sm-zoom-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.1); } }
+@keyframes sm-slide-left-in { from { opacity: 0; transform: translateX(8%); } to { opacity: 1; transform: none; } }
+@keyframes sm-slide-left-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-8%); } }
+@keyframes sm-slide-up-in { from { opacity: 0; transform: translateY(12%); } to { opacity: 1; transform: none; } }
+@keyframes sm-slide-up-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-12%); } }
+.sm-rot { position: absolute; }
+.sm-rot > .sm-el { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; }

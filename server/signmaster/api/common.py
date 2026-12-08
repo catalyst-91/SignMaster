@@ -112,3 +112,25 @@ def ser_schedule(s: Schedule) -> dict[str, Any]:
         "group_ids": [t.group_id for t in s.targets if t.group_id],
         "created_at": iso(s.created_at), "updated_at": iso(s.updated_at),
     }
+
+
+def content_name(db, cur: dict) -> str | None:
+    """Name of what a player reports playing, for players that report ids only."""
+    from ..models import Layout, MediaAsset, Playlist
+    for key, model in (("media_id", MediaAsset), ("layout_id", Layout), ("playlist_id", Playlist)):
+        if cur.get(key):
+            obj = db.get(model, cur[key])
+            if obj:
+                return obj.name
+    model = {"media": MediaAsset, "layout": Layout, "playlist": Playlist}.get(cur.get("content_type") or "")
+    if model and cur.get("content_id"):
+        obj = db.get(model, cur["content_id"])
+        return obj.name if obj else None
+    return None
+
+
+def with_current_name(db, d: dict) -> dict:
+    cur = (d.get("status") or {}).get("current")
+    if isinstance(cur, dict) and not cur.get("name"):
+        d["status"] = {**d["status"], "current": {**cur, "name": content_name(db, cur)}}
+    return d

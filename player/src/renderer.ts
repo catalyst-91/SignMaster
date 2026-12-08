@@ -82,7 +82,7 @@ export function zonedToEpoch(local: string, tz: string): number {
 // --------------------------------------------------------------------------------------------
 // Widgets
 // --------------------------------------------------------------------------------------------
-type Widget = { el: HTMLElement; tick?: (now: number) => void; dispose?: () => void; video?: HTMLVideoElement };
+export type Widget = { el: HTMLElement; tick?: (now: number) => void; dispose?: () => void; video?: HTMLVideoElement };
 
 function mediaNode(ctx: RenderContext, mediaId: number | null | undefined, fit: string, kind?: string, opts: any = {}): Widget {
   const wrap = document.createElement("div");
@@ -320,7 +320,7 @@ function playlistZone(ctx: RenderContext, e: LayoutElement, depth: number): Widg
   return { el, tick: (n) => current?.tick?.(n), dispose: () => { clearTimeout(timer); current?.dispose(); } };
 }
 
-function buildElement(ctx: RenderContext, e: LayoutElement, depth: number): Widget | null {
+export function buildElement(ctx: RenderContext, e: LayoutElement, depth: number): Widget | null {
   const p = e.props || {};
   const st = e.style || {};
   let w: Widget;
@@ -409,18 +409,31 @@ export function renderLayout(ctx: RenderContext, layout: Layout, depth = 0): Sli
     const tl = e.timeline || {};
     const start = Math.max(0, tl.start_ms || 0);
     const anim = e.animation || {};
+    // Animations use `transform`, which would replace a rotation; rotated elements get a wrapper
+    // that carries the box and rotation while the animation runs on the inner element.
+    let node = w.el;
+    if (e.rotation) {
+      node = document.createElement("div");
+      node.className = "sm-rot";
+      applyBox(node, e);
+      node.style.opacity = "";
+      w.el.style.transform = "";
+      node.appendChild(w.el);
+    }
     const show = () => {
-      stage.appendChild(w.el);
+      stage.appendChild(node);
       animate(w.el, anim.in, "in", anim.duration_ms, anim.delay_ms);
     };
     if (start > 0) timers.push(setTimeout(show, start)); else show();
     if (tl.end_ms && tl.end_ms > start) {
       timers.push(setTimeout(() => {
-        w.el.classList.forEach((c) => { if (c.indexOf("sm-anim-in-") === 0) w.el.classList.remove(c); });
+        const cls: string[] = [];
+        w.el.classList.forEach((c) => { if (c.indexOf("sm-anim-in-") === 0) cls.push(c); });
+        cls.forEach((c) => w.el.classList.remove(c));
         if (anim.out && anim.out !== "none") {
           animate(w.el, anim.out, "out", anim.duration_ms);
-          setTimeout(() => w.el.remove(), anim.duration_ms || 600);
-        } else w.el.remove();
+          setTimeout(() => node.remove(), anim.duration_ms || 600);
+        } else node.remove();
       }, tl.end_ms));
     }
     widgets.push(w);

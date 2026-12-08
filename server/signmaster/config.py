@@ -104,7 +104,7 @@ class Settings(BaseSettings):
         return self.player_dist or (self.static_root / "player")
 
     def tool(self, name: str) -> str | None:
-        explicit = self.ffmpeg_path if name == "ffmpeg" else self.ffprobe_path
+        explicit = {"ffmpeg": self.ffmpeg_path, "ffprobe": self.ffprobe_path}.get(name)
         if explicit:
             return explicit
         bundled = self.data_dir.parent / "bin" / (name + (".exe" if sys.platform == "win32" else ""))

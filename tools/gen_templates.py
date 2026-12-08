@@ -91,7 +91,7 @@ def main():
              el("image", 1000, 0, 920, 1080, {"media_id": None, "fit": "cover"}, {}, name="Product image"),
              rect(1000, 0, 920, 1080, "linear-gradient(90deg,rgba(201,24,74,1),rgba(201,24,74,0))"),
              text(110, 180, 900, 120, "MID-SEASON", 90, weight=900, letterSpacing=6),
-             text(100, 300, 900, 300, "50% OFF", 260, weight=900, textShadow="0 8px 30px rgba(0,0,0,0.35)",
+             text(100, 310, 1100, 280, "50% OFF", 210, weight=900, lineHeight=1, textShadow="0 8px 30px rgba(0,0,0,0.35)",
                   anim={"in": "zoom", "out": "none", "duration_ms": 800, "delay_ms": 200}),
              text(110, 620, 860, 70, "Selected styles • In store & online", 44, color="#ffe5ec", weight=500),
              el("countdown", 110, 760, 820, 130, {"target": "2027-01-31T23:59:00", "label": "Ends in", "done_text": "Sale ended"},

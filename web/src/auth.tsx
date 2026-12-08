@@ -1,0 +1,7 @@
+import { createContext, useContext } from "react";
+
+export interface Me { user: { id: number; username: string; display_name: string; role: string; must_change_password?: boolean }; permissions: string[]; }
+export const AuthCtx = createContext<{ me: Me | null; can: (p: string) => boolean; logout: () => void; refresh: () => void }>({
+  me: null, can: () => false, logout: () => undefined, refresh: () => undefined,
+});
+export const useAuth = () => useContext(AuthCtx);

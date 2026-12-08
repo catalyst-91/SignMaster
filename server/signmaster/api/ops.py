@@ -14,8 +14,8 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..db import get_db
 from ..deps import Actor, require
-from ..models import Alert, AuditLog, MediaAsset, PlaybackEvent, Player, PlayerGroupMember
-from .common import get_or_404, iso, player_online, ser_player
+from ..models import Alert, AuditLog, Layout, MediaAsset, PlaybackEvent, Player, PlayerGroupMember, Playlist
+from .common import content_name, get_or_404, iso, player_online, ser_player
 
 router = APIRouter(tags=["operations"])
 
@@ -56,7 +56,9 @@ def multiview(group_id: int | None = None, actor: Actor = Depends(require("monit
             continue
         d = ser_player(p)
         st = p.status or {}
-        cur = st.get("current") or {}
+        cur = dict(st.get("current") or {})
+        if not cur.get("name"):
+            cur["name"] = content_name(db, cur)
         thumb = None
         if cur.get("media_id"):
             m = db.get(MediaAsset, cur["media_id"])

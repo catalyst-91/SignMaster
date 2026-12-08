@@ -83,3 +83,38 @@ def test_h264_mp4_not_transcoded(admin, tmp_path):
     run_pending_jobs()
     got = admin.get(f"/api/v1/media/{mid}").json()
     assert got["codecs"]["video_codec"] == "h264" and got["variants"] == []
+
+
+def test_design_import_png_and_pdf(client, admin):
+    from conftest import png_bytes
+    r = client.post("/api/v1/import/design", files={"file": ("poster.png", png_bytes(), "image/png")}, data={"name": "Poster"})
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["pages"] == 1 and body["playlist_id"] is None
+    lay = client.get(f"/api/v1/layouts/{body['layout_ids'][0]}").json()
+    el = lay["document"]["elements"][0]
+    assert el["type"] == "image" and el["props"]["media_id"]
+    assert max(lay["width"], lay["height"]) == 1920
+
+    import shutil
+    if not shutil.which("pdftoppm"):
+        import pytest
+        pytest.skip("poppler not installed")
+    # two-page PDF made with Pillow
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    pages = [Image.new("RGB", (800, 450), c) for c in ("red", "blue")]
+    pages[0].save(buf, format="PDF", save_all=True, append_images=pages[1:])
+    r = client.post("/api/v1/import/design", files={"file": ("deck.pdf", buf.getvalue(), "application/pdf")}, data={"page_seconds": "8"})
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["pages"] == 2 and body["playlist_id"]
+    pl = client.get(f"/api/v1/playlists/{body['playlist_id']}").json()
+    assert [i["layout_id"] for i in pl["items"]] == body["layout_ids"]
+    assert pl["items"][0]["duration_ms"] == 8000
+
+
+def test_qr_preview(client, admin):
+    r = client.get("/api/v1/tools/qr.svg", params={"data": "https://example.com"})
+    assert r.status_code == 200 and r.text.lstrip().startswith("<svg")

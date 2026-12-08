@@ -15,7 +15,7 @@ const common = { bundle: true, minify: true, sourcemap: false, target: ["chrome5
 await build({ ...common, entryPoints: [join(here, "src/main.ts")], outfile: join(dist, "player.js"), format: "iife" });
 await build({ ...common, entryPoints: [join(here, "src/sw.ts")], outfile: join(dist, "sw.js"), format: "iife" });
 cpSync(join(here, "src/index.html"), join(dist, "index.html"));
-cpSync(join(here, "src/player.css"), join(dist, "player.css"));
+writeFileSync(join(dist, "player.css"), readFileSync(join(here, "src/renderer.css"), "utf8") + "\n" + readFileSync(join(here, "src/player.css"), "utf8"));
 writeFileSync(join(dist, "version.json"), JSON.stringify({ version: pkg.version, built: new Date().toISOString() }));
 
 const serverStatic = join(here, "..", "server", "signmaster", "static", "player");
