@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { del, post, put, useApi } from "../api";
 import { useAuth } from "../auth";
+import { SiteOptionsModal } from "./SiteWayfinding";
 import { Confirm, Empty, Field, Modal, PageHead, useAction } from "../ui";
 
 export default function Sites() {
@@ -11,6 +12,7 @@ export default function Sites() {
   const syncs = useApi<any[]>("/sync-groups");
   const { data: players } = useApi<any[]>("/players");
   const [edit, setEdit] = useState<{ kind: "site" | "group" | "sync"; item: any } | null>(null);
+  const [siteOpts, setSiteOpts] = useState<any | null>(null);
   const [delq, setDelq] = useState<{ kind: string; item: any } | null>(null);
   const manage = can("players.manage");
   const pname = (id: string) => players?.find((p) => p.id === id)?.name || id.slice(0, 8);
@@ -26,7 +28,7 @@ export default function Sites() {
           {sites.data?.length ? sites.data.map((s) => (
             <div key={s.id} className="list-row"><div><b>{s.name}</b><div className="muted">{s.timezone}{s.address ? `, ${s.address}` : ""}</div></div>
               <span className="muted">{(players || []).filter((p) => p.site_id === s.id).length} players</span>
-              {manage && <><button className="btn small ghost" onClick={() => setEdit({ kind: "site", item: s })}>Edit</button><button className="btn small ghost" onClick={() => setDelq({ kind: "site", item: s })}>Delete</button></>}</div>
+              {manage && <><button className="btn small ghost" onClick={() => setSiteOpts(s)}>Directions</button><button className="btn small ghost" onClick={() => setEdit({ kind: "site", item: s })}>Edit</button><button className="btn small ghost" onClick={() => setDelq({ kind: "site", item: s })}>Delete</button></>}</div>
           )) : <Empty title="No sites">Add a site for each building or location.</Empty>}
         </section>
         <section className="panel">
@@ -46,6 +48,7 @@ export default function Sites() {
       </div>
       {edit && <EditModal kind={edit.kind} item={edit.item} players={players || []} sites={sites.data || []} onClose={() => setEdit(null)}
         onSave={(body) => run(() => (edit.item.id ? put(`${path(edit.kind)}/${edit.item.id}`, body) : post(path(edit.kind), body)), "Saved").then((r) => { if (r) { setEdit(null); reloadAll(); } })} />}
+      {siteOpts && <SiteOptionsModal site={siteOpts} onClose={() => setSiteOpts(null)} onSaved={reloadAll} />}
       {delq && <Confirm text={`Delete ${delq.item.name}? Players are kept.`} onClose={() => setDelq(null)} onYes={() => run(() => del(`${path(delq.kind)}/${delq.item.id}`), "Deleted").then(reloadAll)} />}
     </>
   );

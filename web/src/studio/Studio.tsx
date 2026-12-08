@@ -525,6 +525,11 @@ const ICONS: Record<string, string> = {
   clock: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM12 8v4l3 2", date: "M5 6h14v13H5zM5 10h14M9 4v4M15 4v4", countdown: "M10 3h4M12 7a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM12 11v3",
   weather: "M7 17h10a4 4 0 0 0 0-8 6 6 0 0 0-11 2 3 3 0 0 0 1 6z", rss: "M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8M6 18h.01", qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z",
   datatable: "M4 5h16v14H4zM4 10h16M4 15h16M10 5v14", datavalue: "M5 18V9M10 18V5M15 18v-6M20 18v-9", powerbi: "M6 18V11M11 18V7M16 18V4",
+  quote: "M7 7h4v4c0 3-2 5-4 6M14 7h4v4c0 3-2 5-4 6", audio: "M9 17V6l10-2v11M9 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM19 15a2 2 0 1 1-4 0 2 2 0 0 1 4 0z",
+  analog: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM12 7v5l-3 2", countup: "M12 7a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM12 11v3M9 3l3 2 3-2", radar: "M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l6-6",
+  menu: "M5 4h14v16H5zM8 8h8M8 12h5M8 16h6M16 12h.01M16 16h.01", wayfinding: "M12 3l7 8h-4v9H9v-9H5z", arrow: "M12 3l7 8h-4v9H9v-9H5z", calendar: "M5 6h14v13H5zM5 10h14M9 4v4M15 4v4M8 14h4M8 17h7",
+  room: "M6 20V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15M4 20h16M14 12h.01", social: "M7 10a3 3 0 1 0 0 .01M17 6a3 3 0 1 0 0 .01M17 18a3 3 0 1 0 0 .01M9.7 11l4.6-3M9.7 13l4.6 3",
+  button: "M4 9h16v6H4zM9 12h6", popup: "M4 5h16v12H8l-4 3z", slides: "M4 5h16v11H4zM12 16v4M8 20h8M9 9l5 2-5 2z", office: "M5 4h10l4 4v12H5zM15 4v4h4M8 13h8M8 16h5",
   webpage: "M4 5h16v14H4zM4 9h16", youtube: "M4 7h16v10H4zM10 10l4 2-4 2z", html: "M9 8l-4 4 4 4M15 8l4 4-4 4", shape: "M4 6h16v12H4z",
 };
 function ElementIcon({ k }: { k: string }) {

@@ -5,6 +5,8 @@ import App from "./App";
 import { ToastProvider } from "./ui";
 import "./styles.css";
 
+document.documentElement.dataset.theme = localStorage.getItem("sm-theme") || "dark";
+
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useApi } from "../api";
 import { ANIMS, BOXISH, FONTS, TEXTISH, type Doc, type El } from "./catalog";
 
 interface Props {
@@ -72,7 +73,7 @@ export function Inspector(p: Props) {
 
       {textish && <Section title="Text">
         {!multi && e.type === "text" && <textarea id="insp-text" className="input" rows={3} value={pr.text || ""} onChange={(ev) => setProp("text", ev.target.value)} aria-label="Text" />}
-        <label className="insp-row">Font<select className="input" value={st.fontFamily || FONTS[0][0]} onChange={(ev) => setStyle("fontFamily", ev.target.value)}>{FONTS.map(([v, l]) => <option key={l} value={v}>{l}</option>)}</select></label>
+        <FontPicker value={st.fontFamily || FONTS[0][0]} onChange={(v) => setStyle("fontFamily", v)} />
         <div className="grid2">
           <Num label="Size" v={st.fontSize || 40} on={(v) => setStyle("fontSize", Math.max(6, v))} />
           <label className="insp-row">Weight<select className="input" value={st.fontWeight || 400} onChange={(ev) => setStyle("fontWeight", Number(ev.target.value))}>{[300, 400, 500, 600, 700, 800, 900].map((w) => <option key={w} value={w}>{w}</option>)}</select></label>
@@ -94,6 +95,7 @@ export function Inspector(p: Props) {
       </Section>}
 
       {!multi && <Content e={e} pr={pr} setProp={setProp} media={p.media} playlists={p.playlists} dsFor={dsFor} />}
+      {!multi && <TouchSection e={e} doc={p.doc} media={p.media} playlists={p.playlists} onEls={p.onEls} setProp={setProp} />}
 
       <Section title="Animation" open={false}>
         <div className="grid2">
@@ -123,14 +125,54 @@ function Content({ e, pr, setProp, media, playlists, dsFor }: { e: El; pr: any; 
         {e.type === "video" && <div className="row" style={{ gap: 12 }}><label className="check"><input type="checkbox" checked={pr.loop !== false} onChange={(ev) => setProp("loop", ev.target.checked)} />Loop</label><label className="check"><input type="checkbox" checked={pr.muted !== false} onChange={(ev) => setProp("muted", ev.target.checked)} />Muted</label></div>}
       </>;
       case "playlist": return <label className="insp-row">Playlist<select className="input" value={pr.playlist_id ?? ""} onChange={(ev) => setProp("playlist_id", Number(ev.target.value) || null)}><option value="">Choose…</option>{playlists.map((pl) => <option key={pl.id} value={pl.id}>{pl.name}</option>)}</select></label>;
-      case "clock": return <><div className="seg-ctl full">{["24h", "12h"].map((f) => <button key={f} className={(pr.format || "24h") === f ? "on" : ""} onClick={() => setProp("format", f)}>{f === "24h" ? "24-hour" : "12-hour"}</button>)}</div>
+      case "clock": return <><div className="seg-ctl full">{["digital", "analog"].map((f) => <button key={f} className={(pr.style || "digital") === f ? "on" : ""} onClick={() => setProp("style", f === "digital" ? undefined : f)}>{f === "digital" ? "Digital" : "Analogue"}</button>)}</div>
+        {pr.style === "analog" && <div className="grid2"><Color label="Second hand" v={pr.accent || "#2ec4a9"} on={(v) => setProp("accent", v)} /><Color label="Face" v={pr.face && pr.face !== "none" ? pr.face : "#000000"} on={(v) => setProp("face", v)} /></div>}
+        <div className="seg-ctl full">{["24h", "12h"].map((f) => <button key={f} className={(pr.format || "24h") === f ? "on" : ""} onClick={() => setProp("format", f)}>{f === "24h" ? "24-hour" : "12-hour"}</button>)}</div>
         <label className="check"><input type="checkbox" checked={!!pr.seconds} onChange={(ev) => setProp("seconds", ev.target.checked)} />Show seconds</label>
         <label className="insp-row">Timezone<input className="input" placeholder="Player's timezone" value={pr.timezone || ""} onChange={(ev) => setProp("timezone", ev.target.value || undefined)} /></label></>;
       case "date": return <div className="seg-ctl full">{["long", "short"].map((f) => <button key={f} className={(pr.style || "long") === f ? "on" : ""} onClick={() => setProp("style", f)}>{f === "long" ? "Tuesday 8 December 2026" : "8 Dec 2026"}</button>)}</div>;
       case "countdown": return <><label className="insp-row">Count down to<input className="input" type="datetime-local" value={pr.target || ""} onChange={(ev) => setProp("target", ev.target.value)} /></label>
         <label className="insp-row">Label before the time<input className="input" value={pr.label || ""} onChange={(ev) => setProp("label", ev.target.value)} /></label>
         <label className="insp-row">Text when finished<input className="input" value={pr.done_text || ""} onChange={(ev) => setProp("done_text", ev.target.value)} /></label>
+        <TimerFormat pr={pr} setProp={setProp} />
         <p className="muted small">Uses the player's local time.</p></>;
+      case "countup": return <><label className="insp-row">Count up from<input className="input" type="datetime-local" value={pr.start || ""} onChange={(ev) => setProp("start", ev.target.value)} /></label>
+        <TimerFormat pr={pr} setProp={setProp} />
+        <label className="insp-row">Text before<input className="input" value={pr.label || ""} onChange={(ev) => setProp("label", ev.target.value)} /></label>
+        <label className="insp-row">Text after<input className="input" placeholder="days without an incident" value={pr.suffix || ""} onChange={(ev) => setProp("suffix", ev.target.value)} /></label></>;
+      case "quote": return <><DS kinds={["quotes"]} hint="Leave empty to use the built-in quotes." />
+        {!pr.datasource_id && <label className="insp-row">Theme<select className="input" value={pr.tag || ""} onChange={(ev) => setProp("tag", ev.target.value || undefined)}><option value="">Any</option>{["work", "team", "mindset", "perseverance", "wellbeing", "safety", "service", "learning", "innovation"].map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}</select></label>}
+        <Num label="Seconds per quote" v={pr.rotate_s || 20} on={(v) => setProp("rotate_s", Math.max(5, v))} />
+        <label className="check"><input type="checkbox" checked={pr.show_author !== false} onChange={(ev) => setProp("show_author", ev.target.checked)} />Show the author</label>
+        <label className="check"><input type="checkbox" checked={pr.marks !== false} onChange={(ev) => setProp("marks", ev.target.checked)} />Quotation marks</label></>;
+      case "audio": return <><label className="insp-row">Audio file<select className="input" value={pr.media_id ?? ""} onChange={(ev) => setProp("media_id", Number(ev.target.value) || null)}><option value="">Choose…</option>{media.filter((m) => m.kind === "audio").map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+        <label className="check"><input type="checkbox" checked={pr.loop !== false} onChange={(ev) => setProp("loop", ev.target.checked)} />Loop</label>
+        <p className="muted small">Not visible on screen. Plays through the output chosen for each player (HDMI or audio jack).</p></>;
+      case "radar": return <><div className="grid2"><Num label="Latitude" step={0.01} v={pr.latitude ?? -27.47} on={(v) => setProp("latitude", v)} /><Num label="Longitude" step={0.01} v={pr.longitude ?? 153.03} on={(v) => setProp("longitude", v)} /></div>
+        <Num label="Zoom (3 = country, 9 = suburb)" v={pr.zoom ?? 7} on={(v) => setProp("zoom", Math.min(12, Math.max(2, v)))} />
+        <p className="muted small">Animated rain radar from RainViewer. Needs internet access on the player.</p></>;
+      case "slides": return <><label className="insp-row">Google Slides link<input className="input" placeholder="https://docs.google.com/presentation/d/…" value={pr.url || ""} onChange={(ev) => setProp("url", ev.target.value)} /></label>
+        <Num label="Seconds per slide" v={pr.slide_s || 10} on={(v) => setProp("slide_s", Math.max(1, v))} />
+        <p className="muted small">Share the presentation as 'Anyone with the link can view' or use File → Share → Publish to web. Edits in Google Slides appear on screens at the next reload.</p></>;
+      case "office": return <><label className="insp-row">App<select className="input" value={pr.app || "powerpoint"} onChange={(ev) => setProp("app", ev.target.value)}><option value="powerpoint">PowerPoint</option><option value="excel">Excel</option><option value="word">Word</option><option value="other">Other (Forms, Sway, Stream)</option></select></label>
+        <label className="insp-row">Embed link or code<textarea className="input" rows={3} placeholder="Paste the embed code from File → Share → Embed" value={pr.url || ""} onChange={(ev) => setProp("url", ev.target.value)} /></label>
+        <p className="muted small">In PowerPoint for the web choose File → Share → Embed and tick 'Start slide show automatically'. The file must be viewable without signing in.</p></>;
+      case "menu": return <MenuEditor pr={pr} setProp={setProp} DS={DS} />;
+      case "wayfinding": return <>{pr.mode === "single" ? <label className="insp-row">Destination<input className="input" placeholder="First in the list" value={pr.destination || ""} onChange={(ev) => setProp("destination", ev.target.value)} /></label>
+        : <><Num label="Destinations shown" v={pr.max || 6} on={(v) => setProp("max", Math.max(1, v))} /><label className="insp-row">Only this category<input className="input" placeholder="All" value={pr.category || ""} onChange={(ev) => setProp("category", ev.target.value || undefined)} /></label>
+          <label className="check"><input type="checkbox" checked={pr.show_distance !== false} onChange={(ev) => setProp("show_distance", ev.target.checked)} />Show distances</label></>}
+        <Color label="Arrow colour" v={pr.arrow_color || "#2ec4a9"} on={(v) => setProp("arrow_color", v)} />
+        <p className="muted small">Arrows are worked out for each screen from the destinations of its site and the direction the screen faces (Players → Directions). The canvas shows a placeholder.</p></>;
+      case "calendar": return <><DS kinds={["ical", "ms_graph"]} hint="Add a calendar under Integrations." />
+        <div className="seg-ctl full">{[["agenda", "Agenda"], ["now_next", "Room status"]].map(([k, l]) => <button key={k} className={(pr.mode || "agenda") === k ? "on" : ""} onClick={() => setProp("mode", k)}>{l}</button>)}</div>
+        {pr.mode === "now_next" ? <><label className="insp-row">Text when free<input className="input" value={pr.free_text || ""} onChange={(ev) => setProp("free_text", ev.target.value)} /></label><label className="insp-row">Text when booked<input className="input" value={pr.busy_text || ""} onChange={(ev) => setProp("busy_text", ev.target.value)} /></label></>
+          : <><Num label="Events shown" v={pr.max || 6} on={(v) => setProp("max", Math.max(1, v))} /><label className="check"><input type="checkbox" checked={pr.show_location !== false} onChange={(ev) => setProp("show_location", ev.target.checked)} />Show locations</label></>}</>;
+      case "social": return <><DS kinds={["instagram", "instagram_business", "linkedin", "x", "youtube"]} hint="Connect an account under Integrations." />
+        <div className="seg-ctl full">{[["card", "One post"], ["grid", "Grid"]].map(([k, l]) => <button key={k} className={(pr.layout || "card") === k ? "on" : ""} onClick={() => setProp("layout", k)}>{l}</button>)}</div>
+        {pr.layout === "grid" && <Num label="Posts in the grid" v={pr.grid || 3} on={(v) => setProp("grid", Math.min(6, Math.max(2, v)))} />}
+        <Num label="Seconds per post" v={pr.rotate_s || 12} on={(v) => setProp("rotate_s", Math.max(5, v))} />
+        <label className="check"><input type="checkbox" checked={pr.show_image !== false} onChange={(ev) => setProp("show_image", ev.target.checked)} />Show images</label>
+        <p className="muted small">Post images load from the social network, so they need internet access; text is kept for offline playback.</p></>;
       case "qr": return <label className="insp-row">Link or text<input className="input" value={pr.data || ""} onChange={(ev) => setProp("data", ev.target.value)} /></label>;
       case "ticker": return <><textarea className="input" rows={2} value={pr.text || ""} onChange={(ev) => setProp("text", ev.target.value)} aria-label="Ticker text" />
         <DS kinds={["rss", "google_sheet", "json_url", "push"]} hint="Optional: use headlines from a feed instead of fixed text." />
@@ -146,7 +188,7 @@ function Content({ e, pr, setProp, media, playlists, dsFor }: { e: El; pr: any; 
       case "powerbi": return <><label className="insp-row">Embed URL<input className="input" value={pr.embed_url || ""} onChange={(ev) => setProp("embed_url", ev.target.value)} /></label><DS kinds={["powerbi"]} /><Num label="Reload every (seconds, 0 = never)" v={pr.refresh_s || 0} on={(v) => setProp("refresh_s", v || undefined)} />
         <p className="muted small">Needs network access on the player. Secure embeds require a Power BI licence.</p></>;
       case "webpage": return <><label className="insp-row">Address<input className="input" value={pr.url || ""} onChange={(ev) => setProp("url", ev.target.value)} /></label><Num label="Reload every (seconds, 0 = never)" v={pr.refresh_s || 0} on={(v) => setProp("refresh_s", v || undefined)} /><p className="muted small">Some sites refuse to be shown inside other pages.</p></>;
-      case "youtube": return <><label className="insp-row">Video ID or link<input className="input" value={pr.video_id || ""} onChange={(ev) => setProp("video_id", (ev.target.value.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{6,})/)?.[1]) || ev.target.value)} /></label><p className="muted small">Streams from YouTube, so it needs internet access and is not cached for offline playback.</p></>;
+      case "youtube": return <><DS kinds={["youtube"]} hint="Optional: pick a channel to always play its newest video." /><label className="insp-row">Video ID or link<input className="input" value={pr.video_id || ""} onChange={(ev) => setProp("video_id", (ev.target.value.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{6,})/)?.[1]) || ev.target.value)} /></label><p className="muted small">Streams from YouTube, so it needs internet access and is not cached for offline playback.</p></>;
       case "html": return <><textarea className="input mono" rows={8} value={pr.html || ""} onChange={(ev) => setProp("html", ev.target.value)} aria-label="HTML" /><p className="muted small">Runs in a sandbox without access to the player.</p></>;
       default: return null;
     }
@@ -223,4 +265,109 @@ function Shadow({ v, on }: { v: any; on: (v: any) => void }) {
     <label className="check"><input type="checkbox" checked={!!v} onChange={(ev) => on(ev.target.checked ? { x: 0, y: 12, blur: 40, color: "rgba(0,0,0,0.45)" } : undefined)} />Drop shadow</label>
     {s && <div className="grid4"><Num label="X" v={s.x} on={(x) => on({ ...s, x })} /><Num label="Y" v={s.y} on={(y) => on({ ...s, y })} /><Num label="Blur" v={s.blur} on={(blur) => on({ ...s, blur })} /><label className="insp-row">Colour<input className="input mono" value={s.color} onChange={(ev) => on({ ...s, color: ev.target.value })} /></label></div>}
   </div>;
+}
+
+function TimerFormat({ pr, setProp }: { pr: any; setProp: (k: string, v: any) => void }) {
+  return <label className="insp-row">Show as<select className="input" value={pr.format || "clock"} onChange={(ev) => setProp("format", ev.target.value)}>
+    <option value="clock">2d 04:12:09</option><option value="boxes">Boxes (days, hours, minutes, seconds)</option><option value="days">Days only</option><option value="words">2 days, 4 hours</option></select></label>;
+}
+
+type FontInfo = { family: string; category: string; stack: string; weights: number[] };
+let fontCache: Promise<FontInfo[]> | null = null;
+export function useFontLibrary(): FontInfo[] {
+  const [fonts, setFonts] = useState<FontInfo[]>([]);
+  useEffect(() => {
+    fontCache = fontCache || fetch("/player/fonts/fonts.json").then((r) => (r.ok ? r.json() : [])).catch(() => []);
+    fontCache.then(setFonts);
+  }, []);
+  return fonts;
+}
+
+const CATEGORY: Record<string, string> = { "sans-serif": "Sans serif", serif: "Serif", display: "Display", handwriting: "Script", monospace: "Monospace" };
+/** Searchable font list; every name is drawn in its own typeface. Fonts are bundled with the server
+ * and cached by players, so they render the same on screens without internet access. */
+function FontPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const lib = useFontLibrary();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState("");
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+  const all = useMemo(() => [...FONTS.map(([stack, family]) => ({ family, stack, category: "system", weights: [] as number[] })), ...lib], [lib]);
+  const current = all.find((f) => f.stack === value)?.family || value.split(",")[0].replace(/'/g, "");
+  const list = all.filter((f) => (!cat || f.category === cat) && f.family.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="insp-row font-picker" ref={ref}>Font
+      <button type="button" className="input font-current" style={{ fontFamily: value }} onClick={() => setOpen(!open)} aria-expanded={open}>{current}</button>
+      {open && <div className="font-pop" role="listbox">
+        <input className="input" placeholder={`Search ${all.length} fonts`} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+        <div className="font-cats">{[["", "All"], ["sans-serif", "Sans"], ["serif", "Serif"], ["display", "Display"], ["handwriting", "Script"], ["monospace", "Mono"]].map(([k, l]) =>
+          <button type="button" key={k} className={cat === k ? "on" : ""} onClick={() => setCat(k)}>{l}</button>)}</div>
+        <div className="font-list">{list.map((f) => <button type="button" role="option" aria-selected={f.stack === value} key={f.family + f.category} className={f.stack === value ? "on" : ""} style={{ fontFamily: f.stack }}
+          onClick={() => { onChange(f.stack); setOpen(false); }}>{f.family}<small>{CATEGORY[f.category] || "System"}</small></button>)}
+          {!list.length && <span className="muted small">No fonts match.</span>}</div>
+      </div>}
+    </div>
+  );
+}
+
+function MenuEditor({ pr, setProp, DS }: { pr: any; setProp: (k: string, v: any) => void; DS: (p: { kinds: string[]; hint?: string }) => JSX.Element }) {
+  const sections: any[] = pr.sections || [];
+  const upd = (fn: (s: any[]) => void) => { const c = JSON.parse(JSON.stringify(sections)); fn(c); setProp("sections", c); };
+  return <>
+    <DS kinds={["google_sheet", "ms_graph", "json_url", "push"]} hint="Optional: keep prices in a spreadsheet with columns Section, Item, Description, Price, Tags, Available." />
+    {!pr.datasource_id && <div className="menu-edit">{sections.map((sec, si) => <div key={si} className="menu-edit-sec">
+      <div className="row" style={{ flexWrap: "nowrap", gap: 4 }}><input className="input" value={sec.title} onChange={(e) => upd((s) => { s[si].title = e.target.value; })} aria-label="Section name" />
+        <button className="icon-btn" onClick={() => upd((s) => { s.splice(si, 1); })} aria-label="Remove section">✕</button></div>
+      {(sec.items || []).map((it: any, ii: number) => <div key={ii} className="menu-edit-item">
+        <input className="input" value={it.name} placeholder="Item" onChange={(e) => upd((s) => { s[si].items[ii].name = e.target.value; })} />
+        <input className="input" value={it.price || ""} placeholder="Price" onChange={(e) => upd((s) => { s[si].items[ii].price = e.target.value; })} />
+        <input className="input" value={it.description || ""} placeholder="Description" onChange={(e) => upd((s) => { s[si].items[ii].description = e.target.value; })} />
+        <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}><input className="input" value={it.tags || ""} placeholder="V, GF" onChange={(e) => upd((s) => { s[si].items[ii].tags = e.target.value; })} />
+          <label className="check small"><input type="checkbox" checked={it.available === false} onChange={(e) => upd((s) => { s[si].items[ii].available = e.target.checked ? false : undefined; })} />Sold out</label>
+          <button className="icon-btn" onClick={() => upd((s) => { s[si].items.splice(ii, 1); })} aria-label="Remove item">✕</button></div>
+      </div>)}
+      <button className="btn small ghost" onClick={() => upd((s) => { s[si].items = [...(s[si].items || []), { name: "", price: "" }]; })}>Add item</button>
+    </div>)}
+      <button className="btn small" onClick={() => upd((s) => { s.push({ title: "New section", items: [] }); })}>Add section</button></div>}
+    <div className="grid2"><Num label="Columns" v={pr.columns || 1} on={(v) => setProp("columns", Math.min(4, Math.max(1, v)))} />
+      <label className="insp-row">Currency<input className="input" value={pr.currency ?? "$"} onChange={(ev) => setProp("currency", ev.target.value)} /></label></div>
+    <div className="grid2"><Color label="Accent" v={pr.accent || "#e8a33d"} on={(v) => setProp("accent", v)} /><Color label="Headings" v={pr.heading_color || "#ffffff"} on={(v) => setProp("heading_color", v)} /></div>
+    <label className="check"><input type="checkbox" checked={pr.leaders !== false} onChange={(ev) => setProp("leaders", ev.target.checked)} />Dotted leaders</label>
+    <label className="check"><input type="checkbox" checked={pr.show_description !== false} onChange={(ev) => setProp("show_description", ev.target.checked)} />Descriptions</label>
+    <label className="check"><input type="checkbox" checked={pr.show_sold_out !== false} onChange={(ev) => setProp("show_sold_out", ev.target.checked)} />Keep sold-out items visible</label>
+  </>;
+}
+
+const ACTIONS: [string, string][] = [["show", "Show an element"], ["hide", "Hide an element"], ["toggle", "Show or hide an element"], ["go_layout", "Open another design"], ["go_playlist", "Play a playlist"],
+  ["play_media", "Play a video or image"], ["open_url", "Open a web page"], ["back", "Go back to the schedule"]];
+/** What happens when someone taps this element on a touch screen. */
+function TouchSection({ e, doc, media, playlists, onEls, setProp }: { e: El; doc: Doc; media: any[]; playlists: any[]; onEls: (fn: (x: El) => void) => void; setProp: (k: string, v: any) => void }) {
+  const { data: layouts } = useApi<any[]>("/layouts");
+  const acts = e.actions || [];
+  const setActs = (a: any[]) => onEls((x) => { x.actions = a.length ? a : undefined; });
+  const upd = (i: number, k: string, v: any) => setActs(acts.map((a, j) => (j === i ? { ...a, [k]: v } : a)));
+  const others = doc.elements.filter((x) => x.id !== e.id);
+  return (
+    <Section title="Touch" open={acts.length > 0 || !!e.props?.start_hidden}>
+      <label className="check"><input type="checkbox" checked={!!e.props?.start_hidden} onChange={(ev) => setProp("start_hidden", ev.target.checked || undefined)} />Hidden until a touch shows it</label>
+      {acts.map((a, i) => <div key={i} className="touch-act">
+        <div className="row" style={{ flexWrap: "nowrap", gap: 4 }}><select className="input" value={a.do} onChange={(ev) => upd(i, "do", ev.target.value)}>{ACTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          <button className="icon-btn" onClick={() => setActs(acts.filter((_, j) => j !== i))} aria-label="Remove action">✕</button></div>
+        {["show", "hide", "toggle"].includes(a.do) && <select className="input" value={a.target ?? ""} onChange={(ev) => upd(i, "target", ev.target.value)}><option value="">Choose element…</option>{others.map((o) => <option key={o.id} value={o.id}>{o.name || o.type}</option>)}</select>}
+        {a.do === "go_layout" && <select className="input" value={a.target ?? ""} onChange={(ev) => upd(i, "target", Number(ev.target.value))}><option value="">Choose design…</option>{(layouts || []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>}
+        {a.do === "go_playlist" && <select className="input" value={a.target ?? ""} onChange={(ev) => upd(i, "target", Number(ev.target.value))}><option value="">Choose playlist…</option>{playlists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>}
+        {a.do === "play_media" && <select className="input" value={a.target ?? ""} onChange={(ev) => upd(i, "target", Number(ev.target.value))}><option value="">Choose file…</option>{media.filter((m) => m.kind !== "audio").map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>}
+        {a.do === "open_url" && <input className="input" placeholder="https://" value={a.url || ""} onChange={(ev) => upd(i, "url", ev.target.value)} />}
+        {["show", "toggle", "go_layout", "go_playlist", "play_media", "open_url"].includes(a.do) && <Num label={["show", "toggle"].includes(a.do) ? "Hide again after (seconds, 0 = never)" : "Return after (seconds idle, 0 = player setting)"} v={a.duration_s || 0} on={(v) => upd(i, "duration_s", v || undefined)} />}
+      </div>)}
+      <button className="btn small" onClick={() => setActs([...acts, { do: "show", target: "" }])}>Add tap action</button>
+      <p className="muted small">Actions run on touch screens and when the element is clicked in Preview. Turn on touch for each player under Players → Playback.</p>
+    </Section>
+  );
 }

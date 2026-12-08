@@ -20,12 +20,42 @@ import Users from "./pages/Users";
 import Settings from "./pages/Settings";
 import Integrations from "./pages/Integrations";
 import System from "./pages/System";
+import Broadcasts from "./pages/Broadcasts";
+
+// 24px outline icons (stroke = currentColor), one per section.
+const ICON: Record<string, string> = {
+  "/": "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
+  "/monitoring": "M3 5h8v6H3zM13 5h8v6h-8zM3 13h8v6H3zM13 13h8v6h-8z",
+  "/players": "M7 4h10a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM10 17h4M9 8h6",
+  "/displays": "M3 5h18v11H3zM9 20h6M12 16v4",
+  "/sites": "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  "/media": "M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9.5a1.5 1.5 0 1 0 0-.01",
+  "/studio": "M4 20l4-1 11-11-3-3L5 16zM14 7l3 3",
+  "/playlists": "M4 6h12M4 12h12M4 18h8M18 15v6l4-3z",
+  "/schedule": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3",
+  "/campaigns": "M5 21V4M5 4h11l-2 4 2 4H5",
+  "/emergency": "M12 4 2.5 20h19zM12 10v4M12 17v.5",
+  "/deployments": "M12 15V4M7 9l5-5 5 5M4 15v4h16v-4",
+  "/reports": "M5 20V10M12 20V4M19 20v-7",
+  "/users": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 7M22 21a6 6 0 0 0-4-5.6",
+  "/integrations": "M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0zM12 16v5",
+  "/settings": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+  "/system": "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
+};
+export const Icon = ({ path }: { path: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[path] || ""} /></svg>;
+
+function useTheme(): [string, () => void] {
+  const [theme, setTheme] = useState(() => localStorage.getItem("sm-theme") || "dark");
+  useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem("sm-theme", theme); }, [theme]);
+  return [theme, () => setTheme((t) => (t === "dark" ? "light" : "dark"))];
+}
 
 const NAV: { group: string; items: { to: string; label: string; perm?: string }[] }[] = [
   { group: "Operate", items: [{ to: "/", label: "Dashboard" }, { to: "/monitoring", label: "Monitoring wall" }, { to: "/players", label: "Players" },
     { to: "/displays", label: "Displays" }, { to: "/sites", label: "Sites and groups" }] },
   { group: "Content", items: [{ to: "/media", label: "Media library" }, { to: "/studio", label: "Studio" }, { to: "/playlists", label: "Playlists" },
     { to: "/schedule", label: "Schedule" }, { to: "/campaigns", label: "Campaigns" }] },
+  { group: "Respond", items: [{ to: "/emergency", label: "Emergency messages" }] },
   { group: "Deliver", items: [{ to: "/deployments", label: "Deployments" }, { to: "/reports", label: "Reports" }] },
   { group: "Administer", items: [{ to: "/users", label: "Users", perm: "users.manage" }, { to: "/integrations", label: "Integrations", perm: "integrations.manage" },
     { to: "/settings", label: "Settings" }, { to: "/system", label: "System", perm: "system.manage" }] },
@@ -49,13 +79,13 @@ export default function App() {
     <AuthCtx.Provider value={{ me, can, logout, refresh }}>
       <div className="shell">
         <aside className="rail">
-          <div className="rail-brand"><span className="mark" aria-hidden />SIGNMASTER</div>
+          <div className="rail-brand"><span className="mark" aria-hidden />Signmaster</div>
           <nav aria-label="Main">
             {NAV.map((g) => (
               <div key={g.group} style={{ display: "contents" }}>
                 <div className="group-label">{g.group}</div>
                 {g.items.filter((i) => !i.perm || can(i.perm)).map((i) => (
-                  <NavLink key={i.to} to={i.to} end={i.to === "/"}>{i.label}{i.to === "/players" && <PendingCount />}</NavLink>
+                  <NavLink key={i.to} to={i.to} end={i.to === "/"} className={i.to === "/emergency" ? "danger-link" : undefined}><Icon path={i.to} />{i.label}{i.to === "/players" && <PendingCount />}{i.to === "/emergency" && <LiveBroadcasts />}</NavLink>
                 ))}
               </div>
             ))}
@@ -81,6 +111,7 @@ export default function App() {
               <Route path="/integrations" element={<Integrations />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/system" element={<System />} />
+              <Route path="/emergency" element={<Broadcasts />} />
               <Route path="*" element={<Navigate to="/" />} />
             </Routes>
           </main>
@@ -96,7 +127,14 @@ function PendingCount() {
   return data && data.length ? <span className="count badge tally">{data.length} waiting</span> : null;
 }
 
+function LiveBroadcasts() {
+  const { data, reload } = useApi<any[]>("/broadcasts");
+  useEvents((m) => { if (m.type === "event" && String(m.event).startsWith("emergency.")) reload(); }, [reload]);
+  return data && data.length ? <span className="count badge fault">{data.length} live</span> : null;
+}
+
 function TopBar({ me, onLogout }: { me: Me; onLogout: () => void }) {
+  const [theme, toggle] = useTheme();
   const { data: ov, reload } = useApi<any>("/monitoring/overview");
   useEffect(() => { const t = setInterval(reload, 15000); return () => clearInterval(t); }, [reload]);
   useEvents((m) => { if (m.type === "player_status" || m.type === "event") reload(); }, [reload]);
@@ -106,7 +144,10 @@ function TopBar({ me, onLogout }: { me: Me; onLogout: () => void }) {
       <span className={`tally-lamp ${off ? "off" : ""}`}><i />{ov ? `${ov.players_online} of ${ov.players_total} players online` : "Connecting…"}</span>
       {ov?.open_alerts ? <NavLink to="/monitoring" className="badge fault">{ov.open_alerts} open alerts</NavLink> : null}
       <span className="spacer" />
-      <span className="muted">{me.user.display_name || me.user.username} ({me.user.role})</span>
+      <button className="btn ghost small theme-toggle" onClick={toggle} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} title="Switch theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true">{theme === "dark" ? <path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /> : <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />}</svg>
+      </button>
+      <span className="user"><span className="avatar" aria-hidden>{(me.user.display_name || me.user.username).slice(0, 1).toUpperCase()}</span>{me.user.display_name || me.user.username}<span className="badge">{me.user.role}</span></span>
       <button className="btn small" onClick={onLogout}>Sign out</button>
     </header>
   );

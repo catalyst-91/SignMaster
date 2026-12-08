@@ -13,9 +13,10 @@ export const FONTS: [string, string][] = [
   ["Impact, 'Arial Black', sans-serif", "Impact"],
 ];
 export const ANIMS = ["none", "fade", "zoom", "slide-left", "slide-up"];
-export const TEXTISH = new Set(["text", "clock", "date", "countdown", "datavalue", "ticker", "rss", "weather", "datatable"]);
-export const BOXISH = new Set(["shape", "text", "image", "video", "clock", "date", "countdown", "datavalue", "ticker", "rss", "weather", "datatable", "qr", "webpage", "html", "youtube", "powerbi", "playlist"]);
-export const NEEDS_NETWORK = new Set(["webpage", "youtube", "powerbi"]);
+export const TEXTISH = new Set(["text", "clock", "date", "countdown", "countup", "datavalue", "ticker", "rss", "weather", "datatable",
+  "quote", "menu", "wayfinding", "calendar", "social"]);
+export const BOXISH = new Set([...TEXTISH, "shape", "image", "video", "qr", "webpage", "html", "youtube", "powerbi", "playlist", "radar", "slides", "office"]);
+export const NEEDS_NETWORK = new Set(["webpage", "youtube", "powerbi", "radar", "slides", "office"]);
 
 const base = (type: string, name: string, w: number, h: number, extra: Partial<El> = {}): Omit<El, "id" | "x" | "y"> => ({
   type, name, w, h, rotation: 0, opacity: 1, locked: false, hidden: false, style: {}, props: {},
@@ -27,6 +28,7 @@ export const CATALOG: { group: string; items: { key: string; label: string; make
   { group: "Text", items: [
     { key: "heading", label: "Heading", make: () => base("text", "Heading", 1000, 140, { style: { ...text, fontSize: 96, fontWeight: 800 }, props: { text: "Add a heading" } }) },
     { key: "body", label: "Body text", make: () => base("text", "Text", 800, 200, { style: { ...text, fontSize: 44, fontWeight: 400, valign: "top" }, props: { text: "Add some text" } }) },
+    { key: "quote", label: "Quote", make: () => base("quote", "Quote", 1400, 360, { style: { ...text, fontSize: 64, fontWeight: 600, align: "center", lineHeight: 1.25 }, props: { rotate_s: 20, show_author: true } }) },
     { key: "ticker", label: "Scrolling ticker", make: () => base("ticker", "Ticker", 1920, 90, { style: { ...text, fontSize: 44, fill: "rgba(0,0,0,.6)" }, props: { text: "Your message scrolls here", speed: 120 } }) },
   ] },
   { group: "Shapes", items: [
@@ -38,19 +40,39 @@ export const CATALOG: { group: string; items: { key: string; label: string; make
   { group: "Media", items: [
     { key: "image", label: "Image", make: () => base("image", "Image", 800, 450, { props: { media_id: null, fit: "cover" } }) },
     { key: "video", label: "Video", make: () => base("video", "Video", 960, 540, { props: { media_id: null, fit: "cover", muted: true, loop: true } }) },
+    { key: "audio", label: "Background music", make: () => base("audio", "Music", 240, 120, { props: { media_id: null, loop: true } }) },
     { key: "playlist", label: "Playlist zone", make: () => base("playlist", "Playlist zone", 960, 540, { props: { playlist_id: null } }) },
   ] },
   { group: "Widgets", items: [
     { key: "clock", label: "Clock", make: () => base("clock", "Clock", 420, 120, { style: { ...text, fontSize: 88, fontWeight: 700, align: "right" }, props: { format: "24h", seconds: false } }) },
+    { key: "analog", label: "Analogue clock", make: () => base("clock", "Analogue clock", 360, 360, { style: { color: "#ffffff" }, props: { style: "analog", seconds: true, accent: "#2ec4a9" } }) },
     { key: "date", label: "Date", make: () => base("date", "Date", 800, 80, { style: { ...text, fontSize: 44, fontWeight: 400 }, props: { style: "long" } }) },
     { key: "countdown", label: "Countdown", make: () => base("countdown", "Countdown", 900, 140, { style: { ...text, fontSize: 96, fontWeight: 700, align: "center" }, props: { target: "", label: "", done_text: "It's here" } }) },
+    { key: "countup", label: "Count-up", make: () => base("countup", "Count-up", 900, 200, { style: { ...text, fontSize: 120, fontWeight: 800, align: "center" }, props: { start: "", format: "days", label: "", suffix: "days without an incident" } }) },
     { key: "weather", label: "Weather", make: () => base("weather", "Weather", 1200, 420, { style: { ...text, fontSize: 40 }, props: { datasource_id: null, mode: "forecast" } }) },
     { key: "rss", label: "News headlines", make: () => base("rss", "Headlines", 1200, 300, { style: { ...text, fontSize: 48 }, props: { datasource_id: null, rotate_s: 10, show_summary: false } }) },
+    { key: "radar", label: "Weather radar", make: () => base("radar", "Radar", 1000, 800, { props: { latitude: -27.47, longitude: 153.03, zoom: 7, refresh_s: 600 } }) },
     { key: "qr", label: "QR code", make: () => base("qr", "QR code", 320, 320, { props: { data: "https://example.com" } }) },
+  ] },
+  { group: "Boards", items: [
+    { key: "menu", label: "Menu board", make: () => base("menu", "Menu", 1200, 860, { style: { ...text, fontSize: 38, fontWeight: 500 }, props: { currency: "$", columns: 1, accent: "#e8a33d", sections: [
+      { title: "Coffee", items: [{ name: "Flat white", description: "Double shot, silky milk", price: "4.8" }, { name: "Long black", price: "4.2" }, { name: "Chai latte", description: "House-spiced", price: "5.2", tags: "GF" }] },
+      { title: "Food", items: [{ name: "Banana bread", description: "Toasted, with butter", price: "6.5", tags: "V" }, { name: "Ham & cheese toastie", price: "9.5" }] }] } }) },
+    { key: "wayfinding", label: "Directions", make: () => base("wayfinding", "Directions", 1100, 800, { style: { ...text, fontSize: 48, fontWeight: 500 }, props: { max: 6, show_distance: true, arrow_color: "#2ec4a9" } }) },
+    { key: "arrow", label: "Single direction", make: () => base("wayfinding", "Direction", 600, 600, { style: { ...text, fontSize: 64, fontWeight: 700, align: "center" }, props: { mode: "single", destination: "", arrow_color: "#2ec4a9" } }) },
+    { key: "calendar", label: "Agenda", make: () => base("calendar", "Agenda", 1100, 700, { style: { ...text, fontSize: 40, fontWeight: 500 }, props: { datasource_id: null, max: 6 } }) },
+    { key: "room", label: "Room status", make: () => base("calendar", "Room status", 1000, 500, { style: { ...text, fontSize: 44, fontWeight: 600 }, props: { datasource_id: null, mode: "now_next", free_text: "Available", busy_text: "In use" } }) },
+    { key: "social", label: "Social feed", make: () => base("social", "Social feed", 1400, 600, { style: { ...text, fontSize: 36, fontWeight: 400 }, props: { datasource_id: null, rotate_s: 12, layout: "card" } }) },
+  ] },
+  { group: "Interactive", items: [
+    { key: "button", label: "Touch button", make: () => base("text", "Button", 520, 140, { style: { ...text, fontSize: 48, fontWeight: 700, align: "center", fill: "#2ec4a9", color: "#04201b", radius: 70 }, props: { text: "Tap to explore" }, actions: [{ do: "show", target: "" }] }) },
+    { key: "popup", label: "Pop-up panel", make: () => base("shape", "Pop-up", 1200, 700, { style: { fill: "rgba(12,14,18,.92)", radius: 28 }, props: { shape: "rect", start_hidden: true } }) },
   ] },
   { group: "Data", items: [
     { key: "datatable", label: "Data table", make: () => base("datatable", "Table", 1200, 600, { style: { ...text, fontSize: 32, fontWeight: 400 }, props: { datasource_id: null, columns: [], max_rows: 10 } }) },
     { key: "datavalue", label: "Live value", make: () => base("datavalue", "Value", 500, 160, { style: { ...text, fontSize: 120, fontWeight: 800, align: "center" }, props: { datasource_id: null, path: "", prefix: "", suffix: "", fallback: "--" } }) },
+    { key: "slides", label: "Google Slides", make: () => base("slides", "Google Slides", 1280, 720, { props: { url: "", slide_s: 10, loop: true } }) },
+    { key: "office", label: "Microsoft 365 file", make: () => base("office", "PowerPoint", 1280, 720, { props: { url: "", app: "powerpoint" } }) },
     { key: "powerbi", label: "Power BI", make: () => base("powerbi", "Power BI", 1280, 720, { props: { embed_url: "", datasource_id: null, refresh_s: 0 } }) },
   ] },
   { group: "Web", items: [

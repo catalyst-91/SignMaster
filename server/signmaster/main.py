@@ -104,6 +104,9 @@ def create_app(start_background: bool | None = None) -> FastAPI:
             hub.dashboards.discard(ws)
 
     # ----- static: player and dashboard --------------------------------
+    fonts = s.player_path.parent / "fonts"
+    if fonts.exists():  # bundled font library (tools/build_fonts.mjs), inside the player's offline scope
+        app.mount("/player/fonts", StaticFiles(directory=fonts), name="fonts")
     if s.player_path.exists():
         app.mount("/player", StaticFiles(directory=s.player_path, html=True), name="player")
     web = s.web_path

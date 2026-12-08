@@ -2,7 +2,7 @@
 // server is unreachable. Only active in secure contexts (HTTPS or localhost). Media assets are
 // stored in IndexedDB by the player itself, not here.
 const SHELL = "signmaster-shell-v1";
-const FILES = ["./", "index.html", "player.js", "player.css"];
+const FILES = ["./", "index.html", "player.js", "player.css", "fonts/fonts.css"];
 const sw = self as unknown as ServiceWorkerGlobalScope;
 
 sw.addEventListener("install", (e: ExtendableEvent) => {

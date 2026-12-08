@@ -1,3 +1,4 @@
+import { HealthBadge, HealthIssues, PlaybackTab, WallTab, WayfindingTab } from "./PlayerOptions";
 import { useEffect, useState } from "react";
 import { ago, del, fmtBytes, get, patch, post, useApi, useEvents } from "../api";
 import { useAuth } from "../auth";
@@ -41,7 +42,7 @@ export default function Players() {
           <table className="table">
             <thead><tr>
               <th style={{ width: 32 }}><input type="checkbox" aria-label="Select all" checked={sel.size > 0 && sel.size === list.length} onChange={(e) => setSel(e.target.checked ? new Set(list.map((p) => p.id)) : new Set())} /></th>
-              <th>Name</th><th>Now showing</th><th>Display</th><th>Platform</th><th>Resolution</th><th>Groups</th><th>Last seen</th>
+              <th>Name</th><th>Now showing</th><th>Display</th><th>Health</th><th>Platform</th><th>Resolution</th><th>Groups</th><th>Last seen</th>
             </tr></thead>
             <tbody>
               {list.map((p) => (
@@ -51,6 +52,7 @@ export default function Players() {
                     <div className="muted" style={{ fontSize: 13 }}>{sites?.find((s) => s.id === p.site_id)?.name}</div></td>
                   <td>{p.status?.current?.name || <span className="muted">{p.status?.current?.source || "–"}</span>}</td>
                   <td><DisplayBadge p={p} /></td>
+                  <td><HealthBadge p={p} /></td>
                   <td>{p.platform}<div className="muted" style={{ fontSize: 13 }}>{p.model}</div></td>
                   <td>{p.status?.resolution || "–"}<div className="muted" style={{ fontSize: 13 }}>{p.orientation}{p.resolution_override ? `, forced ${p.resolution_override}` : ""}</div></td>
                   <td className="muted">{gname(p.group_ids)}</td>
@@ -135,14 +137,17 @@ function PlayerDrawer({ id, onClose, groups, sites, players }: { id: string; onC
   const { can } = useAuth();
   const run = useAction();
   const { data: p, reload } = useApi<any>(`/players/${id}`);
-  const [tab, setTab] = useState<"overview" | "settings" | "schedules" | "deployments" | "logs" | "commands">("overview");
+  const [tab, setTab] = useState<"overview" | "settings" | "playback" | "wall" | "wayfinding" | "schedules" | "deployments" | "logs" | "commands">("overview");
   useEvents((m) => { if ((m.type === "player_status" || m.type === "screenshot") && m.id === id) reload(); }, [id]);
   if (!p) return null;
   return (
     <Drawer title={<span className="row" style={{ gap: 10 }}><StatusDot online={p.online} />{p.name}</span>} onClose={onClose}>
-      <Tabs value={tab} onChange={setTab} tabs={[["overview", "Overview"], ["settings", "Settings"], ["schedules", "Schedules"], ["deployments", "Deployments"], ["logs", "Logs"], ["commands", "Remote control"]]} />
+      <Tabs value={tab} onChange={setTab} tabs={[["overview", "Overview"], ["settings", "Settings"], ["playback", "Playback"], ["wall", "Video wall"], ["wayfinding", "Directions"], ["schedules", "Schedules"], ["deployments", "Deployments"], ["logs", "Logs"], ["commands", "Remote control"]]} />
       {tab === "overview" && <Overview p={p} />}
       {tab === "settings" && <PlayerSettings p={p} groups={groups} sites={sites} onSaved={reload} />}
+      {tab === "playback" && <PlaybackTab p={p} onSaved={reload} />}
+      {tab === "wall" && <WallTab p={p} onSaved={reload} />}
+      {tab === "wayfinding" && <WayfindingTab p={p} onSaved={reload} />}
       {tab === "schedules" && <PlayerSchedules p={p} players={players} />}
       {tab === "deployments" && <PlayerDeployments id={id} />}
       {tab === "logs" && <PlayerLogs id={id} />}
@@ -158,6 +163,7 @@ function Overview({ p }: { p: any }) {
   const kv = (k: string, v: any) => <tr><td className="muted" style={{ width: 220 }}>{k}</td><td>{v ?? "–"}</td></tr>;
   return (
     <>
+      <HealthIssues p={p} />
       {p.has_screenshot && <img src={`/api/v1/players/${p.id}/screenshot?t=${p.screenshot_at}`} alt={`Screenshot of ${p.name}`} style={{ width: "100%", borderRadius: 6, border: "1px solid var(--rule)", marginBottom: 12 }} />}
       <table className="table"><tbody>
         {kv("Reported now playing (confirmed)", st.current?.name || st.current?.source)}
@@ -208,7 +214,6 @@ function PlayerSettings({ p, groups, sites, onSaved }: { p: any; groups: any[]; 
         <Field label="Timezone" hint="Empty uses the site timezone."><input className="input" placeholder="Australia/Brisbane" value={f.timezone} onChange={(e) => set("timezone", e.target.value)} /></Field>
       </div>
       <div className="row">
-        <Field label="Fallback playlist" hint="Plays whenever no schedule is active."><select className="input" value={f.default_playlist_id ?? ""} onChange={(e) => set("default_playlist_id", e.target.value ? Number(e.target.value) : null)}><option value="">Idle screen</option>{playlists?.map((pl) => <option key={pl.id} value={pl.id}>{pl.name}</option>)}</select></Field>
         <Field label="Sync group" hint="Players in the same group switch items at the same moment."><select className="input" value={f.sync_group_id ?? ""} onChange={(e) => set("sync_group_id", e.target.value ? Number(e.target.value) : null)}><option value="">Not synchronised</option>{syncs?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
       </div>
       <div className="row">
