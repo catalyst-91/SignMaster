@@ -94,3 +94,15 @@ def test_qr_tool_svg_png_and_validation(admin):
     assert r.content[:8] == b"\x89PNG\r\n\x1a\n" and "attachment" in r.headers["content-disposition"]
     assert admin.get("/api/v1/tools/qr", params={"data": "x", "dark": "red"}).status_code == 422
     assert admin.get("/api/v1/tools/qr", params={"data": "x" * 2000, "error": "h"}).status_code == 422
+
+
+def test_device_api_allows_packaged_player_origins(admin, client):
+    pre = client.options("/api/v1/device/heartbeat", headers={"Origin": "app://player", "Access-Control-Request-Method": "POST",
+                                                              "Access-Control-Request-Headers": "authorization,content-type"})
+    assert pre.status_code == 204 and pre.headers["access-control-allow-origin"] == "*"
+    assert "access-control-allow-credentials" not in pre.headers
+    r = client.post("/api/v1/pairing/request", json={}, headers={"Origin": "null"})
+    assert r.headers.get("access-control-allow-origin") == "*"
+    # Dashboard routes stay same-origin only.
+    d = client.get("/api/v1/players", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in d.headers

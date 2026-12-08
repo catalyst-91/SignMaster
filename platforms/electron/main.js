@@ -1,0 +1,76 @@
+// Signmaster Player for Windows and Linux: a locked-down, full-screen Chromium window running the
+// HTML5 player from a privileged app:// origin (so the service worker and offline cache work),
+// with a native bridge for display power, screenshots, storage, discovery and audio routing.
+"use strict";
+const { app, BrowserWindow, ipcMain, protocol, net, powerSaveBlocker, screen } = require("electron");
+const path = require("path");
+const os = require("os");
+const { pathToFileURL } = require("url");
+const native = require("./native");
+
+protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, allowServiceWorkers: true, stream: true } }]);
+app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+app.commandLine.appendSwitch("disable-features", "HardwareMediaKeyHandling");
+if (!app.requestSingleInstanceLock()) app.quit();
+
+let win = null;
+let cfg = {};
+const kiosk = !process.argv.includes("--windowed");
+
+function createWindow() {
+  const d = screen.getPrimaryDisplay();
+  // Span every display when asked (one player driving a video wall over several outputs).
+  const span = process.argv.includes("--span") || cfg.span_displays;
+  const bounds = span ? screen.getAllDisplays().reduce((b, x) => ({
+    x: Math.min(b.x, x.bounds.x), y: Math.min(b.y, x.bounds.y),
+    r: Math.max(b.r, x.bounds.x + x.bounds.width), btm: Math.max(b.btm, x.bounds.y + x.bounds.height),
+  }), { x: Infinity, y: Infinity, r: -Infinity, btm: -Infinity }) : null;
+  win = new BrowserWindow({
+    ...(bounds ? { x: bounds.x, y: bounds.y, width: bounds.r - bounds.x, height: bounds.btm - bounds.y } : { ...d.bounds }),
+    backgroundColor: "#000000", frame: !kiosk, kiosk: kiosk && !span, fullscreen: kiosk && !span, autoHideMenuBar: true, show: false,
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, backgroundThrottling: false },
+  });
+  win.once("ready-to-show", () => win.show());
+  win.loadURL("app://player/index.html");
+  win.webContents.on("render-process-gone", () => setTimeout(() => win && win.reload(), 2000));
+  win.webContents.on("unresponsive", () => setTimeout(() => win && win.reload(), 10000));
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("app://")) e.preventDefault(); });
+  if (kiosk) win.webContents.on("before-input-event", (e, input) => { if (input.alt && input.key === "F4") e.preventDefault(); });
+}
+
+app.whenReady().then(async () => {
+  cfg = native.loadConfig(app.getPath("userData"));
+  const root = path.join(__dirname, "app");
+  protocol.handle("app", (req) => {
+    const u = new URL(req.url);
+    const rel = decodeURIComponent(u.pathname).replace(/^\/+/, "") || "index.html";
+    const file = path.normalize(path.join(root, rel));
+    if (!file.startsWith(root)) return new Response("forbidden", { status: 403 });
+    return net.fetch(pathToFileURL(file).toString());
+  });
+  powerSaveBlocker.start("prevent-display-sleep");
+  if (cfg.autostart !== false && process.platform !== "linux") app.setLoginItemSettings({ openAtLogin: true });
+
+  const audioNative = process.platform === "linux" && (await native.run("pactl", ["info"])).ok;
+  ipcMain.on("sm:boot", (e) => {
+    e.returnValue = {
+      platform: process.platform === "win32" ? "windows" : "linux", server: cfg.server, enrollment_key: cfg.enrollment_key,
+      capabilities: { native_wrapper: "electron", electron: process.versions.electron, os: `${os.type()} ${os.release()}`,
+        audio_output_control: audioNative ? "native" : "sink", display_power_control: true, screenshot: true, reboot: true, discovery: true },
+    };
+  });
+  ipcMain.handle("sm:deviceInfo", async () => ({ uid: await native.machineId(), model: `${os.type()} ${os.arch()}`, os_version: `${os.type()} ${os.release()}`, serial: os.hostname() }));
+  ipcMain.handle("sm:setDisplayPower", (_e, on) => native.setDisplayPower(on));
+  ipcMain.handle("sm:reboot", () => native.reboot());
+  ipcMain.handle("sm:screenshot", async () => (win ? (await win.webContents.capturePage()).resize({ width: 960 }).toDataURL() : null));
+  ipcMain.handle("sm:storage", () => native.storage(app.getPath("userData")));
+  ipcMain.handle("sm:discover", (_e, ms) => native.discover(Math.min(Number(ms) || 3000, 10000)));
+  ipcMain.handle("sm:displayResolution", () => { const d = screen.getPrimaryDisplay(); return { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) }; });
+  ipcMain.handle("sm:setAudioOutput", (_e, o) => native.setAudioOutput(String(o)));
+  ipcMain.handle("sm:audioOutputs", () => (process.platform === "linux" ? native.linuxAudioOutputs() : []));
+  createWindow();
+});
+
+app.on("second-instance", () => { if (win) { win.show(); win.focus(); } });
+app.on("window-all-closed", () => app.quit());

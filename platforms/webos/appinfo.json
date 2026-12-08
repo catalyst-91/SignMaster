@@ -1,0 +1,12 @@
+{
+  "id": "io.signmaster.player",
+  "version": "0.1.0",
+  "vendor": "Signmaster",
+  "type": "web",
+  "main": "index.html",
+  "title": "Signmaster Player",
+  "icon": "icon.png",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "requiredPermissions": ["time.query", "activity.operation"]
+}

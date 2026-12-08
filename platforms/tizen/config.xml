@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Samsung Tizen (SSSP 4 and later) web app. Package with platforms/package.mjs tizen, then sign
+     with a Samsung signage certificate in Tizen Studio. Untested on hardware in this repository. -->
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://signmaster.io/player" version="0.1.0" viewmodes="maximized">
+  <tizen:application id="SgnMstrPly.Player" package="SgnMstrPly" required_version="4.0"/>
+  <name>Signmaster Player</name>
+  <content src="index.html"/>
+  <icon src="icon.png"/>
+  <access origin="*" subdomains="true"/>
+  <tizen:allow-navigation>*</tizen:allow-navigation>
+  <tizen:setting screen-orientation="auto-rotation" context-menu="disable" background-support="enable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+  <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
+  <tizen:privilege name="http://tizen.org/privilege/systeminfo"/>
+  <tizen:privilege name="http://developer.samsung.com/privilege/productinfo"/>
+  <tizen:privilege name="http://developer.samsung.com/privilege/b2bcontrol"/>
+  <tizen:privilege name="http://developer.samsung.com/privilege/network.public"/>
+  <tizen:profile name="tv-samsung"/>
+</widget>

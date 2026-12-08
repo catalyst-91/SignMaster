@@ -40,10 +40,15 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     _setup_logging(args.log_level.upper())
     s = get_settings()
+    # Command-line overrides win, and the rest of the app (discovery replies, logs) sees them too.
+    if args.port:
+        s.port = args.port
+    if args.host:
+        s.host = args.host
     kwargs = {}
     if s.tls_cert and s.tls_key:
         kwargs = {"ssl_certfile": str(s.tls_cert), "ssl_keyfile": str(s.tls_key)}
-    uvicorn.run(create_app(), host=args.host or s.host, port=args.port or s.port, log_config=None,
+    uvicorn.run(create_app(), host=s.host, port=s.port, log_config=None,
                 proxy_headers=False, ws_ping_interval=20, **kwargs)
     return 0
 

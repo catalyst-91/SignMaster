@@ -18,3 +18,11 @@ playwright-report/
 e2e/last-run.json
 player/.test-dist/
 server/signmaster/static/fonts/
+
+# platform packages (built by platforms/package.mjs and electron-builder)
+platforms/*/build/
+platforms/*/*.wgt
+platforms/*/*.zip
+platforms/electron/app/
+platforms/electron/dist/
+platforms/electron/node_modules/

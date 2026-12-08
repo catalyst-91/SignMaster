@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
@@ -57,6 +57,26 @@ def create_app(start_background: bool | None = None) -> FastAPI:
     if s.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_credentials=True,
                            allow_methods=["*"], allow_headers=["*"])
+
+    # Packaged players (Electron app://, Tizen/webOS/Android file://, BrightSign) call the device API
+    # from another origin. Device requests authenticate with an Authorization header, never cookies,
+    # so these paths allow any origin without credentials. Dashboard routes keep same-origin rules.
+    device_paths = ("/api/v1/device/", "/api/v1/pairing/", "/api/v1/system/info")
+    cors_headers = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+                    "Access-Control-Allow-Headers": "Authorization, Content-Type, Range, If-None-Match, X-Pairing-Secret",
+                    "Access-Control-Expose-Headers": "Content-Length, Content-Range, ETag, Accept-Ranges",
+                    "Access-Control-Max-Age": "86400"}
+
+    @app.middleware("http")
+    async def device_cors(request: Request, call_next):
+        if not request.url.path.startswith(device_paths):
+            return await call_next(request)
+        if request.method == "OPTIONS" and "access-control-request-method" in request.headers:
+            return Response(status_code=204, headers=cors_headers)
+        resp = await call_next(request)
+        for k, v in cors_headers.items():
+            resp.headers.setdefault(k, v)
+        return resp
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
