@@ -77,6 +77,12 @@ allow this for the user signed in at the screen. If it is refused (common on min
 over SSH-only sessions), allow it with a polkit rule for that user, or reboot from your own
 management tools instead.
 
+## Updates
+
+The AppImage updates itself from the server overnight: it replaces the AppImage file and restarts.
+A `.deb` install does not; update it with `sudo apt install ./signmaster-player-linux-<arch>.deb`
+from the new release. See [Automatic updates](../UPDATES.md).
+
 ## Troubleshooting
 
 - Run `signmaster-player --windowed` from a terminal to see errors.

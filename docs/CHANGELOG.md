@@ -4,6 +4,15 @@
 
 First version.
 
+**Updates**
+
+- The server checks GitHub Releases twice a day and installs new versions in a nightly window:
+  silently on Windows, with automatic rollback on Ubuntu; Docker installs are told the command.
+  Every download is checked against the release's SHA256SUMS.txt, and a backup is taken first.
+- Windows and Linux (AppImage) players and the sideloaded Android APK update themselves from files
+  the server caches; browser players reload after a server update. System → Updates in the
+  dashboard shows the state and settings.
+
 **Server**
 
 - Windows service installer, Ubuntu install script and Docker image.

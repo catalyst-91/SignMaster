@@ -56,7 +56,7 @@ test("AppImage: replaces the file in place and relaunches it", async () => {
     env: { APPIMAGE: app }, fetchImpl: fakeFetch(), quit: () => quit++, relaunch: (o) => { relaunched = o; }, delayMs: 0 });
   assert.equal(r.method, "appimage");
   assert.deepEqual(fs.readFileSync(app), DATA);
-  assert.ok(fs.statSync(app).mode & 0o100);
+  if (process.platform !== "win32") assert.ok(fs.statSync(app).mode & 0o100); // no execute bit on Windows
   await new Promise((res) => setTimeout(res, 20));
   assert.deepEqual(relaunched, { execPath: app });
   assert.equal(quit, 1);

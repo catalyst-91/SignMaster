@@ -28,6 +28,10 @@ Checksums are in `SHA256SUMS.txt` on each release. Release files are built by
 [GitHub Actions](.github/workflows/release.yml) when a version tag is pushed; see
 [BUILD_STATUS](docs/BUILD_STATUS.md) for what has and hasn't been built and tested so far.
 
+Once installed, the server and the Windows, Linux (AppImage) and Android players keep themselves up
+to date overnight, after checking each download against the release's checksums. See
+[Automatic updates](docs/UPDATES.md).
+
 ## Quick start
 
 On Ubuntu or any machine with Docker:
@@ -134,7 +138,7 @@ Full detail: [COMPATIBILITY](docs/COMPATIBILITY.md).
   [Linux player](docs/install/linux-player.md), [Android](docs/install/android.md),
   [Samsung Tizen](docs/install/samsung-tizen.md), [LG webOS](docs/install/lg-webos.md),
   [BrightSign](docs/install/brightsign.md), [Browser](docs/install/browser-player.md)
-- [User guide and how-tos](docs/USER_GUIDE.md)
+- [User guide and how-tos](docs/USER_GUIDE.md), [Automatic updates](docs/UPDATES.md), [Backup and recovery](docs/BACKUP_RECOVERY.md)
 - [Architecture](docs/ARCHITECTURE.md), [Player protocol](docs/PLAYER_PROTOCOL.md), [Studio format](docs/STUDIO_FORMAT.md)
 - [Security](docs/SECURITY.md), [Privacy policy (Android player)](docs/PRIVACY.md), [Third-party services](docs/THIRD_PARTY.md)
 - Publishing: [Android signing](docs/store/android-signing.md), [Google Play](docs/store/google-play.md), [Samsung certificate](docs/store/samsung-certificate.md)

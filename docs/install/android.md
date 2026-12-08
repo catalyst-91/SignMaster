@@ -62,6 +62,16 @@ Android devices differ in which codecs they decode in hardware. H.264 up to 1080
 everywhere. Use H.265/HEVC or 4K only on devices you have tested; the dashboard shows dropped-frame
 and stalled-playback alerts on devices that struggle.
 
+## Updates
+
+The APK from the Releases page updates itself from the server overnight. When the player is the
+device owner the update is silent; otherwise Android asks once on screen to allow installs from
+the app, then to confirm the update. The Google Play version is updated by Play. See
+[Automatic updates](../UPDATES.md).
+
+The project builds two variants: `direct` (the APK on the Releases page, which can install its own
+updates) and `play` (the Play bundle, without the install-packages permission Play restricts).
+
 ## Build and sign your own APK
 
 You need the Android SDK and JDK 17.
