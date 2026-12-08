@@ -113,7 +113,10 @@ def _match_profile(db: Session, key: str) -> ProvisioningProfile | None:
 @router.post("/pairing/request", status_code=201)
 def request_pairing(body: PairingRequestIn, request: Request, db: Session = Depends(get_db)):
     ip = client_ip(request)
-    if not limiter.hit(f"pairreq:{ip}", 20, 60):
+    # Anonymous code requests are limited per IP. Bulk enrolment (many devices behind one NAT) is
+    # limited per enrolment key instead; keys are 192-bit random so guessing is not feasible.
+    bucket, limit = (f"pairreq:key:{token_hash(body.enrollment_key)[:16]}", 600) if body.enrollment_key else (f"pairreq:{ip}", 20)
+    if not limiter.hit(bucket, limit, 60):
         raise HTTPException(429, "Too many pairing requests")
     if body.platform not in PLATFORMS:
         raise HTTPException(422, f"platform must be one of {sorted(PLATFORMS)}")

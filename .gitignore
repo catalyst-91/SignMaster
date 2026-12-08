@@ -14,3 +14,5 @@ test-results/
 playwright-report/
 *.egg-info/
 .DS_Store
+.sim-state/
+e2e/last-run.json
