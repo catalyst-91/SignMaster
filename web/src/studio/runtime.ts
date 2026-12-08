@@ -13,7 +13,10 @@ export function makeContext(data: () => StudioData): RenderContext {
     for (const m of d.media) media[String(m.id)] = { id: m.id, name: m.name, kind: m.kind, mime: m.mime, sha256: m.sha256, size: m.size, width: m.width, height: m.height, duration_ms: m.duration_ms, url: m.file_url };
     const playlists: Record<string, any> = {};
     for (const p of d.playlists) playlists[String(p.id)] = { id: p.id, name: p.name, shuffle: p.shuffle, items: p.items.map((i: any) => ({ id: i.id, type: i.item_type, ref: i.media_id ?? i.layout_id, duration_ms: i.duration_ms || 8000, transition: i.transition, fit: i.fit })) };
-    return { protocol: 1, version: "studio", generated_at: "", total_bytes: 0, player: {} as any, schedules: [], holidays: [], playlists, layouts: {}, media, datasources: {}, warnings: [] };
+    return { protocol: 1, version: "studio", generated_at: "", total_bytes: 0, player: { wayfinding: { here_label: "You are here", destinations: [
+      { name: "Reception", angle: 0, direction: "ahead", distance_m: 12 }, { name: "Meeting rooms", angle: 90, direction: "right", distance_m: 25 },
+      { name: "Café", angle: 270, direction: "left", distance_m: 30 }, { name: "Level 2", angle: 45, direction: "ahead-right", level_change: "up", floor: 2 },
+      { name: "Toilets", angle: 135, direction: "behind-right", distance_m: 18 }, { name: "Car park", angle: 180, direction: "behind", distance_m: 60 }] } } as any, schedules: [], holidays: [], playlists, layouts: {}, media, datasources: {}, warnings: [] };
   };
   return {
     manifest,

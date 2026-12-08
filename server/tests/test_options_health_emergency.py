@@ -97,3 +97,15 @@ def test_fallback_screensaver_and_wayfinding_in_manifest(admin):
     # site update without options keeps them
     admin.put(f"/api/v1/sites/{site_id}", json={"name": "HQ2", "timezone": "Australia/Brisbane"})
     assert admin.get("/api/v1/sites").json()[0]["options"]["wayfinding"]["destinations"][0]["name"] == "Lifts"
+
+
+def test_layout_accepts_new_widgets_and_validates_touch_actions(admin):
+    els = [{"id": f"e{i}", "type": t, "x": 0, "y": 0, "w": 100, "h": 100, "props": {}} for i, t in enumerate(
+        ["quote", "countup", "radar", "menu", "wayfinding", "calendar", "social", "slides", "office", "audio"])]
+    els.append({"id": "btn", "type": "text", "x": 0, "y": 0, "w": 100, "h": 50, "props": {"text": "Go"},
+                "actions": [{"do": "show", "target": "e0"}, {"do": "go_layout", "id": 1}]})
+    r = admin.post("/api/v1/layouts", json={"name": "Widgets", "document": {"elements": els}})
+    assert r.status_code == 201, r.text
+    bad = admin.post("/api/v1/layouts", json={"name": "Bad", "document": {"elements": [
+        {"id": "a", "type": "text", "actions": [{"do": "format_disk"}]}]}})
+    assert bad.status_code == 422

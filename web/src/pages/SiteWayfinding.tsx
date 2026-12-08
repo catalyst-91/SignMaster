@@ -39,7 +39,7 @@ export function SiteOptionsModal({ site, onClose, onSaved }: { site: any; onClos
             <td><button className="btn ghost small" aria-label={`Remove ${d.name}`} onClick={() => setDests((x) => x.filter((_, j) => j !== i))}>Remove</button></td></tr>)}</tbody>
         </table>
           <div className="row" style={{ marginTop: 10 }}><button className="btn small" onClick={() => setDests((d) => [...d, { name: "", x: null, y: null }])}>Add destination</button>
-            <label className="mini">Order<select className="input" value={wf.sort || "distance"} onChange={(e) => setOpts((o: any) => ({ ...o, wayfinding: { ...wf, sort: e.target.value } }))}><option value="distance">Nearest first</option><option value="name">A to Z</option><option value="manual">As listed</option></select></label></div>
+            <label className="mini">Order<select className="input" style={{ width: 160 }} value={wf.sort || "distance"} onChange={(e) => setOpts((o: any) => ({ ...o, wayfinding: { ...wf, sort: e.target.value } }))}><option value="distance">Nearest first</option><option value="name">A to Z</option><option value="manual">As listed</option></select></label></div>
         </div>
         <SitePlan dests={dests} screens={here} />
       </div>

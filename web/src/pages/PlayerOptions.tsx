@@ -16,7 +16,7 @@ export function ContentPicker({ value, onChange, allowNone = "Nothing (show the 
   const opts = type === "playlist" ? playlists : type === "layout" ? layouts : type === "media" ? (media || []).filter((m) => m.status === "ready") : [];
   return (
     <div className="row" style={{ flexWrap: "nowrap" }}>
-      <select className="input" style={{ maxWidth: 170 }} value={type} aria-label="Content type"
+      <select className="input" style={{ width: type ? 170 : 300, flex: "none" }} value={type} aria-label="Content type"
         onChange={(e) => onChange(e.target.value ? { type: e.target.value as any, id: 0 } : null)}>
         <option value="">{allowNone}</option><option value="playlist">Playlist</option><option value="layout">Studio design</option><option value="media">Single file</option>
       </select>

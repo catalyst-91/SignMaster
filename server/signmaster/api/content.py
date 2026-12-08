@@ -144,7 +144,9 @@ def approve_playlist(pid: int, approved: bool = True, actor: Actor = Depends(req
 
 # ----------------------------------------------------------------- layouts
 ELEMENT_TYPES = {"text", "image", "video", "shape", "clock", "date", "countdown", "qr", "rss", "ticker", "weather",
-                 "webpage", "youtube", "html", "playlist", "datatable", "datavalue", "powerbi", "group"}
+                 "webpage", "youtube", "html", "playlist", "datatable", "datavalue", "powerbi", "group",
+                 "audio", "calendar", "countup", "menu", "office", "quote", "radar", "slides", "social", "wayfinding"}
+TOUCH_ACTIONS = {"show", "hide", "toggle", "go_layout", "go_playlist", "play_media", "open_url", "back"}
 
 
 class LayoutIn(BaseModel):
@@ -169,6 +171,13 @@ def _validate_doc(doc: dict[str, Any]) -> None:
         if e.get("id") in ids:
             raise HTTPException(422, f"Duplicate element id {e.get('id')}")
         ids.add(e.get("id"))
+        acts = e.get("actions")
+        if acts is not None:
+            if not isinstance(acts, list) or len(acts) > 20:
+                raise HTTPException(422, "actions must be a list (max 20)")
+            for a in acts:
+                if not isinstance(a, dict) or a.get("do") not in TOUCH_ACTIONS:
+                    raise HTTPException(422, f"Invalid touch action: {a.get('do') if isinstance(a, dict) else a}")
     if len(json.dumps(doc)) > 5_000_000:
         raise HTTPException(413, "Layout document too large")
 

@@ -644,3 +644,7 @@ input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(-
 .menu-edit-item > :nth-child(n+3) { grid-column: 1 / -1; }
 .menu-edit .input { padding: 4px 7px; min-height: 28px; font-size: 13px; }
 .touch-act { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--rule); border-radius: var(--radius-s); }
+
+/* Drawer tabs wrap instead of hiding the last tabs off-screen */
+.drawer .tabs { flex-wrap: wrap; overflow-x: visible; row-gap: 0; }
+.drawer .tabs button { padding: 10px 10px; }
