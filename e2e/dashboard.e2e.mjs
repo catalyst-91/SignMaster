@@ -157,6 +157,14 @@ try {
     await dash.locator(".qr-preview svg").waitFor({ timeout: 10000 });
   });
 
+  await check("the Updates tab shows the version and update settings", async () => {
+    await dash.goto(BASE + "/system");
+    await dash.getByRole("tab", { name: "Updates" }).or(dash.getByRole("button", { name: "Updates", exact: true })).first().click();
+    await dash.getByRole("heading", { name: "Automatic updates" }).waitFor({ timeout: 10000 });
+    await dash.getByText(/Running|is available/).first().waitFor({ timeout: 10000 });
+    await dash.screenshot({ path: join(root, "e2e", "last-updates-tab.png"), fullPage: true });
+  });
+
   await check("a saved integration secret is never shown again", async () => {
     const r = await dash.request.post(BASE + "/api/v1/datasources", { data: { name: "E2E X feed", kind: "x",
       config: { username: "acme", bearer_token: "E2E-SECRET-TOKEN-123" } } });

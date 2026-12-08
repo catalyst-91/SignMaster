@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Stamp the release version
+        run: node tools/set_version.mjs --from-ref
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: cd player && npm ci && npm run build
@@ -42,6 +44,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Stamp the release version
+        run: node tools/set_version.mjs --from-ref
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - uses: actions/download-artifact@v4
@@ -58,11 +62,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Stamp the release version
+        run: node tools/set_version.mjs --from-ref
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - uses: android-actions/setup-android@v3
+      # The runner image already has the Android SDK (ANDROID_HOME); setup-android@v3 currently fails.
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.10.2" }
       - uses: actions/download-artifact@v4

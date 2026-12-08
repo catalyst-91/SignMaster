@@ -32,3 +32,4 @@ platforms/electron/node_modules/
 signing-keys/
 *.jks
 *.keystore
+e2e/last-updates-tab.png

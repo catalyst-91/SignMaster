@@ -3,6 +3,11 @@
   "productName": "Signmaster Player",
   "version": "0.1.0",
   "description": "Signmaster player for Windows and Linux (Electron kiosk wrapper around the HTML5 player)",
+  "homepage": "https://github.com/catalyst-91/SignMaster",
+  "author": {
+    "name": "catalyst-91",
+    "email": "115855033+catalyst-91@users.noreply.github.com"
+  },
   "main": "main.js",
   "license": "Apache-2.0",
   "private": true,
@@ -41,7 +46,8 @@
         "deb"
       ],
       "category": "Utility",
-      "artifactName": "signmaster-player-linux-${arch}.${ext}"
+      "artifactName": "signmaster-player-linux-${arch}.${ext}",
+      "maintainer": "catalyst-91 <115855033+catalyst-91@users.noreply.github.com>"
     }
   }
 }
