@@ -1,6 +1,6 @@
 {
   "id": "io.signmaster.player",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "vendor": "Signmaster",
   "type": "web",
   "main": "index.html",
@@ -8,5 +8,8 @@
   "icon": "icon.png",
   "resolution": "1920x1080",
   "disableBackHistoryAPI": true,
-  "requiredPermissions": ["time.query", "activity.operation"]
+  "requiredPermissions": [
+    "time.query",
+    "activity.operation"
+  ]
 }

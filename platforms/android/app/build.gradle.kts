@@ -21,7 +21,7 @@ android {
         minSdk = 24          // Android 7.0: covers most signage boxes and Android TV devices
         targetSdk = 35
         versionCode = System.getenv("SIGNMASTER_VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = System.getenv("SIGNMASTER_VERSION_NAME") ?: "0.1.0"
+        versionName = System.getenv("SIGNMASTER_VERSION_NAME") ?: "1.0.0"
     }
     signingConfigs {
         if (keystorePath != null) {
