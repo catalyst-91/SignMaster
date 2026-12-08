@@ -50,6 +50,8 @@ jobs:
       - id: name
         run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: "false"  # its build-record artifact breaks downloading all artifacts
         with:
           context: .
           file: packaging/docker/Dockerfile
@@ -62,8 +64,17 @@ jobs:
     needs: [windows-server, players, linux-server, docker]
     runs-on: ubuntu-latest
     steps:
+      # Only the release files (not the Docker build record, which can't be downloaded as a zip).
       - uses: actions/download-artifact@v4
-        with: { path: artifacts }
+        with: { path: artifacts, pattern: "electron-*" }
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, name: android-apk }
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, name: signage-os-packages }
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, name: SIGNMASTER-Server-Setup }
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, name: linux-server }
       - name: Collect release files
         run: |
           mkdir release
