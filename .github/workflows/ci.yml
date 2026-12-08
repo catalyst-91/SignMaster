@@ -15,7 +15,7 @@ jobs:
         run: npm ci && npm run typecheck && npm test && npm run build
       - name: Dashboard
         working-directory: web
-        run: npm ci && npm run build
+        run: npm ci && npx tsc --noEmit && npm test && npm run build
       - name: Server tests
         run: |
           python -m venv .venv

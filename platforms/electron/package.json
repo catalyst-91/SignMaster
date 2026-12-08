@@ -4,14 +4,14 @@
   "version": "0.1.0",
   "description": "Signmaster player for Windows and Linux (Electron kiosk wrapper around the HTML5 player)",
   "main": "main.js",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "private": true,
   "scripts": {
     "bundle": "node bundle.mjs",
     "start": "npm run bundle && electron .",
     "test": "node --test test/native.test.js",
     "dist:win": "npm run bundle && electron-builder --win nsis",
-    "dist:linux": "npm run bundle && electron-builder --linux AppImage deb"
+    "dist:linux": "npm run bundle && electron-builder --linux AppImage deb --x64 --arm64"
   },
   "devDependencies": {
     "electron": "^33.2.1",
@@ -20,8 +20,8 @@
   "build": {
     "appId": "io.signmaster.player",
     "files": ["main.js", "preload.js", "native.js", "app/**"],
-    "win": { "target": "nsis", "artifactName": "SignmasterPlayer-Setup-${version}.exe" },
+    "win": { "target": "nsis", "artifactName": "SignmasterPlayer-Setup.exe" },
     "nsis": { "oneClick": false, "perMachine": true, "allowToChangeInstallationDirectory": true },
-    "linux": { "target": ["AppImage", "deb"], "category": "Utility", "artifactName": "signmaster-player-${version}-${arch}.${ext}" }
+    "linux": { "target": ["AppImage", "deb"], "category": "Utility", "artifactName": "signmaster-player-linux-${arch}.${ext}" }
   }
 }

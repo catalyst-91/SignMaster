@@ -1,0 +1,66 @@
+# Test results
+
+Last full run: 8 December 2026, on Linux (Python 3.13, Node.js 22, Chromium from Playwright), from
+a source checkout. Every number below comes from a run; nothing here was estimated.
+
+| Suite | Command | Result |
+|---|---|---|
+| Server (pytest) | `cd server && python -m pytest -q` | **97 passed**, 0 failed |
+| Player unit tests | `cd player && npm test` | **18 passed**, 0 failed |
+| Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
+| Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
+| Electron native helpers | `cd platforms/electron && npm test` | **4 passed**, 0 failed |
+| Player end to end | `node e2e/player.e2e.mjs` | **7 of 7 checks passed** |
+
+## What the suites cover
+
+**Server, 97 tests**
+
+| File | Tests | Covers |
+|---|---|---|
+| `test_auth.py` | 12 | First-run setup, login, lockout, sessions, roles, password rules |
+| `test_backup.py` | 5 | Backup and verify, encrypted backups, tamper detection, restore, config export |
+| `test_content_and_device.py` | 19 | Layouts, playlists, schedules, manifests, ETags, device API, media download with ranges |
+| `test_datasources.py` | 5 | RSS and CSV parsing, Google Sheets links, validation, keeping the last good data when a refresh fails |
+| `test_deployments.py` | 3 | Preflight checks, staged rollout and rollback, cancelling a rollout |
+| `test_integrations.py` | 5 | Recurring iCal events, Microsoft Graph, Salesforce and social media normalisers on recorded responses, secret masking |
+| `test_media.py` | 10 | Upload, de-duplication, thumbnails, resizing, video probing and transcoding, PDF and design import, versions, search, QR preview |
+| `test_migrations.py` | 2 | Upgrade and downgrade on a fresh database |
+| `test_options_health_emergency.py` | 6 | Fallback, screensaver, health alerts, emergency broadcasts, new widget types, touch action validation |
+| `test_pairing.py` | 7 | Pairing codes, claim, polling secret, enrolment keys, rate limits |
+| `test_recommend.py` | 8 | Template library validity (243 templates), recommendations, text size rule, design check, contrast, QR tool, device CORS |
+| `test_schedule_engine.py` | 10 | Priorities, dayparts, overnight windows, holidays, time zones |
+| `test_security.py` | 5 | Argon2id, pairing code alphabet and normalisation, password policy, roles |
+
+**Player, 18 tests:** fallback and screensaver choice, quote rotation, shared schedule test
+vectors (also run by the server, so both sides agree), Brisbane local time, sync position,
+SHA-256 against Node's crypto, widget rendering.
+
+**Dashboard, 5 tests:** QR code payloads for links, Wi-Fi, contacts, email, phone and SMS.
+
+**Electron, 4 tests:** PulseAudio sink parsing and choice, storage, LAN discovery against a local
+responder.
+
+**End to end, 7 checks** with a real server process and two Chromium players: 8-character pairing
+codes; each player plays its own scheduled content; heartbeats report status; blackout of one
+player only; proof-of-play delivery; playback continues with the server stopped and after a page
+reload; players reconnect and pick up new content.
+
+## Also checked by hand
+
+- The packaged webOS player, loaded from `file://` in Chromium, paired with a running server and
+  played content with no console errors.
+- Electron discovery answered by the real server's discovery responder.
+- The server wheel contains the built dashboard, player, fonts, 243 templates and migrations.
+- Dashboard pages reviewed in Chromium at 1440×900 in dark and light themes (README screenshots).
+
+## Not tested
+
+- Any physical signage hardware: Samsung, LG, BrightSign, Android devices, Raspberry Pi.
+- The Electron app itself (no display or Electron binary in the test environment).
+- The Android build (no Android SDK in the test environment).
+- The Windows installer and Ubuntu install script on clean machines.
+- The full Docker image build.
+- Integrations against live third-party services (only recorded responses).
+- The GitHub Actions workflows have not run yet; they will on the first push to GitHub and the
+  first version tag.

@@ -685,3 +685,8 @@ input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(-
 .qr-tip { font-size: 13px; margin-top: 14px; }
 .btn.disabled { opacity: .5; pointer-events: none; }
 .mini { white-space: nowrap; }
+.dest-table td:first-child .input { min-width: 170px; }
+.dest-table td:nth-child(2) .input { min-width: 110px; }
+.dest-table td:nth-child(n+3):nth-child(-n+6) .input { min-width: 64px; width: 72px; }
+.wf-layout { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.wf-layout .plan { max-width: 340px; justify-self: start; }

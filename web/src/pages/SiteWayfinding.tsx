@@ -25,7 +25,7 @@ export function SiteOptionsModal({ site, onClose, onSaved }: { site: any; onClos
       </Field>
       <h3 style={{ margin: "18px 0 4px" }}>Destinations</h3>
       <p className="muted small" style={{ marginTop: 0 }}>Measure positions in metres from any fixed point (for example the main entrance), with north up. If you don't have a plan, enter a compass bearing instead. Each screen's arrows are calculated from these and the screen's position and facing.</p>
-      <div className="split" style={{ gridTemplateColumns: "1fr 300px" }}>
+      <div className="wf-layout">
         <div className="table-wrap"><table className="table dest-table">
           <thead><tr><th>Name</th><th>Category</th><th>East (m)</th><th>North (m)</th><th>Level</th><th>or bearing °</th><th>Note</th><th /></tr></thead>
           <tbody>{dests.map((d, i) => <tr key={i}>
@@ -54,13 +54,14 @@ function SitePlan({ dests, screens }: { dests: Dest[]; screens: any[] }) {
   const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
   const minX = Math.min(...xs) - 5, maxX = Math.max(...xs) + 5, minY = Math.min(...ys) - 5, maxY = Math.max(...ys) + 5;
   const span = Math.max(maxX - minX, maxY - minY, 10);
-  const sx = (x: number) => ((x - minX) / span) * 280 + 10, sy = (y: number) => 290 - ((y - minY) / span) * 280;
+  const ox = (span - (maxX - minX)) / 2, oy = (span - (maxY - minY)) / 2;
+  const sx = (x: number) => ((x - minX + ox) / span) * 250 + 25, sy = (y: number) => 275 - ((y - minY + oy) / span) * 250;
   return (
     <svg className="plan" viewBox="0 0 300 300" role="img" aria-label="Site plan preview">
       <text x="286" y="18" textAnchor="middle" className="plan-n">N</text><path d="M286 22 l-4 10 h8 z" className="plan-n" />
-      {dests.filter((d) => d.x != null && d.y != null).map((d, i) => <g key={i}><circle cx={sx(d.x!)} cy={sy(d.y!)} r="4" className="plan-dest" /><text x={sx(d.x!) + 7} y={sy(d.y!) + 4} className="plan-label">{d.name}</text></g>)}
+      {dests.filter((d) => d.x != null && d.y != null).map((d, i) => <g key={i}><circle cx={sx(d.x!)} cy={sy(d.y!)} r="4" className="plan-dest" /><text x={sx(d.x!) + (sx(d.x!) > 170 ? -7 : 7)} y={sy(d.y!) + 4} textAnchor={sx(d.x!) > 170 ? "end" : "start"} className="plan-label">{d.name}</text></g>)}
       {screens.filter((s) => s.options.wayfinding.x != null).map((s) => { const w = s.options.wayfinding; const x = sx(w.x), y = sy(w.y); const a = ((w.facing_deg ?? 180) - 90) * Math.PI / 180;
-        return <g key={s.id}><rect x={x - 5} y={y - 5} width="10" height="10" className="plan-screen" /><line x1={x} y1={y} x2={x + Math.cos(a) * 16} y2={y + Math.sin(a) * 16} className="plan-face" /><text x={x + 8} y={y - 8} className="plan-label">{s.name}</text></g>; })}
+        return <g key={s.id}><rect x={x - 5} y={y - 5} width="10" height="10" className="plan-screen" /><line x1={x} y1={y} x2={x + Math.cos(a) * 16} y2={y + Math.sin(a) * 16} className="plan-face" /><text x={x > 170 ? x - 8 : x + 8} y={y - 8} textAnchor={x > 170 ? "end" : "start"} className="plan-label">{s.name}</text></g>; })}
     </svg>
   );
 }

@@ -1,7 +1,7 @@
 name: Windows installer
 on:
-  push: { tags: ["v*"] }
   workflow_dispatch:
+  workflow_call:      # used by release.yml
 jobs:
   installer:
     runs-on: windows-latest

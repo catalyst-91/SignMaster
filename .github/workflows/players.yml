@@ -1,12 +1,11 @@
 name: Player packages
 
 # Builds the Windows/Linux (Electron) players, the Android APK and the Tizen, webOS and BrightSign
-# packages, and uploads them as artifacts. Runs on tags and on demand. Vendor signing (Samsung,
-# LG, Windows code signing, Play/sideload keys) is not done here.
+# packages, and uploads them as artifacts. Runs on demand and from release.yml. Vendor signing
+# (Samsung, LG, Windows code signing, Play keys) is not done here.
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   html5:
@@ -27,7 +26,7 @@ jobs:
           path: |
             platforms/tizen/signmaster-player.wgt
             platforms/brightsign/signmaster-brightsign.zip
-            platforms/webos/build/
+            platforms/webos/signmaster-webos-app.zip
       - uses: actions/upload-artifact@v4
         with: { name: player-dist, path: player/dist/ }
       - uses: actions/upload-artifact@v4
@@ -72,5 +71,6 @@ jobs:
         with: { name: fonts, path: server/signmaster/static/fonts }
       - run: node platforms/package.mjs android
       - run: cd platforms/android && gradle assembleDebug
+      - run: cp platforms/android/app/build/outputs/apk/debug/app-debug.apk signmaster-player.apk
       - uses: actions/upload-artifact@v4
-        with: { name: android-apk, path: platforms/android/app/build/outputs/apk/debug/*.apk }
+        with: { name: android-apk, path: signmaster-player.apk }

@@ -13,7 +13,7 @@ const [target, ...rest] = process.argv.slice(2);
 const opt = (k) => { const i = rest.indexOf(k); return i >= 0 ? rest[i + 1] : undefined; };
 const TARGETS = {
   tizen: { manifest: ["config.xml"], dest: "build", zip: "signmaster-player.wgt" },
-  webos: { manifest: ["appinfo.json", "icon.png"], dest: "build", zip: null },
+  webos: { manifest: ["appinfo.json", "icon.png"], dest: "build", zip: "signmaster-webos-app.zip" },
   brightsign: { manifest: ["autorun.brs"], dest: "build", zip: "signmaster-brightsign.zip", sub: "player" },
   android: { manifest: [], dest: "app/src/main/assets/player", zip: null },
 };

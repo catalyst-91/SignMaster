@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import { ago, fmtBytes, useApi, useEvents } from "../api";
 import { Empty, PageHead, StatusDot } from "../ui";
 
+const DISPLAY_LABEL: Record<string, string> = { ACTIVE: "Playing", BLACKOUT: "Blacked out", DISPLAY_OFF: "Display off", IDLE: "Nothing scheduled" };
+
 export default function Dashboard() {
   const { data: ov, reload } = useApi<any>("/monitoring/overview");
   const { data: players, reload: rp } = useApi<any[]>("/players");
@@ -26,7 +28,7 @@ export default function Dashboard() {
           {players && players.length ? (
             <table className="table"><tbody>
               {players.slice(0, 10).map((p) => (
-                <tr key={p.id}><td><StatusDot online={p.online} /></td><td><b>{p.name}</b><div className="muted" style={{ fontSize: 13 }}>{p.status?.current?.name || p.display.commanded || "Not reporting"}</div></td>
+                <tr key={p.id}><td><StatusDot online={p.online} /></td><td><b>{p.name}</b><div className="muted" style={{ fontSize: 13 }}>{p.status?.current?.name || DISPLAY_LABEL[p.display.commanded] || p.display.commanded || "Not reporting"}</div></td>
                   <td className="muted">{p.platform}</td><td className="muted" style={{ textAlign: "right" }}>{ago(p.last_heartbeat_at)}</td></tr>
               ))}
             </tbody></table>

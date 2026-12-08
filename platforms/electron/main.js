@@ -2,7 +2,7 @@
 // HTML5 player from a privileged app:// origin (so the service worker and offline cache work),
 // with a native bridge for display power, screenshots, storage, discovery and audio routing.
 "use strict";
-const { app, BrowserWindow, ipcMain, protocol, net, powerSaveBlocker, screen } = require("electron");
+const { app, BrowserWindow, globalShortcut, ipcMain, protocol, net, powerSaveBlocker, screen } = require("electron");
 const path = require("path");
 const os = require("os");
 const { pathToFileURL } = require("url");
@@ -41,6 +41,8 @@ function createWindow() {
 
 app.whenReady().then(async () => {
   cfg = native.loadConfig(app.getPath("userData"));
+  // A way out of kiosk mode for whoever is standing at the screen with a keyboard.
+  globalShortcut.register("CommandOrControl+Shift+Q", () => app.quit());
   const root = path.join(__dirname, "app");
   protocol.handle("app", (req) => {
     const u = new URL(req.url);
@@ -74,3 +76,5 @@ app.whenReady().then(async () => {
 
 app.on("second-instance", () => { if (win) { win.show(); win.focus(); } });
 app.on("window-all-closed", () => app.quit());
+
+app.on("will-quit", () => globalShortcut.unregisterAll());
