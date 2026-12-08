@@ -134,20 +134,37 @@ class Canvas:
 
     # ------------------------------------------------------------ layout
     def header(self, title, sub=None, clock=True, band=False):
-        """A title row across the top. Returns the y where content can start."""
+        """A title row across the top. Returns the y where content can start.
+
+        Landscape puts the clock and date beside the title. Portrait screens are too narrow for
+        that, so the title gets the full width and the clock sits on the line below it."""
         m = self.m
-        hh = self.px(150 if not self.portrait else 190)
-        if band:
-            self.rect(0, 0, self.w, hh + m * 0.6, self.t.accent, name="Header band")
         col = self.t.accent_text if band else self.t.text
-        tw = self.w - 2 * m - (self.px(420) if clock else 0)
-        self.display(m, m * 0.6, tw, hh * 0.62, title, 84 if not self.portrait else 92, col)
-        if sub:
-            self.text(m, m * 0.6 + hh * 0.62, tw, hh * 0.32, sub, 34, self.t.accent_text if band else self.t.muted, 500)
-        if clock:
-            self.clock(self.w - m - self.px(400), m * 0.6, self.px(400), hh * 0.6, 76, color=col)
-            self.date(self.w - m - self.px(520), m * 0.6 + hh * 0.6, self.px(520), hh * 0.32, 30,
-                      color=self.t.accent_text if band else self.t.muted)
+        muted = self.t.accent_text if band else self.t.muted
+        full = self.w - 2 * m
+        if self.portrait:
+            th, rh = self.px(118), self.px(70)
+            hh = th + rh
+            if band:
+                self.rect(0, 0, self.w, hh + m * 0.6, self.t.accent, name="Header band")
+            self.display(m, m * 0.6, full, th, title, 92, col)
+            row_y = m * 0.6 + th
+            cw = self.px(240) if clock else 0
+            if sub:
+                self.text(m, row_y, full - cw, rh, sub, 34, muted, 500)
+            if clock:
+                self.clock(self.w - m - cw, row_y, cw, rh, 52, color=col)
+        else:
+            hh = self.px(150)
+            if band:
+                self.rect(0, 0, self.w, hh + m * 0.6, self.t.accent, name="Header band")
+            tw = full - (self.px(420) if clock else 0)
+            self.display(m, m * 0.6, tw, hh * 0.62, title, 84, col)
+            if sub:
+                self.text(m, m * 0.6 + hh * 0.62, tw, hh * 0.32, sub, 34, muted, 500)
+            if clock:
+                self.clock(self.w - m - self.px(400), m * 0.6, self.px(400), hh * 0.6, 76, color=col)
+                self.date(self.w - m - self.px(520), m * 0.6 + hh * 0.6, self.px(520), hh * 0.32, 30, color=muted)
         return round(m * 0.6 + hh + m * (0.9 if band else 0.4))
 
     def split(self, x, y, w, h, ratios, gap=None, along=None):

@@ -8,7 +8,7 @@ neither has happened yet. No physical signage hardware has been tested.
 
 | Platform | Status |
 |---|---|
-| Linux, Python 3.13 (source install) | Tested: 97 server tests, end-to-end test. CI runs Python 3.12 |
+| Linux, Python 3.13 (source install) | Tested: 98 server tests, end-to-end test. CI runs Python 3.12 |
 | Docker image | Dockerfile written; full image build not completed here (network policy blocked Debian package downloads). Built in CI on each push |
 | Ubuntu 22.04/24.04 install script | Reviewed; not run end to end on a clean machine |
 | Windows 10/11, Server 2019+ installer | CI workflow builds, installs, health-checks and uninstalls it; not yet run |

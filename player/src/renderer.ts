@@ -59,6 +59,42 @@ function applyTextStyle(node: HTMLElement, st: Record<string, any> = {}) {
   if (st.padding) s.padding = px(st.padding);
 }
 
+/** True when the text no longer fits its box at the current font size. Measured in layout
+ * pixels (scrollHeight/clientHeight), so the stage's scale transform doesn't matter. */
+function overflows(el: HTMLElement): boolean {
+  const prev = el.style.display;
+  el.style.display = "block";
+  const over = el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+  el.style.display = prev;
+  return over;
+}
+
+/** Shrinks a text element's font until it fits its box, down to 40% of the designed size.
+ * Signage text that spills out of its box overlaps whatever is underneath, so a smaller
+ * headline is always the better outcome. Turn off with style.autofit = false. */
+export function fitText(el: HTMLElement, size: number, tries = 0): void {
+  if (!el.isConnected || !el.clientHeight) {
+    if (tries < 30) requestAnimationFrame(() => fitText(el, size, tries + 1));
+    return;
+  }
+  el.style.fontSize = px(size);
+  if (!overflows(el)) return;
+  let lo = Math.max(8, Math.floor(size * 0.4)), hi = size;
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    el.style.fontSize = px(mid);
+    if (overflows(el)) hi = mid; else lo = mid;
+  }
+  el.style.fontSize = px(lo);
+}
+
+function scheduleFit(el: HTMLElement, size: number) {
+  requestAnimationFrame(() => fitText(el, size));
+  // Web fonts change text width once they load, so measure again then.
+  const fonts = (document as any).fonts;
+  if (fonts?.ready) fonts.ready.then(() => fitText(el, size)).catch(() => {});
+}
+
 function applyBoxStyle(node: HTMLElement, st: Record<string, any> = {}) {
   const s = node.style;
   if (st.fill) s.background = st.fill;
@@ -407,6 +443,7 @@ export function buildElement(ctx: RenderContext, e: LayoutElement, depth: number
   if (TEXT_TYPES.indexOf(e.type) >= 0) applyTextStyle(w.el, st);
   if (e.type === "ticker") { w.el.style.display = "block"; w.el.style.whiteSpace = "nowrap"; }
   if (e.type === "menu") w.el.style.display = "block";
+  if (e.type === "text" && st.fontSize && st.autofit !== false) scheduleFit(w.el, Number(st.fontSize));
   return w;
 }
 

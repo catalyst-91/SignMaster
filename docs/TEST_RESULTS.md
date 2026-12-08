@@ -5,7 +5,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **97 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **98 passed**, 0 failed |
 | Player unit tests | `cd player && npm test` | **18 passed**, 0 failed |
 | Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
@@ -14,7 +14,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 
 ## What the suites cover
 
-**Server, 97 tests**
+**Server, 98 tests**
 
 | File | Tests | Covers |
 |---|---|---|
@@ -28,7 +28,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_migrations.py` | 2 | Upgrade and downgrade on a fresh database |
 | `test_options_health_emergency.py` | 6 | Fallback, screensaver, health alerts, emergency broadcasts, new widget types, touch action validation |
 | `test_pairing.py` | 7 | Pairing codes, claim, polling secret, enrolment keys, rate limits |
-| `test_recommend.py` | 8 | Template library validity (243 templates), recommendations, text size rule, design check, contrast, QR tool, device CORS |
+| `test_recommend.py` | 9 | Template library validity (243 templates), recommendations, reasons that don't repeat the chosen filters, text size rule, design check, contrast, QR tool, device CORS |
 | `test_schedule_engine.py` | 10 | Priorities, dayparts, overnight windows, holidays, time zones |
 | `test_security.py` | 5 | Argon2id, pairing code alphabet and normalisation, password policy, roles |
 
@@ -51,6 +51,8 @@ reload; players reconnect and pick up new content.
 - The packaged webOS player, loaded from `file://` in Chromium, paired with a running server and
   played content with no console errors.
 - Electron discovery answered by the real server's discovery responder.
+- Every template's text fits its box with the bundled fonts in Chromium (`node tools/fit_template_text.mjs --check`, 1008 text elements in 243 templates).
+- In Chromium: an empty countdown shows 00:00:00, now/next labels on accent panels use the panel's text colour, and oversized text shrinks to fit its box.
 - The server wheel contains the built dashboard, player, fonts, 243 templates and migrations.
 - Dashboard pages reviewed in Chromium at 1440×900 in dark and light themes (README screenshots).
 
