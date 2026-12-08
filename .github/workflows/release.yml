@@ -16,6 +16,7 @@ jobs:
 
   players:
     uses: ./.github/workflows/players.yml
+    secrets: inherit   # the Android signing secrets; called workflows don't get them otherwise
 
   linux-server:
     runs-on: ubuntu-latest
