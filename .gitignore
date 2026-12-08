@@ -16,6 +16,7 @@ playwright-report/
 .DS_Store
 .sim-state/
 e2e/last-run.json
+e2e/last-dashboard-run.json
 player/.test-dist/
 server/signmaster/static/fonts/
 

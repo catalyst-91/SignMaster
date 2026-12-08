@@ -21,12 +21,15 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install -r server/requirements.txt pytest httpx
           .venv/bin/pip install -e server
+          .venv/bin/pip check
           cd server && ../.venv/bin/python -m pytest -q
       - name: Player end-to-end
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           node e2e/player.e2e.mjs
+      - name: Dashboard end-to-end
+        run: node e2e/dashboard.e2e.mjs
       - name: Template text fits its boxes
         run: node tools/fit_template_text.mjs --check
   docker:

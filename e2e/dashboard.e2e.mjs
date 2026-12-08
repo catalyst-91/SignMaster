@@ -1,0 +1,181 @@
+// End-to-end: real server process + Chromium driving the dashboard the way a person would, with a
+// browser player alongside to confirm what the dashboard does reaches a screen.
+// Run: node e2e/dashboard.e2e.mjs   (needs the Python venv at .venv and built web + player)
+import { spawn, execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const PORT = 8766;
+const BASE = `http://localhost:${PORT}`;
+const dataDir = mkdtempSync(join(tmpdir(), "sm-dash-e2e-"));
+const ADMIN = { user: "admin", pass: "DashE2ePassw0rd" };
+const results = [];
+let server;
+
+function startServer() {
+  server = spawn(join(root, ".venv/bin/python"), ["-m", "signmaster", "run", "--port", String(PORT), "--log-level", "warning"], {
+    cwd: join(root, "server"), env: { ...process.env, SIGNMASTER_DATA_DIR: dataDir, SIGNMASTER_AUTO_BACKUP_HOURS: "0",
+      SIGNMASTER_DISCOVERY_ENABLED: "false", SIGNMASTER_HEARTBEAT_INTERVAL: "3" }, stdio: "inherit" });
+  return waitFor(async () => (await fetch(BASE + "/healthz")).ok, 20000);
+}
+async function stopServer() { if (!server) return; server.kill("SIGTERM"); await new Promise((r) => server.once("exit", r)); server = null; }
+async function waitFor(fn, ms = 15000, step = 250) {
+  const end = Date.now() + ms;
+  let last;
+  while (Date.now() < end) {
+    try { const v = await fn(); if (v) return v; } catch (e) { last = e; }
+    await new Promise((r) => setTimeout(r, step));
+  }
+  throw new Error("timeout" + (last ? `: ${last}` : ""));
+}
+async function check(name, fn) {
+  const t = Date.now();
+  try { await fn(); results.push({ name, ok: true, ms: Date.now() - t }); console.log("PASS", name); }
+  catch (e) { results.push({ name, ok: false, error: String(e) }); console.log("FAIL", name, e); throw e; }
+}
+function pngFile(name, rgb) {
+  const p = join(dataDir, name);
+  execFileSync(join(root, ".venv/bin/python"), ["-c",
+    `from PIL import Image;Image.new('RGB',(320,180),(${rgb})).save(${JSON.stringify(p)})`]);
+  return p;
+}
+
+const NAV = ["/", "/monitoring", "/players", "/displays", "/sites", "/media", "/studio", "/playlists", "/schedule",
+  "/campaigns", "/qr", "/emergency", "/deployments", "/reports", "/users", "/integrations", "/settings", "/system"];
+
+try {
+  await startServer();
+  const browser = await chromium.launch();
+  const dash = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  const screen = await (await browser.newContext({ viewport: { width: 1080, height: 1920 } })).newPage();
+  const problems = [];
+  dash.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+  dash.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) problems.push(`console: ${m.text()}`); });
+  dash.on("response", (r) => { if (r.status() >= 500) problems.push(`${r.status()} ${r.url()}`); });
+
+  await check("first-run setup creates the administrator and opens the dashboard", async () => {
+    await dash.goto(BASE + "/");
+    await dash.getByLabel("Server name").fill("E2E signage");
+    await dash.getByLabel("Username").fill(ADMIN.user);
+    await dash.locator("input[type=password]").first().fill(ADMIN.pass);
+    await dash.getByLabel("Confirm password").fill(ADMIN.pass);
+    await dash.getByRole("button", { name: "Create administrator" }).click();
+    await dash.getByRole("button", { name: "Sign out" }).waitFor({ timeout: 15000 });
+  });
+
+  await check("every page opens without errors", async () => {
+    for (const path of NAV) {
+      problems.length = 0;
+      await dash.goto(BASE + path);
+      await dash.waitForLoadState("networkidle");
+      await dash.locator("main, .content, #root").first().waitFor();
+      assert.deepEqual(problems, [], `${path}: ${problems.join("; ")}`);
+      assert.ok(!(await dash.getByText("Something went wrong").count()), `${path} shows an error screen`);
+    }
+  });
+
+  await check("sign out, a wrong password is refused, the right one signs in", async () => {
+    await dash.getByRole("button", { name: "Sign out" }).click();
+    await dash.getByRole("button", { name: "Sign in" }).waitFor();
+    await dash.getByLabel("Username").fill(ADMIN.user);
+    await dash.locator("input[type=password]").first().fill("WrongPassw0rd!");
+    await dash.getByRole("button", { name: "Sign in" }).click();
+    await dash.locator(".banner, .error, [role=alert]").first().waitFor({ timeout: 5000 });
+    assert.ok(await dash.getByRole("button", { name: "Sign in" }).isVisible());
+    await dash.locator("input[type=password]").first().fill(ADMIN.pass);
+    await dash.getByRole("button", { name: "Sign in" }).click();
+    await dash.getByRole("button", { name: "Sign out" }).waitFor({ timeout: 10000 });
+  });
+
+  await check("a screen pairs from the Players page", async () => {
+    await screen.goto(BASE + "/player/");
+    const code = (await screen.locator(".sm-code").textContent({ timeout: 15000 })).replace(/\s/g, "");
+    assert.equal(code.length, 8);
+    await dash.goto(BASE + "/players");
+    await dash.getByRole("button", { name: "Pair a player" }).first().click();
+    await dash.getByLabel("Pairing code").fill(code);
+    await dash.getByLabel("Player name").fill("Lobby screen");
+    await dash.getByRole("button", { name: "Pair player" }).click();
+    await dash.getByText("Lobby screen").first().waitFor({ timeout: 10000 });
+    await screen.locator(".sm-code").waitFor({ state: "detached", timeout: 20000 });
+  });
+
+  await check("media uploads from the Media library", async () => {
+    await dash.goto(BASE + "/media");
+    await dash.locator("input[type=file]").first().setInputFiles(pngFile("e2e-teal.png", "47,197,170"));
+    await dash.getByText("e2e-teal.png").first().waitFor({ timeout: 20000 });
+  });
+
+  let layoutName;
+  await check("a layout is created from a template and opens in the Studio", async () => {
+    await dash.goto(BASE + "/studio");
+    await dash.getByRole("tab", { name: "Templates" }).click();
+    await dash.getByLabel("Search templates").fill("Classic menu board, Chalkboard");
+    const card = dash.locator(".tpl-card", { hasText: "Classic menu board, Chalkboard" }).first();
+    await card.waitFor();
+    await card.click();
+    layoutName = "E2E cafe menu";
+    await dash.getByLabel("Name").fill(layoutName);
+    await dash.getByRole("button", { name: "Create and open" }).click();
+    await dash.waitForURL(/\/studio\/\d+/, { timeout: 10000 });
+    await dash.getByText("Today's menu").first().waitFor({ timeout: 10000 });
+  });
+
+  await check("scheduling the layout puts it on the screen", async () => {
+    await dash.goto(BASE + "/schedule");
+    await dash.getByRole("button", { name: "New schedule" }).first().click();
+    await dash.getByLabel("Name").fill("Menu all day");
+    const field = (label) => dash.locator(".modal label.field").filter({ has: dash.locator(":scope > span", { hasText: new RegExp(`^${label}$`) }) });
+    await field("What to show").locator("select").selectOption("layout");
+    await field("Layout").locator("select").selectOption({ label: layoutName });
+    await dash.locator("label.check", { hasText: "Lobby screen" }).locator("input").check();
+    await dash.getByRole("button", { name: "Create schedule" }).click();
+    await screen.getByText("Today's menu").first().waitFor({ timeout: 45000 });
+  });
+
+  await check("an emergency message reaches the screen and clears", async () => {
+    await dash.goto(BASE + "/emergency");
+    await dash.locator(".preset").first().click();
+    await dash.locator(".modal").getByLabel("Headline", { exact: true }).fill("E2E EVACUATE NOW");
+    await dash.getByRole("button", { name: "Show on screens now" }).click();
+    await screen.getByText("E2E EVACUATE NOW").waitFor({ timeout: 20000 });
+    await dash.getByRole("button", { name: "Clear from screens" }).first().click();
+    await screen.getByText("E2E EVACUATE NOW").waitFor({ state: "detached", timeout: 20000 });
+    await screen.getByText("Today's menu").first().waitFor({ timeout: 20000 });
+  });
+
+  await check("the QR tool previews a code for a link", async () => {
+    await dash.goto(BASE + "/qr");
+    await dash.getByLabel("Web address").fill("https://example.com/menu");
+    await dash.locator(".qr-preview svg").waitFor({ timeout: 10000 });
+  });
+
+  await check("a saved integration secret is never shown again", async () => {
+    const r = await dash.request.post(BASE + "/api/v1/datasources", { data: { name: "E2E X feed", kind: "x",
+      config: { username: "acme", bearer_token: "E2E-SECRET-TOKEN-123" } } });
+    assert.equal(r.status(), 201, await r.text());
+    await dash.goto(BASE + "/integrations");
+    const row = dash.locator("tr", { hasText: "E2E X feed" });
+    await row.getByRole("button", { name: "Edit" }).click();
+    const values = await dash.locator(".modal input").evaluateAll((els) => els.map((e) => e.value));
+    assert.ok(values.includes("acme"), "non-secret field shown");
+    assert.ok(!values.some((v) => v.includes("E2E-SECRET")), "secret must not reach the browser");
+    const html = await dash.content();
+    assert.ok(!html.includes("E2E-SECRET-TOKEN-123"));
+  });
+
+  await browser.close();
+} finally {
+  try { await stopServer(); } catch {}
+  const passed = results.filter((r) => r.ok).length;
+  console.log(`\n${passed}/${results.length} dashboard e2e checks passed`);
+  writeFileSync(join(root, "e2e", "last-dashboard-run.json"), JSON.stringify({ at: new Date().toISOString(), results }, null, 2));
+  process.exitCode = passed === results.length && results.length > 0 ? 0 : 1;
+}

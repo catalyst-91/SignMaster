@@ -7,6 +7,7 @@ COPY web/package.json web/package-lock.json* web/
 RUN cd player && npm ci --no-audit --no-fund && cd ../web && npm ci --no-audit --no-fund
 COPY player player
 COPY web web
+COPY tools/build_fonts.mjs tools/build_fonts.mjs
 COPY server/signmaster/__init__.py server/signmaster/__init__.py
 RUN mkdir -p server/signmaster/static && cd player && node build.mjs && cd ../web && npm run build
 
