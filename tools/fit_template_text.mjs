@@ -27,6 +27,8 @@ for (const f of files) {
   const t = JSON.parse(fs.readFileSync(path.join(lib, f), "utf8"));
   t.document.elements.forEach((e, i) => {
     if (e.type === "text" && e.props?.text && e.style?.fontSize) items.push({ f, i, text: String(e.props.text), w: e.w, h: e.h, s: e.style });
+    // Date widgets: size for the longest date they can show (en-AU format, as the player renders it).
+    if (e.type === "date" && e.style?.fontSize) items.push({ f, i, text: (e.props?.style === "short") ? "30 Sept 2026" : "Wednesday 30 September 2026", w: e.w, h: e.h, s: e.style });
   });
 }
 

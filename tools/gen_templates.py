@@ -117,8 +117,8 @@ def main():
     # 3 Portrait cafe menu
     els = [text(60, 80, 960, 140, "CAFÉ", 140, color="#3b2a20", align="center", weight=900, letterSpacing=12),
            text(60, 230, 960, 60, "Coffee • Tea • Pastries", 40, color="#7a5c46", align="center", weight=500)]
-    for i, (n, pr) in enumerate([("Flat White", "$5.0"), ("Cappuccino", "$5.0"), ("Long Black", "$4.5"), ("Chai Latte", "$5.5"),
-                                  ("Hot Chocolate", "$5.5"), ("Croissant", "$6.0"), ("Banana Bread", "$6.5")]):
+    for i, (n, pr) in enumerate([("Flat White", "$5.00"), ("Cappuccino", "$5.00"), ("Long Black", "$4.50"), ("Chai Latte", "$5.50"),
+                                  ("Hot Chocolate", "$5.50"), ("Croissant", "$6.00"), ("Banana Bread", "$6.50")]):
         y = 380 + i * 150
         els += [rect(80, y, 920, 120, "rgba(255,255,255,0.65)", radius=20),
                 text(120, y + 20, 600, 80, n, 52, color="#3b2a20"), text(700, y + 20, 260, 80, pr, 52, color="#a0522d", align="right", weight=800)]

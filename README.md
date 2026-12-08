@@ -112,7 +112,7 @@ which need accounts or cost money.
 | | |
 |---|---|
 | ![Player playback settings](docs/screenshots/player-playback.png) | ![QR codes](docs/screenshots/qr.png) |
-| ![Café menu on a portrait screen](docs/screenshots/output-menu.jpg) | ![Conference countdown](docs/screenshots/output-countdown.jpg) |
+| ![Café menu on a portrait screen](docs/screenshots/output-menu.png) | ![Conference countdown](docs/screenshots/output-countdown.jpg) |
 | ![Site directions](docs/screenshots/site-directions.png) | ![Light theme](docs/screenshots/dashboard-light.png) |
 
 ## Platform support

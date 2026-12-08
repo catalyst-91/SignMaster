@@ -3,6 +3,8 @@
 SIGNMASTER keeps the server and most players up to date by itself. Settings are in the dashboard
 under **System → Updates**.
 
+![System → Updates](screenshots/updates.png)
+
 ## How it works
 
 1. Twice a day the server asks the release feed for the newest version: GitHub Releases for this
