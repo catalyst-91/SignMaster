@@ -85,7 +85,7 @@ jobs:
           SIGNMASTER_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           SIGNMASTER_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           SIGNMASTER_VERSION_CODE: ${{ github.run_number }}
-          SIGNMASTER_VERSION_NAME: ${{ github.ref_type == 'tag' && github.ref_name || '0.1.0' }}
+          SIGNMASTER_VERSION_NAME: ${{ github.ref_type == 'tag' && github.ref_name || '1.0.0' }}
         run: |
           cd platforms/android
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
@@ -99,6 +99,10 @@ jobs:
             apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
             "$apksigner" verify --print-certs ../../signmaster-player.apk
             rm -f "$RUNNER_TEMP/upload.jks"
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then
+            # Never publish a debug APK in a release: devices that install it could not update to
+            # properly signed versions later (Android rejects a different signing key).
+            echo "::warning::Android signing secrets not set; this release has no Android APK."
           else
             echo "::warning::Android signing secrets not set; building a debug APK."
             gradle assembleDirectDebug

@@ -67,7 +67,7 @@ player that fails to update is not asked again for six hours.
 
 ## Publishing a release
 
-Push a tag such as `v0.2.0`. The release workflow stamps that version into every package
+Push a tag such as `v1.1.0`. The release workflow stamps that version into every package
 (`tools/set_version.mjs`), builds the server installers, the players and the Docker image, and
 publishes them with `SHA256SUMS.txt`. Servers pick the release up within 12 hours.
 

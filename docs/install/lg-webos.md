@@ -25,7 +25,7 @@ ares-package signmaster-webos-app
 3. Install the IPK:
    - **USB:** copy the IPK into a folder named `application` on a USB stick. On the display, open
      the **Installer** (or **Local contents**) menu and install from USB.
-   - **Developer mode:** `ares-install --device <display> io.signmaster.player_0.1.0_all.ipk`.
+   - **Developer mode:** `ares-install --device <display> io.signmaster.player_1.0.0_all.ipk`.
 4. Set the display to start the app at power on (**Settings → General → Signage setup → Boot
    source** or similar, depending on the model).
 5. Open the app, enter the server address and pair it under **Players → Pair a player**.

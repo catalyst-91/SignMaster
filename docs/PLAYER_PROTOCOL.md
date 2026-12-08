@@ -10,7 +10,7 @@ The player broadcasts the UDP datagram `SIGNMASTER_DISCOVER` to port 8089. Each 
 to the sender with JSON:
 
 ```json
-{ "product": "SIGNMASTER", "version": "0.1.0", "protocol": 1, "port": 8080, "scheme": "http" }
+{ "product": "SIGNMASTER", "version": "1.0.0", "protocol": 1, "port": 8080, "scheme": "http" }
 ```
 
 Turn this off with `SIGNMASTER_DISCOVERY_ENABLED=false`. Browsers can't send UDP, so only native

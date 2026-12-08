@@ -1,7 +1,7 @@
 # Build status
 
 What has been built, where, and what hasn't been built yet. Release files are produced by
-[release.yml](../.github/workflows/release.yml) when a tag such as `v0.1.0` is pushed.
+[release.yml](../.github/workflows/release.yml) when a tag such as `v1.0.0` is pushed.
 
 | Artifact | Built by | Built and checked so far |
 |---|---|---|
@@ -36,7 +36,7 @@ See [THIRD_PARTY.md](THIRD_PARTY.md) for costs.
 ## Making a release
 
 ```bash
-git tag v0.1.0 && git push origin v0.1.0
+git tag v1.0.0 && git push origin v1.0.0
 ```
 
 The workflow builds every artifact above, writes `SHA256SUMS.txt`, pushes the Docker image and
