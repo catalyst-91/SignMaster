@@ -5,6 +5,7 @@ Backup file format (``.smbak``) is a ZIP archive containing::
     backup.json             metadata + sha256 of every file
     db/signmaster.db        consistent SQLite snapshot (online backup API)
     export/settings.json    human-readable configuration/schedule export
+    keys/secret.key         key for the encrypted credentials in the database (when stored in a file)
     media/...               (optional) media library
 
 Encrypted backups wrap the ZIP in a chunked AES-256-GCM container::
@@ -169,6 +170,11 @@ def create_backup(db: Session, *, include_media: bool = False, password: str | N
         export = tdp / "settings.json"
         export.write_text(json.dumps(export_config(db), default=str, indent=2))
         files = {"db/signmaster.db": snap, "export/settings.json": export}
+        # The key for stored credentials, so the backup restores on another machine. Not present
+        # when the key comes from SIGNMASTER_SECRET_KEY: keep that value safe separately.
+        from . import secretbox
+        if secretbox.key_path().exists():
+            files["keys/secret.key"] = secretbox.key_path()
         if include_media and s.media_path.exists():
             for p in s.media_path.rglob("*"):
                 if p.is_file() and not p.name.endswith(".part.mp4"):
@@ -276,6 +282,16 @@ def apply_pending_restore() -> bool:
     for suffix in ("-wal", "-shm"):
         Path(str(dbp) + suffix).unlink(missing_ok=True)
     shutil.copy2(pending / "db" / "signmaster.db", dbp)
+    key_src = pending / "keys" / "secret.key"
+    if key_src.exists():
+        # Credentials in the restored database are encrypted with the backup's key.
+        from . import secretbox
+        kp = secretbox.key_path()
+        if kp.exists() and kp.read_bytes() != key_src.read_bytes():
+            shutil.copy2(kp, s.backup_path / f"secret.key.pre-restore-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}")
+        shutil.copy2(key_src, kp)
+        os.chmod(kp, 0o600)
+        secretbox.reset_cache()
     media_src = pending / "media"
     if media_src.exists():
         for p in media_src.rglob("*"):

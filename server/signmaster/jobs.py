@@ -142,6 +142,13 @@ def periodic_tick(state: dict[str, float]) -> None:
             y = date.today().year
             seed_holidays(db, region, [y, y + 1])
             db.execute(delete(PlayerLog).where(PlayerLog.created_at < datetime.now(timezone.utc) - timedelta(days=30)))
+        if now - state.get("updates", 0) > 60:
+            state["updates"] = now
+            try:
+                from . import updates
+                updates.tick(db)
+            except Exception:
+                log.exception("update check failed")
         if s.auto_backup_hours > 0:
             last = db.scalar(select(BackupRecord).where(BackupRecord.kind == "auto").order_by(BackupRecord.id.desc()).limit(1))
             if last is None or datetime.now(timezone.utc) - last.created_at > timedelta(hours=s.auto_backup_hours):

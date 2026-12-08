@@ -7,6 +7,7 @@ const path = require("path");
 const os = require("os");
 const { pathToFileURL } = require("url");
 const native = require("./native");
+const updater = require("./updater");
 
 protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, allowServiceWorkers: true, stream: true } }]);
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
@@ -55,11 +56,13 @@ app.whenReady().then(async () => {
   if (cfg.autostart !== false && process.platform !== "linux") app.setLoginItemSettings({ openAtLogin: true });
 
   const audioNative = process.platform === "linux" && (await native.run("pactl", ["info"])).ok;
+  const updaterKind = updater.updaterKind({ isPackaged: app.isPackaged });
   ipcMain.on("sm:boot", (e) => {
     e.returnValue = {
       platform: process.platform === "win32" ? "windows" : "linux", server: cfg.server, enrollment_key: cfg.enrollment_key,
       capabilities: { native_wrapper: "electron", electron: process.versions.electron, os: `${os.type()} ${os.release()}`,
-        audio_output_control: audioNative ? "native" : "sink", display_power_control: true, screenshot: true, reboot: true, discovery: true },
+        audio_output_control: audioNative ? "native" : "sink", display_power_control: true, screenshot: true, reboot: true, discovery: true,
+        shell_version: app.getVersion(), arch: process.arch, updater: updaterKind },
     };
   });
   ipcMain.handle("sm:deviceInfo", async () => ({ uid: await native.machineId(), model: `${os.type()} ${os.arch()}`, os_version: `${os.type()} ${os.release()}`, serial: os.hostname() }));
@@ -70,6 +73,12 @@ app.whenReady().then(async () => {
   ipcMain.handle("sm:discover", (_e, ms) => native.discover(Math.min(Number(ms) || 3000, 10000)));
   ipcMain.handle("sm:displayResolution", () => { const d = screen.getPrimaryDisplay(); return { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) }; });
   ipcMain.handle("sm:setAudioOutput", (_e, o) => native.setAudioOutput(String(o)));
+  ipcMain.handle("sm:updateApp", async (_e, url, sha256, version) => {
+    try {
+      return await updater.applyUpdate({ url: String(url || ""), sha256: String(sha256 || ""), version: String(version || ""),
+        kind: updaterKind, quit: () => app.quit(), relaunch: (o) => app.relaunch(o) });
+    } catch (e) { return { error: String(e && e.message || e) }; }
+  });
   ipcMain.handle("sm:audioOutputs", () => (process.platform === "linux" ? native.linuxAudioOutputs() : []));
   createWindow();
 });

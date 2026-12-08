@@ -52,7 +52,15 @@ class SignmasterBridge(private val activity: Activity, private val web: WebView)
         .put("display_power_control", dpm.isAdminActive(admin))
         .put("screenshot", true)
         .put("audio_output_control", "mute-only")
+        .put("shell_version", BuildConfig.VERSION_NAME)
+        .put("arch", Build.SUPPORTED_ABIS.firstOrNull() ?: "")
+        .put("updater", if (AppUpdater.supported()) "apk" else JSONObject.NULL)
         .toString()
+
+    /** Downloads, verifies and installs a new APK (direct build only); see AppUpdater. */
+    @JavascriptInterface fun updateApp(id: String, url: String, sha256: String, version: String) {
+        thread { resolve(id, AppUpdater.apply(activity, url, sha256, version).toString()) }
+    }
 
     @JavascriptInterface fun storage(): String {
         val s = StatFs(activity.filesDir.absolutePath)

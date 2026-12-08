@@ -25,6 +25,9 @@ DEFAULTS: dict[str, Any] = {
     "health": {"storage_low_pct": 10, "storage_low_bytes": 1_000_000_000, "fps_low": 20,
                "stall_seconds": 30, "not_playing_seconds": 120, "memory_high_pct": 90},
     "touch_idle_return_s": 30,
+    # automatic updates: server "auto" | "notify"; players "auto" | "off"; installs run between
+    # window_start and window_end (hours, server time zone). See updates.py.
+    "updates": {"check": True, "server": "auto", "players": "auto", "window_start": 2, "window_end": 5},
 }
 
 

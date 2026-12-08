@@ -24,14 +24,26 @@ if [ "$prebuilt" = 0 ]; then
   (cd player && npm ci --no-audit --no-fund && node build.mjs)
   (cd web && npm ci --no-audit --no-fund && npm run build)
 fi
-python3 -m venv /opt/signmaster/venv
-/opt/signmaster/venv/bin/pip install --upgrade pip
-/opt/signmaster/venv/bin/pip install -r server/requirements.txt
-/opt/signmaster/venv/bin/pip install ./server
-sudo -u signmaster env SIGNMASTER_DATA_DIR=/var/lib/signmaster /opt/signmaster/venv/bin/signmaster migrate
+# Each version gets its own virtualenv; /opt/signmaster/venv points at the running one, so the
+# automatic updater can switch versions and switch back if a new one fails.
+version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' server/signmaster/__init__.py)
+venv="/opt/signmaster/venvs/${version}"
+rm -rf "$venv"
+python3 -m venv "$venv"
+"$venv/bin/pip" install --upgrade pip
+"$venv/bin/pip" install -r server/requirements.txt
+"$venv/bin/pip" install ./server
+if [ -d /opt/signmaster/venv ] && [ ! -L /opt/signmaster/venv ]; then rm -rf /opt/signmaster/venv; fi
+ln -sfn "$venv" /opt/signmaster/venv
+echo linux-service > /opt/signmaster/install-kind
+sudo -u signmaster env SIGNMASTER_DATA_DIR=/var/lib/signmaster /opt/signmaster/venv/bin/python -m signmaster migrate
 [ -f /etc/signmaster/signmaster.env ] || echo "SIGNMASTER_TIMEZONE=Australia/Brisbane" > /etc/signmaster/signmaster.env
 install -m 644 packaging/linux/signmaster.service /etc/systemd/system/signmaster.service
+install -m 644 packaging/linux/signmaster-update.service /etc/systemd/system/signmaster-update.service
+install -m 644 packaging/linux/signmaster-update.path /etc/systemd/system/signmaster-update.path
+install -d -o signmaster -g signmaster /var/lib/signmaster/updates
 systemctl daemon-reload
 systemctl enable --now signmaster
+systemctl enable --now signmaster-update.path
 command -v ufw >/dev/null && ufw status | grep -q active && { ufw allow 8080/tcp; ufw allow 8089/udp; } || true
 echo "SIGNMASTER is running. Open http://$(hostname -I | awk '{print $1}'):8080 to create the administrator."

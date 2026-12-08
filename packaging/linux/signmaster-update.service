@@ -1,0 +1,15 @@
+# Installs the latest SIGNMASTER release: downloads it from the release feed, checks it against
+# SHA256SUMS.txt, builds it in /opt/signmaster/venvs/<version>, switches over and checks /healthz,
+# rolling back code and database if the new version does not start. Result:
+# /var/lib/signmaster/updates/last-result.json. Run by hand: sudo systemctl start signmaster-update
+[Unit]
+Description=SIGNMASTER updater
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=SIGNMASTER_DATA_DIR=/var/lib/signmaster
+EnvironmentFile=-/etc/signmaster/signmaster.env
+ExecStart=/opt/signmaster/venv/bin/python -m signmaster self-update --apply
+TimeoutStartSec=30min

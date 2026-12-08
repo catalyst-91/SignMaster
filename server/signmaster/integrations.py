@@ -306,5 +306,101 @@ FETCHERS = {
     "youtube": fetch_youtube,
 }
 
-# Config keys that are secrets: never returned to the dashboard after saving.
-SECRET_KEYS = {"client_secret", "access_token", "bearer_token", "api_key", "password", "token"}
+# ---------------------------------------------------------------- token renewal
+# Long-lived social tokens expire (Instagram and LinkedIn: about 60 days). Before each fetch the
+# data source asks renew_token(); when a token is close to expiring it is exchanged for a new one
+# and the caller saves the updated config (encrypted at rest). Failed attempts are recorded in
+# token_renew_error and retried after RENEW_RETRY, so a bad token doesn't hit the API every refresh.
+RENEW_BEFORE = timedelta(days=15)
+RENEW_UNKNOWN_AGE = timedelta(days=7)
+RENEW_RETRY = timedelta(hours=12)
+
+
+def _parse_dt(v: Any) -> datetime | None:
+    if not v:
+        return None
+    try:
+        d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def _renew_due(cfg: dict[str, Any], now: datetime) -> bool:
+    last_try = _parse_dt(cfg.get("token_renew_attempt_at"))
+    if cfg.get("token_renew_error") and last_try and now - last_try < RENEW_RETRY:
+        return False
+    expires = _parse_dt(cfg.get("token_expires_at"))
+    if expires:
+        return expires - now <= RENEW_BEFORE
+    renewed = _parse_dt(cfg.get("token_renewed_at"))
+    return renewed is None or now - renewed >= RENEW_UNKNOWN_AGE
+
+
+def _renew_instagram(cfg: dict[str, Any]) -> dict[str, Any]:
+    # Instagram API with Instagram Login. The token must be at least 24 hours old and still valid.
+    with _client() as c:
+        r = c.get("https://graph.instagram.com/refresh_access_token",
+                  params={"grant_type": "ig_refresh_token", "access_token": cfg["access_token"]})
+        r.raise_for_status()
+    j = r.json()
+    return {"access_token": j["access_token"], "expires_in": int(j.get("expires_in") or 0)}
+
+
+def _renew_linkedin(cfg: dict[str, Any]) -> dict[str, Any]:
+    # Programmatic refresh tokens are available to apps LinkedIn has approved for them.
+    with _client() as c:
+        r = c.post("https://www.linkedin.com/oauth/v2/accessToken", data={
+            "grant_type": "refresh_token", "refresh_token": cfg["refresh_token"],
+            "client_id": cfg["client_id"], "client_secret": cfg["client_secret"]})
+        r.raise_for_status()
+    j = r.json()
+    out = {"access_token": j["access_token"], "expires_in": int(j.get("expires_in") or 0)}
+    if j.get("refresh_token"):
+        out["refresh_token"] = j["refresh_token"]
+    if j.get("refresh_token_expires_in"):
+        out["refresh_token_expires_in"] = int(j["refresh_token_expires_in"])
+    return out
+
+
+def _can_renew(kind: str, cfg: dict[str, Any]) -> bool:
+    if kind == "instagram":
+        return bool(cfg.get("access_token"))
+    if kind == "linkedin":
+        return all(cfg.get(k) for k in ("refresh_token", "client_id", "client_secret"))
+    return False  # Instagram Business uses Page tokens, which don't expire
+
+
+RENEWERS = {"instagram": _renew_instagram, "linkedin": _renew_linkedin}
+
+
+def renew_token(kind: str, cfg: dict[str, Any], now: datetime | None = None) -> dict[str, Any] | None:
+    """Returns an updated config when a renewal was attempted (successful or not), else None."""
+    now = now or datetime.now(timezone.utc)
+    if kind not in RENEWERS or not _can_renew(kind, cfg) or not _renew_due(cfg, now):
+        return None
+    new = dict(cfg)
+    new["token_renew_attempt_at"] = now.isoformat()
+    try:
+        got = RENEWERS[kind](cfg)
+    except httpx.HTTPStatusError as exc:
+        detail = exc.response.text[:200] if exc.response is not None else ""
+        new["token_renew_error"] = f"Token renewal failed ({exc.response.status_code}): {detail}".strip()
+        return new
+    except Exception as exc:  # network errors and unexpected responses
+        new["token_renew_error"] = f"Token renewal failed: {exc}"[:300]
+        return new
+    new["access_token"] = got["access_token"]
+    new["token_renewed_at"] = now.isoformat()
+    new.pop("token_renew_error", None)
+    if got.get("expires_in"):
+        new["token_expires_at"] = (now + timedelta(seconds=got["expires_in"])).isoformat()
+    if got.get("refresh_token"):
+        new["refresh_token"] = got["refresh_token"]
+    if got.get("refresh_token_expires_in"):
+        new["refresh_token_expires_at"] = (now + timedelta(seconds=got["refresh_token_expires_in"])).isoformat()
+    return new
+
+
+# Config keys that are secrets: never returned to the dashboard after saving, encrypted at rest.
+from .secretbox import SECRET_KEYS  # noqa: E402

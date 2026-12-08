@@ -38,10 +38,16 @@ on this repository, not as public issues.
 
 - **Use HTTPS outside a trusted network.** Over plain HTTP, anyone on the network can read
   traffic, including player tokens.
-- **Integration secrets** (API keys, client secrets, tokens for Microsoft, Salesforce, social
-  media) are stored in the database in plain form so the server can use them. They are never sent
-  back to the dashboard after saving. Protect the data folder and backups accordingly, and give
-  integrations read-only permissions.
+- **Integration secrets** (API keys, client secrets, access and refresh tokens) and webhook
+  signing secrets are encrypted in the database with AES-256-GCM. The key is in
+  `secret.key` in the data folder (owner-only permissions), or in `SIGNMASTER_SECRET_KEY`
+  (32 random bytes, base64) if you set it. A copy of the database alone doesn't reveal them.
+  Secrets are never sent back to the dashboard after saving.
+- **Backups contain the key** (`keys/secret.key`) so they restore on a new machine. Protect
+  backups with a password. If you use `SIGNMASTER_SECRET_KEY`, the key isn't in backups: keep it
+  safe separately, or credentials must be re-entered after a restore.
+- **If the key is lost**, the server keeps running; affected integrations report a missing
+  credential until you enter it again under **Integrations**.
 - **Web page, HTML and Power BI elements** run third-party pages on your screens. Only use sources
   you trust.
 - **Discovery** (UDP 8089) tells anyone on the local network that a Signmaster server exists and

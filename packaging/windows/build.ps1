@@ -1,9 +1,12 @@
 # Builds SIGNMASTER-Server-Setup.exe on Windows.
 # Needs: Python 3.12, Node 22, Inno Setup 6 (iscc on PATH or default location).
 # Optional: tools\ffmpeg\ffmpeg.exe + ffprobe.exe and tools\poppler\ (bundled if present).
-param([string]$Version = "0.1.0")
+param([string]$Version = "")
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path "$PSScriptRoot\..\.."
+if (-not $Version) {  # the server's version (set for releases by tools/set_version.mjs)
+  $Version = (Select-String -Path "$root\server\signmaster\__init__.py" -Pattern '__version__ = "(.*)"').Matches[0].Groups[1].Value
+}
 $here = $PSScriptRoot
 
 Push-Location "$root\player"; npm ci; npm run build; Pop-Location

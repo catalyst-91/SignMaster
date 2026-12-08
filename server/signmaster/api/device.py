@@ -33,6 +33,39 @@ log = logging.getLogger("signmaster.device")
 router = APIRouter(prefix="/device", tags=["device"])
 
 
+_bundle_version: dict[str, Any] = {}
+
+
+def player_bundle_version() -> str | None:
+    """The version of the HTML5 player this server serves (browser players reload when it changes)."""
+    p = get_settings().player_path / "version.json"
+    try:
+        mtime = p.stat().st_mtime
+    except OSError:
+        return None
+    if _bundle_version.get("mtime") != mtime:
+        try:
+            _bundle_version.update(mtime=mtime, version=json.loads(p.read_text()).get("version"))
+        except Exception:
+            return None
+    return _bundle_version.get("version")
+
+
+@router.get("/update-files/{version}/{name}")
+def update_file(version: str, name: str):
+    """Player update files, cached from the release so players need no internet access. These are
+    the public release downloads; players check the SHA-256 they received with update_app."""
+    from .. import updates
+    st = updates.load_state()
+    if version != st.get("latest") or name not in (st.get("assets") or {}) or name == updates.SUMS_NAME:
+        raise HTTPException(404, "No such update file")
+    try:
+        path, sha = updates.download(name, st)
+    except Exception as e:
+        raise HTTPException(503, f"Update file unavailable: {e}")
+    return FileResponse(path, filename=name, media_type="application/octet-stream", headers={"X-Checksum-SHA256": sha})
+
+
 @router.get("/time")
 def server_time():
     """Lightweight clock reference for NTP-style offset estimation (sync playback)."""
@@ -124,6 +157,12 @@ def heartbeat(body: HeartbeatIn, request: Request, player: Player = Depends(curr
                                                 Alert.resolved.is_(False))):
             a.resolved, a.resolved_at = True, now
         hub.emit("player.online", {"player_id": player.id, "name": player.name})
+    try:
+        from .. import updates
+        updates.maybe_update_player(db, player)
+        db.flush()
+    except Exception:
+        log.exception("player update check failed")
     pending = list(db.scalars(select(DeviceCommand).where(DeviceCommand.player_id == player.id,
                                                           DeviceCommand.status.in_(("pending", "sent")))
                               .order_by(DeviceCommand.id)))
@@ -135,6 +174,7 @@ def heartbeat(body: HeartbeatIn, request: Request, player: Player = Depends(curr
     return {"server_time_ms": int(time.time() * 1000), "protocol": PROTOCOL_VERSION,
             "manifest_version": latest.version if latest else None,
             "heartbeat_interval": get_settings().heartbeat_interval,
+            "player_version": player_bundle_version(),
             "commands": [{"id": c.id, "command": c.command, "payload": c.payload} for c in pending],
             "emergency": active_broadcasts_for(db, player)}
 

@@ -27,14 +27,14 @@ export default function Players() {
       <PageHead title="Players" sub="Each player has its own content, schedule, orientation and display settings. Changes to one player never affect another unless you select several."
         actions={<>
           {sel.size > 0 && <button className="btn" onClick={() => setBulk(true)}>Edit {sel.size} selected</button>}
-          {can("players.pair") && <button className="btn primary" onClick={() => setPairing(true)}>Pair player</button>}
+          {can("players.pair") && <button className="btn primary" onClick={() => setPairing(true)}>Pair a player</button>}
         </>} />
       <div className="row" style={{ marginBottom: 12 }}>
         <input className="input" style={{ maxWidth: 320 }} placeholder="Search players" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search players" />
         <span className="muted">{list.length} players</span>
       </div>
       {players && !players.length ? (
-        <Empty title="No players paired yet" action={can("players.pair") ? <button className="btn primary" onClick={() => setPairing(true)}>Pair player</button> : undefined}>
+        <Empty title="No players paired yet" action={can("players.pair") ? <button className="btn primary" onClick={() => setPairing(true)}>Pair a player</button> : undefined}>
           On the screen, open <span className="mono">{location.origin}/player</span> or start a SIGNMASTER player app. It will show an eight-character code.
         </Empty>
       ) : (

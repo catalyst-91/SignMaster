@@ -8,4 +8,5 @@ server/signmaster/static/player
 data
 .sim-state
 e2e/last-run.json
+e2e/last-dashboard-run.json
 .git

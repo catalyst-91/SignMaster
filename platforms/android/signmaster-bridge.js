@@ -24,5 +24,6 @@
     setAudioOutput: function (o) { var r = A.setAudioOutput(o); return Promise.resolve(r === "false" ? false : r); },
     serverUrl: function () { return c.server || null; },
     enrollmentKey: function () { return c.enrollment_key || null; },
+    updateApp: caps.updater ? function (url, sha256, version) { return async("updateApp", [url || "", sha256 || "", version || ""]); } : undefined,
   };
 })();

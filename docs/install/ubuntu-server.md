@@ -80,7 +80,10 @@ Other commands: `backup`, `verify-backup <file>`, `restore <file>`, `reset-passw
 
 ## Upgrade
 
-Download and extract the newer release, then run the install script again. Your data in
+The server updates itself overnight through the `signmaster-update` service, and switches back
+automatically if the new version does not start; see [Automatic updates](../UPDATES.md).
+**System → Updates** shows the state and installs straight away. To upgrade by hand, download and
+extract the newer release, then run the install script again. Your data in
 `/var/lib/signmaster` and settings in `/etc/signmaster` stay. Take a backup first.
 
 ## Uninstall

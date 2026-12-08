@@ -10,7 +10,7 @@ def test_backup_verify_and_download(admin):
     b = admin.post("/api/v1/backups", json={"include_media": True}).json()
     assert b["includes_media"] and not b["encrypted"]
     v = admin.post(f"/api/v1/backups/{b['id']}/verify", json={}).json()
-    assert v["ok"] and v["users"] == 1 and v["schema_revision"] == "0003"
+    assert v["ok"] and v["users"] == 1 and v["schema_revision"] == "0004"
     assert admin.get(f"/api/v1/backups/{b['id']}/download").status_code == 200
 
 

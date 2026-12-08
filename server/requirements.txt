@@ -16,4 +16,4 @@ httpx==0.29.0
 tzdata
 holidays==0.110
 icalendar==7.3.3
-recurring-ical-events==3.8.2
+recurring-ical-events==3.10.0

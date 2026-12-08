@@ -13,8 +13,6 @@ Work still to do, most important first.
 
 ## Soon
 
-- Encrypt integration secrets at rest.
-- Automatic refresh of Instagram and LinkedIn tokens.
 - Touch actions on BrightSign (touch overlay events).
 - HDMI-CEC display control from Windows players with a USB-CEC adapter.
 - Choosing the HDMI or jack output on Android where the device's API allows it.

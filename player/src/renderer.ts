@@ -210,7 +210,12 @@ function dateWidget(ctx: RenderContext, e: LayoutElement): Widget {
       ? { timeZone: ctx.timezone(), day: "numeric", month: "short", year: "numeric" }
       : { timeZone: ctx.timezone(), weekday: "long", day: "numeric", month: "long", year: "numeric" };
     const s = new Intl.DateTimeFormat(p.locale || "en-AU", opts).format(new Date(now));
-    if (s !== last) el.textContent = last = s;
+    if (s !== last) {
+      el.textContent = last = s;
+      // Dates change length (May vs September), so shrink to fit like text does.
+      const size = Number(e.style?.fontSize);
+      if (size && e.style?.autofit !== false) scheduleFit(el, size);
+    }
   };
   return { el, tick };
 }

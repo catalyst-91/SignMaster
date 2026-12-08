@@ -10,7 +10,7 @@ User=signmaster
 Group=signmaster
 Environment=SIGNMASTER_DATA_DIR=/var/lib/signmaster
 EnvironmentFile=-/etc/signmaster/signmaster.env
-ExecStart=/opt/signmaster/venv/bin/signmaster run
+ExecStart=/opt/signmaster/venv/bin/python -m signmaster run
 Restart=always
 RestartSec=5
 NoNewPrivileges=true

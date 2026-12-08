@@ -19,9 +19,9 @@ rely on them; they change often.
 | PowerPoint, Word, Excel online | No | Included with Microsoft 365 | The file must be shared with an embed link |
 | Power BI | Power BI account | "Publish to web" is free; secure embeds need Power BI Pro or Premium licences | "Publish to web" makes the report public |
 | Salesforce | Connected app with client credentials | Included with Salesforce editions that have API access | Uses API calls from your org's allowance |
-| Instagram (Instagram Login) | Instagram professional account and a Meta app | Free | Meta app review may be needed for some uses; long-lived tokens last 60 days; paste a new token before it expires (automatic refresh is on the roadmap) |
+| Instagram (Instagram Login) | Instagram professional account and a Meta app | Free | Meta app review may be needed for some uses; long-lived tokens last 60 days and Signmaster renews them automatically |
 | Instagram Business (Facebook) | Business account linked to a Facebook Page, Meta app | Free | As above |
-| LinkedIn page | LinkedIn developer app with Community Management API access | Free | LinkedIn must approve the app, which can take weeks |
+| LinkedIn page | LinkedIn developer app with Community Management API access | Free | LinkedIn must approve the app, which can take weeks. Tokens last 60 days; with a refresh token (for apps LinkedIn approves for programmatic refresh) Signmaster renews them automatically |
 | X (Twitter) | X developer account | **Paid**: reading posts needs a paid X API plan | The free tier can't read posts |
 | YouTube | Optional YouTube Data API key | Free within Google's quota | Channel IDs work without a key |
 

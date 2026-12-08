@@ -20,9 +20,12 @@ def client(tmp_path, monkeypatch):
     from signmaster.ratelimit import limiter
     from signmaster.main import create_app
 
+    from signmaster import updates
+
     reset_settings()
     reset_engine()
     limiter.reset()
+    updates.reset_state()
     with TestClient(create_app(False)) as c:
         yield c
     reset_engine()

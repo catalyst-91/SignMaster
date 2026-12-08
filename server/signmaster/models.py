@@ -38,6 +38,39 @@ class Base(DeclarativeBase):
     type_annotation_map = {dict[str, Any]: JSON, list[Any]: JSON}
 
 
+class EncryptedConfigJSON(TypeDecorator):
+    """JSON whose credential fields (secretbox.SECRET_KEYS) are encrypted in the database."""
+
+    impl = JSON
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        from . import secretbox
+        return secretbox.encrypt_config(value)
+
+    def process_result_value(self, value, dialect):
+        from . import secretbox
+        return secretbox.decrypt_config(value)
+
+
+class EncryptedString(TypeDecorator):
+    """String encrypted in the database. Reads as empty if the key no longer matches."""
+
+    impl = String(512)
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        from . import secretbox
+        return secretbox.encrypt(value) if value else value
+
+    def process_result_value(self, value, dialect):
+        from . import secretbox
+        try:
+            return secretbox.decrypt(value)
+        except secretbox.SecretKeyError:
+            return ""
+
+
 class TZDateTime(TypeDecorator):
     """DateTime that always round-trips as timezone-aware UTC (SQLite drops tz info)."""
 
@@ -374,7 +407,7 @@ class DataSource(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
     kind: Mapped[str] = mapped_column(String(30))  # rss|weather|json_url|google_sheet|push|powerbi
-    config: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    config: Mapped[dict[str, Any]] = mapped_column(EncryptedConfigJSON(), default=dict)
     refresh_seconds: Mapped[int] = mapped_column(Integer, default=900)
     cached_data: Mapped[Any] = mapped_column(JSON, nullable=True)
     cached_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
@@ -507,7 +540,7 @@ class Webhook(Base):
     name: Mapped[str] = mapped_column(String(200))
     url: Mapped[str] = mapped_column(String(1000))
     events: Mapped[list[Any]] = mapped_column(JSON, default=list)
-    secret: Mapped[str] = mapped_column(String(128))
+    secret: Mapped[str] = mapped_column(EncryptedString())
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     last_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)

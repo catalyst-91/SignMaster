@@ -12,12 +12,8 @@ Signmaster, though without the native features (screen power, screenshots, audio
 
 ## Sign the package
 
-1. Install [Tizen Studio](https://developer.tizen.org/development/tizen-studio/download) with the
-   **Samsung Certificate Extension**.
-2. In **Tools → Certificate Manager**, create a **Samsung** certificate profile. Choose the
-   *Public* privilege level, and add the DUIDs of your displays (shown in the display's menu
-   under **Support → Contact Samsung**).
-3. Sign the package:
+Follow [Getting a Samsung certificate](../store/samsung-certificate.md) to create a certificate
+profile (free, with your Samsung account and your displays' DUIDs), then:
 
 ```bash
 tizen package -t wgt -s <profile-name> -- signmaster-player.wgt
@@ -54,5 +50,8 @@ Then open the app. Enter the server address (or press **Find on network**) and p
 | Reboot | `b2bapis` reboot |
 | Audio output | Mute and volume; Samsung selects HDMI or line out in the display menu |
 | Offline playback | Media cached in the app's storage |
+
+Screen power, screenshots and reboot use Samsung's partner-level B2B privilege; with a
+Public certificate they may be unavailable (see the certificate guide).
 
 None of this has been tested on a Samsung display yet. Please report problems as GitHub issues.

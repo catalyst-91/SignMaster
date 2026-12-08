@@ -59,6 +59,12 @@ Display off and on use the Windows monitor power signal, so most monitors go to 
 ignore it stay on and show black. HDMI-CEC from Windows needs a USB-CEC adapter and isn't
 supported yet.
 
+## Updates
+
+The player updates itself from the server overnight when a new release is out: it runs the new
+installer silently and restarts. The installer is per-user, so no administrator prompt appears.
+See [Automatic updates](../UPDATES.md).
+
 ## Troubleshooting
 
 - **"Cannot reach server":** test `http://<server>:8080/healthz` in Edge on the same PC. Check the

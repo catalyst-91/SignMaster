@@ -157,6 +157,12 @@ def refresh(db: Session, ds: DataSource, force: bool = False) -> DataSource:
         return ds
     if not force and ds.cached_at and now - ds.cached_at < timedelta(seconds=max(30, ds.refresh_seconds)):
         return ds
+    renewed = integrations.renew_token(ds.kind, ds.config or {}, now)
+    if renewed is not None:
+        if renewed.get("token_renew_error"):
+            log.warning("data source %s: %s", ds.id, renewed["token_renew_error"])
+        ds.config = renewed
+        db.commit()
     try:
         ds.cached_data = fetch(ds)
         ds.cached_at = now

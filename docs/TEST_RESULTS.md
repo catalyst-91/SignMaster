@@ -5,16 +5,18 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **98 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **126 passed**, 0 failed |
 | Player unit tests | `cd player && npm test` | **18 passed**, 0 failed |
 | Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
-| Electron native helpers | `cd platforms/electron && npm test` | **4 passed**, 0 failed |
+| Electron native helpers and updater | `cd platforms/electron && npm test` | **10 passed**, 0 failed |
 | Player end to end | `node e2e/player.e2e.mjs` | **7 of 7 checks passed** |
+| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **11 of 11 checks passed** |
+| Template text fit | `node tools/fit_template_text.mjs --check` | 1008 text elements in 243 templates, 0 overflowing |
 
 ## What the suites cover
 
-**Server, 98 tests**
+**Server, 126 tests**
 
 | File | Tests | Covers |
 |---|---|---|
@@ -30,13 +32,29 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_pairing.py` | 7 | Pairing codes, claim, polling secret, enrolment keys, rate limits |
 | `test_recommend.py` | 9 | Template library validity (243 templates), recommendations, reasons that don't repeat the chosen filters, text size rule, design check, contrast, QR tool, device CORS |
 | `test_schedule_engine.py` | 10 | Priorities, dayparts, overnight windows, holidays, time zones |
+| `test_secrets.py` | 5 | Credentials encrypted at rest (AES-256-GCM), key file permissions, wrong-key handling, migration of existing rows |
 | `test_security.py` | 5 | Argon2id, pairing code alphabet and normalisation, password policy, roles |
+| `test_token_renewal.py` | 5 | Instagram and LinkedIn token renewal timing, retries and error reporting (recorded responses) |
+| `test_updates.py` | 18 | Release check, SHA-256 verified downloads, refusing releases without checksums, Windows scheduled-task install, Ubuntu updater switch-over and rollback (code and database), player update commands, update window, the Updates API |
 
 **Player, 18 tests:** fallback and screensaver choice, quote rotation, shared schedule test
 vectors (also run by the server, so both sides agree), Brisbane local time, sync position,
 SHA-256 against Node's crypto, widget rendering.
 
 **Dashboard, 5 tests:** QR code payloads for links, Wi-Fi, contacts, email, phone and SMS.
+
+**Electron, 10 tests:** audio output selection, and the self-updater: which installs can update,
+checksum verification, the silent Windows installer, AppImage replacement and relaunch, and
+leaving the installed copy alone when a download is tampered with.
+
+**Dashboard end to end, 11 checks** (a real server and Chromium): first-run setup, every page
+opens without errors, sign out and in, pairing a screen, media upload, template to Studio,
+scheduling to a screen, an emergency message reaching the screen and clearing, the QR tool, the
+Updates tab, and a saved integration secret never reaching the browser.
+
+**Not tested here:** automatic updates against a real published release (none exists yet), the
+Windows installer path on Windows, the Ubuntu updater on a real Ubuntu host with systemd, and
+Android self-update on a device. The logic is covered by the tests above with simulated releases.
 
 **Electron, 4 tests:** PulseAudio sink parsing and choice, storage, LAN discovery against a local
 responder.

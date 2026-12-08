@@ -57,6 +57,9 @@ docker cp signmaster:/data/backups ./signmaster-backups
 
 ## Upgrade
 
+**System → Updates** in the dashboard tells you when a new release is out. A container cannot
+replace its own image, so upgrade it like this (or let a tool such as Watchtower do it):
+
 ```bash
 docker pull ghcr.io/catalyst-91/signmaster:latest && docker rm -f signmaster
 ```

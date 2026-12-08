@@ -316,3 +316,57 @@ def trigger(body: TriggerIn, request: Request, actor: Actor = Depends(current_ac
     for pid in ids:
         out.append(send_command(pid, CommandIn(command=body.command or "reload"), actor, db))
     return {"sent": out}
+
+
+# ---- automatic updates (see updates.py) ---------------------------------------------------------
+def _update_status(db: Session) -> dict[str, Any]:
+    from .. import updates
+    st = updates.load_state()
+    kind = updates.install_kind()
+    return {
+        "current": __version__, "latest": st.get("latest"), "available": bool(st.get("available")),
+        "notes": st.get("notes"), "html_url": st.get("html_url"), "published_at": st.get("published_at"),
+        "checked_at": st.get("checked_at"), "error": st.get("error"), "note": st.get("note"),
+        "install": st.get("install"), "install_kind": kind, "can_self_install": updates.can_self_install(kind),
+        "manual_command": updates.manual_instructions(kind), "prefs": updates.prefs(db),
+        "players": updates.player_summary(db),
+    }
+
+
+@router.get("/system/updates")
+def get_updates(actor: Actor = Depends(require("system.manage")), db: Session = Depends(get_db)):
+    return _update_status(db)
+
+
+@router.post("/system/updates/check")
+def check_updates(actor: Actor = Depends(require("system.manage")), db: Session = Depends(get_db)):
+    from .. import updates
+    updates.check(force=True)
+    return _update_status(db)
+
+
+@router.post("/system/updates/install")
+def install_update(actor: Actor = Depends(require("system.manage")), db: Session = Depends(get_db)):
+    from .. import updates
+    try:
+        result = updates.install_server(db, reason=f"started by {actor.name}")
+    except Exception as e:
+        raise HTTPException(502, f"The update could not start: {e}")
+    audit(db, actor, "system.update", "system", None, result)
+    db.commit()
+    return {**result, "status": _update_status(db)}
+
+
+@router.post("/system/updates/players")
+def update_players_now(actor: Actor = Depends(require("system.manage")), db: Session = Depends(get_db)):
+    """Send the update to every self-updating player that is behind, outside the nightly window."""
+    from .. import updates
+    st = updates.load_state()
+    queued = 0
+    for pl in db.scalars(select(Player).where(Player.revoked_at.is_(None))):
+        payload = updates.player_update(pl, st)
+        if payload and updates.queue_player_update(db, pl, payload, force=True):
+            queued += 1
+    audit(db, actor, "players.update_app", "players", None, {"queued": queued, "version": st.get("latest")})
+    db.commit()
+    return {"queued": queued, "status": _update_status(db)}

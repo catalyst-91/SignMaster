@@ -711,6 +711,7 @@ class PlayerApp {
       if (r.manifest_version && r.manifest_version !== this.manifest?.version && this.deployment.status !== "downloading") this.sync();
       for (const c of r.commands || []) this.command(c);
       if (Array.isArray(r.emergency)) this.setEmergency(r.emergency);
+      this.maybeReloadForNewPlayer(r.player_version);
       this.flushQueue();
     } catch (e) {
       if (e instanceof AuthError) this.onAuthError();
@@ -775,13 +776,28 @@ class PlayerApp {
             storage: await this.platform.storage(), clock_offset_ms: this.api.clockOffsetMs, errors: this.errors, info: await this.platform.deviceInfo() };
           break;
         case "update_app":
-          if (this.platform.native?.updateApp) await this.platform.native.updateApp(c.payload?.url);
-          else { status = "failed"; result = { error: "remote update unsupported; browser player updates on reload" }; }
+          if (this.platform.native?.updateApp) {
+            // The URL is on this server (it caches release files); the checksum came with the command.
+            const url = c.payload?.url ? new URL(c.payload.url, this.api.base).href : undefined;
+            result = (await this.platform.native.updateApp(url, c.payload?.sha256, c.payload?.version)) || { installing: c.payload?.version };
+            if (result && result.error) status = "failed";
+          } else { status = "failed"; result = { error: "remote update unsupported; browser player updates on reload" }; }
           break;
         default: status = "failed"; result = { error: "unknown command" };
       }
     } catch (e) { status = "failed"; result = { error: String(e) }; }
     ack();
+  }
+
+  /** Browser players load the player from the server, so after a server update they reload once to
+   *  pick up the new version. Packaged players update through update_app instead. */
+  maybeReloadForNewPlayer(serverVersion?: string | null) {
+    if (!serverVersion || serverVersion === VERSION || VERSION === "dev" || this.platform.native) return;
+    if (!location.href.startsWith(this.api.base)) return;
+    const key = "sm-reloaded-for";
+    try { if (sessionStorage.getItem(key) === serverVersion) return; sessionStorage.setItem(key, serverVersion); } catch { return; }
+    this.log("info", `Reloading for player ${serverVersion} (running ${VERSION})`);
+    setTimeout(() => location.reload(), 2000);
   }
 
   identify() {

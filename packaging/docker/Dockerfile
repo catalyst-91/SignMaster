@@ -7,11 +7,12 @@ COPY web/package.json web/package-lock.json* web/
 RUN cd player && npm ci --no-audit --no-fund && cd ../web && npm ci --no-audit --no-fund
 COPY player player
 COPY web web
+COPY tools/build_fonts.mjs tools/build_fonts.mjs
 COPY server/signmaster/__init__.py server/signmaster/__init__.py
 RUN mkdir -p server/signmaster/static && cd player && node build.mjs && cd ../web && npm run build
 
 FROM python:3.12-slim-bookworm
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 SIGNMASTER_IN_DOCKER=1 \
     SIGNMASTER_DATA_DIR=/data SIGNMASTER_PORT=8080
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg poppler-utils tini \
     && rm -rf /var/lib/apt/lists/* \

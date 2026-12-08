@@ -63,7 +63,9 @@ key in PEM format, and set `SIGNMASTER_SECURE_COOKIES=true`.
 
 ## Upgrade
 
-Run the newer `SIGNMASTER-Server-Setup.exe`. It stops the service, replaces the program, updates
+The server updates itself overnight (02:00 to 05:00 by default) when a new release is out, after
+taking a backup; see [Automatic updates](../UPDATES.md). **System → Updates** shows the state,
+installs straight away, or switches to "only tell me". To upgrade by hand, run the newer `SIGNMASTER-Server-Setup.exe`. It stops the service, replaces the program, updates
 the database and starts the service again. Your content and settings stay. Take a backup first
 from **System → Backups** in the dashboard.
 

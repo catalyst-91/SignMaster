@@ -1,14 +1,15 @@
 import { useRef, useState } from "react";
-import { ago, api, del, fmtBytes, post, useApi } from "../api";
+import { ago, api, del, fmtBytes, post, put, useApi } from "../api";
 import { Confirm, Field, Modal, PageHead, Tabs, useAction } from "../ui";
 
 export default function System() {
-  const [tab, setTab] = useState<"status" | "backups" | "audit">("status");
+  const [tab, setTab] = useState<"status" | "updates" | "backups" | "audit">("status");
   return (
     <>
-      <PageHead title="System" sub="Server health, backups and the audit log." />
-      <Tabs value={tab} onChange={setTab} tabs={[["status", "Status"], ["backups", "Backup and restore"], ["audit", "Audit log"]]} />
+      <PageHead title="System" sub="Server health, updates, backups and the audit log." />
+      <Tabs value={tab} onChange={setTab} tabs={[["status", "Status"], ["updates", "Updates"], ["backups", "Backup and restore"], ["audit", "Audit log"]]} />
       {tab === "status" && <Status />}
+      {tab === "updates" && <Updates />}
       {tab === "backups" && <Backups />}
       {tab === "audit" && <Audit />}
     </>
@@ -38,6 +39,61 @@ function Status() {
         <p>{fmtBytes(s.disk_free)} free of {fmtBytes(s.disk_total)}</p>
         <table className="table"><tbody>{kv("Data folder", <span className="mono">{s.data_dir}</span>)}{kv("Media", <span className="mono">{s.media_dir}</span>)}{kv("Backups", <span className="mono">{s.backup_dir}</span>)}</tbody></table>
         <a className="btn" href="/api/v1/export/config" download>Export configuration (JSON)</a>
+      </section>
+    </div>
+  );
+}
+
+const INSTALL_KIND: Record<string, string> = {
+  windows: "Windows installer", "linux-service": "Ubuntu service", docker: "Docker container", source: "Source checkout",
+};
+
+function Updates() {
+  const run = useAction();
+  const { data: u, reload, setData } = useApi<any>("/system/updates");
+  const [confirm, setConfirm] = useState(false);
+  if (!u) return null;
+  const prefs = u.prefs || {};
+  const save = (change: any) => run(() => put("/settings", { values: { updates: { ...prefs, ...change } } }), "Update settings saved").then(reload);
+  const hours = Array.from({ length: 24 }, (_, h) => h);
+  const inst = u.install;
+  return (
+    <div className="grid-2">
+      <section className="panel"><div className="panel-head"><h2>This server</h2>
+        <button className="btn small" onClick={() => run(() => post("/system/updates/check")).then((r) => r && setData(r))}>Check now</button></div>
+        {u.available
+          ? <div className="banner tally" role="status"><b>Version {u.latest} is available.</b> You are running {u.current}.
+              {u.html_url && <> <a href={u.html_url} target="_blank" rel="noreferrer">What changed</a></>}</div>
+          : <p>Running <b>{u.current}</b>{u.latest ? ", the latest version." : "."}</p>}
+        {u.note && <p className="muted">{u.note}</p>}
+        {u.error && <p className="err">{u.error}</p>}
+        {inst && <p className={inst.status === "failed" ? "err" : "muted"}>
+          {inst.status === "started" && `Installing ${inst.version} (started ${ago(inst.started_at)}). The server restarts when it is done.`}
+          {inst.status === "installed" && `Updated to ${inst.version} ${ago(inst.finished_at)}.`}
+          {inst.status === "failed" && `Updating to ${inst.version} failed${inst.error ? `: ${inst.error}` : ""}. The server kept running the previous version.`}
+        </p>}
+        <p className="muted">Installed as: {INSTALL_KIND[u.install_kind] || u.install_kind}. Last checked {u.checked_at ? ago(u.checked_at) : "never"}.</p>
+        {u.available && (u.can_self_install
+          ? <button className="btn primary" onClick={() => setConfirm(true)}>Install {u.latest} now</button>
+          : <p>Update this server with: <span className="mono">{u.manual_command}</span></p>)}
+        {confirm && <Confirm text={`Install ${u.latest} now? A backup is taken first. The dashboard and players pause for a minute or two while the server restarts; screens keep showing their cached content.`}
+          onClose={() => setConfirm(false)} onYes={() => run(() => post("/system/updates/install")).then((r: any) => { if (r) setData(r.status); })} />}
+      </section>
+      <section className="panel"><div className="panel-head"><h2>Automatic updates</h2></div>
+        <label className="check"><input type="checkbox" checked={prefs.check !== false} onChange={(e) => save({ check: e.target.checked })} />Check for new versions twice a day</label>
+        <Field label="Server updates"><select className="input" value={prefs.server} onChange={(e) => save({ server: e.target.value })}>
+          <option value="auto">Install automatically in the update window</option><option value="notify">Only tell me</option></select></Field>
+        <Field label="Player updates" hint="Windows and Linux (AppImage) players and the Android APK update themselves. Browser players reload after a server update. Samsung, LG and BrightSign players are updated by reinstalling the package.">
+          <select className="input" value={prefs.players} onChange={(e) => save({ players: e.target.value })}>
+          <option value="auto">Update automatically in the update window</option><option value="off">Don't update players</option></select></Field>
+        <div className="row">
+          <Field label="Update window from"><select className="input" value={prefs.window_start} onChange={(e) => save({ window_start: Number(e.target.value) })}>{hours.map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}</select></Field>
+          <Field label="to"><select className="input" value={prefs.window_end} onChange={(e) => save({ window_end: Number(e.target.value) })}>{hours.map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}</select></Field>
+        </div>
+        <p className="muted">Times are in the server's default time zone. Every download is checked against the release's published SHA-256 checksums before it is installed.</p>
+        <h3>Players</h3>
+        <p>{u.players.self_updating} self-updating, {u.players.behind} behind{u.players.manual ? `, ${u.players.manual} to update by hand` : ""}.</p>
+        {u.players.behind > 0 && <button className="btn" onClick={() => run(() => post("/system/updates/players"), "Update sent to players").then((r: any) => r && setData(r.status))}>Update players now</button>}
       </section>
     </div>
   );
