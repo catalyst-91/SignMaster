@@ -1,0 +1,7 @@
+Signmaster
+Copyright 2026 catalyst-91 and Signmaster contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Bundled fonts are distributed under their own licences (SIL Open Font License 1.1 or Apache
+License 2.0), listed for each font in server/signmaster/static/fonts/fonts.json after a build.

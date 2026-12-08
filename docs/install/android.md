@@ -3,9 +3,10 @@
 For Android 7.0 or later: signage boxes, Android TV and Google TV devices, tablets, and displays
 with Android built in, including Philips Professional Displays with an Android SoC.
 
-> The release APK is a **debug build** made by CI. It installs and runs, but it isn't signed with a
-> release key and isn't in Google Play. For a large rollout, build and sign your own release APK
-> (see the end of this page).
+> Releases include a signed `signmaster-player.apk` for direct installs and a signed
+> `signmaster-player.aab` for Google Play, once the signing secrets are set in the repository (see
+> [Android release signing](../store/android-signing.md)). Until then, CI produces a debug APK.
+> To publish on Google Play, follow [Publishing on Google Play](../store/google-play.md).
 
 ## Install
 
@@ -70,11 +71,15 @@ node platforms/package.mjs android --server http://192.168.1.20:8080 --key sme_â
 ```
 
 ```bash
-cd platforms/android && gradle assembleRelease
+export SIGNMASTER_KEYSTORE=$PWD/signmaster-upload.jks SIGNMASTER_KEYSTORE_PASSWORD='â€¦'
 ```
 
-`--server` and `--key` are optional; with them, players join without anyone touching them. Sign
-the APK with your own key using `apksigner`, or add a signing config to `app/build.gradle.kts`.
+```bash
+cd platforms/android && gradle assembleRelease bundleRelease
+```
+
+`--server` and `--key` are optional; with them, players join without anyone touching them. See
+[Android release signing](../store/android-signing.md) for making a key.
 
 ## Troubleshooting
 

@@ -6,11 +6,11 @@ def test_upgrade_downgrade_upgrade(tmp_path, monkeypatch):
     reset_engine()
     get_settings().ensure_dirs()
     migrate()
-    assert current_revision() == "0003"
+    assert current_revision() == "0004"
     downgrade("base")
     assert current_revision() is None
     migrate()
-    assert current_revision() == "0003"
+    assert current_revision() == "0004"
     reset_engine()
     reset_settings()
 

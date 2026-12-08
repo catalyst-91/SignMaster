@@ -15,9 +15,9 @@ const DS_KINDS: Record<string, { label: string; group: string; help: string; fie
   ms_graph: { label: "Microsoft 365 (Graph)", group: "Microsoft 365", help: "Read calendars, SharePoint lists or Excel ranges through Microsoft Graph. Register an app in Microsoft Entra ID, add application permissions (Calendars.Read, Sites.Read.All or Files.Read.All), grant admin consent and create a client secret.", fields: [["tenant_id", "Directory (tenant) ID"], ["client_id", "Application (client) ID"], ["client_secret", "Client secret", "", "secret"], ["path", "Graph path", "/users/boardroom@contoso.com/calendarView"]] },
   powerbi: { label: "Power BI report", group: "Microsoft 365", help: "Paste a Power BI 'Publish to web' or secure embed URL. Secure embeds need a Power BI licence and a signed-in display account.", fields: [["embed_url", "Embed URL"]] },
   salesforce: { label: "Salesforce", group: "Salesforce", help: "Runs a SOQL query for leaderboards and KPIs. In Salesforce, create a connected app, enable the client credentials flow and choose a run-as user.", fields: [["my_domain", "My Domain URL", "https://yourcompany.my.salesforce.com"], ["client_id", "Consumer key"], ["client_secret", "Consumer secret", "", "secret"], ["soql", "SOQL query", "SELECT Owner.Name, SUM(Amount) total FROM Opportunity WHERE IsWon = true AND CloseDate = THIS_MONTH GROUP BY Owner.Name ORDER BY SUM(Amount) DESC LIMIT 10"]] },
-  instagram: { label: "Instagram", group: "Social media", help: "Recent posts from an Instagram professional account (Business or Creator) using a long-lived token from Instagram API with Instagram Login. Meta no longer offers API access to personal accounts.", fields: [["access_token", "Access token", "", "secret"], ["username", "Username to show", "yourbrand"]] },
+  instagram: { label: "Instagram", group: "Social media", help: "Recent posts from an Instagram professional account (Business or Creator) using a long-lived token from Instagram API with Instagram Login. Signmaster renews the token automatically before it expires. Meta no longer offers API access to personal accounts.", fields: [["access_token", "Access token", "", "secret"], ["username", "Username to show", "yourbrand"]] },
   instagram_business: { label: "Instagram Business (via Facebook)", group: "Social media", help: "Posts from an Instagram Business account connected to a Facebook Page, using the Instagram Graph API with a Page access token.", fields: [["ig_user_id", "Instagram user ID"], ["access_token", "Page access token", "", "secret"]] },
-  linkedin: { label: "LinkedIn page", group: "Social media", help: "Posts from a LinkedIn company page. Needs LinkedIn Community Management API access and a token from a page admin with r_organization_social.", fields: [["organization_id", "Organisation ID", "12345678"], ["access_token", "Access token", "", "secret"], ["display_name", "Name to show", "Your Company"]] },
+  linkedin: { label: "LinkedIn page", group: "Social media", help: "Posts from a LinkedIn company page. Needs LinkedIn Community Management API access and a token from a page admin with r_organization_social. Add a refresh token with the app's client ID and secret to renew the token automatically.", fields: [["organization_id", "Organisation ID", "12345678"], ["access_token", "Access token", "", "secret"], ["display_name", "Name to show", "Your Company"], ["refresh_token", "Refresh token (optional, renews the access token automatically)", "", "secret"], ["client_id", "App client ID (for renewal)"], ["client_secret", "App client secret (for renewal)", "", "secret"]] },
   x: { label: "X (Twitter)", group: "Social media", help: "Recent posts from one account through the X API v2. Reading posts requires a paid X API plan and a bearer token.", fields: [["username", "Username", "yourbrand"], ["bearer_token", "Bearer token", "", "secret"]] },
   youtube: { label: "YouTube channel", group: "Social media", help: "Newest videos from a channel or playlist. The channel ID (starts with UC) works without a key; a @handle needs a YouTube Data API key.", fields: [["channel_id", "Channel ID", "UC…"], ["playlist_id", "or playlist ID", "PL…"], ["handle", "or @handle (needs API key)", "@yourbrand"], ["api_key", "YouTube API key (optional)", "", "secret"]] },
 };
@@ -65,7 +65,8 @@ function DataSources() {
       <div className="row" style={{ justifyContent: "flex-end", marginBottom: 10 }}><button className="btn primary" onClick={() => setEdit({ name: "", kind: "rss", config: {}, refresh_seconds: 900 })}>Add data source</button></div>
       <div className="panel table-wrap" style={{ padding: 0 }}><table className="table"><thead><tr><th>Name</th><th>Type</th><th>Last updated</th><th>Status</th><th /></tr></thead><tbody>
         {data?.map((d) => <tr key={d.id}><td><b>{d.name}</b></td><td>{DS_KINDS[d.kind]?.label || d.kind}</td><td className="muted">{d.cached_at ? ago(d.cached_at) : "Never"}</td>
-          <td>{d.last_error ? <span className="badge fault" title={d.last_error}>error, showing last good data</span> : d.cached_at ? <span className="badge live">ok</span> : <span className="badge">waiting</span>}</td>
+          <td>{d.last_error ? <span className="badge fault" title={d.last_error}>error, showing last good data</span> : d.cached_at ? <span className="badge live">ok</span> : <span className="badge">waiting</span>}
+            <TokenStatus cfg={d.config} /></td>
           <td><button className="btn small ghost" onClick={() => setEdit(d)}>Edit</button><button className="btn small ghost" onClick={() => setDelq(d)}>Delete</button></td></tr>)}
         {data && !data.length && <tr><td colSpan={5} className="muted">No data sources yet. Add one, then use it in Studio widgets.</td></tr>}
       </tbody></table></div>
@@ -176,3 +177,14 @@ function Provisioning() {
     </>
   );
 }
+
+/** Expiry and automatic renewal of social media tokens, shown under the data source status. */
+function TokenStatus({ cfg }: { cfg: any }) {
+  if (!cfg) return null;
+  if (cfg.token_renew_error) return <div className="small" style={{ marginTop: 4 }}><span className="badge tally" title={cfg.token_renew_error}>token renewal failed</span> <span className="muted">paste a new token</span></div>;
+  if (!cfg.token_expires_at) return null;
+  const left = Math.round((Date.parse(cfg.token_expires_at) - Date.now()) / 86400000);
+  return <div className="muted small" style={{ marginTop: 4 }} title={`Token expires ${new Date(cfg.token_expires_at).toLocaleString()}`}>
+    Token renews automatically{left >= 0 ? `, ${left} days left` : ", expired"}</div>;
+}
+

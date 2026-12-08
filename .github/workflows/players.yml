@@ -70,7 +70,37 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: fonts, path: server/signmaster/static/fonts }
       - run: node platforms/package.mjs android
-      - run: cd platforms/android && gradle assembleDebug
-      - run: cp platforms/android/app/build/outputs/apk/debug/app-debug.apk signmaster-player.apk
+      # Signed release APK and Play bundle when the signing secrets are set (see
+      # docs/store/android-signing.md); otherwise a debug APK so forks and PRs still build.
+      - name: Build
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SIGNMASTER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SIGNMASTER_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SIGNMASTER_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SIGNMASTER_VERSION_CODE: ${{ github.run_number }}
+          SIGNMASTER_VERSION_NAME: ${{ github.ref_type == 'tag' && github.ref_name || '0.1.0' }}
+        run: |
+          cd platforms/android
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            export SIGNMASTER_KEYSTORE="$RUNNER_TEMP/upload.jks"
+            export SIGNMASTER_VERSION_NAME="${SIGNMASTER_VERSION_NAME#v}"
+            gradle assembleRelease bundleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../../signmaster-player.apk
+            cp app/build/outputs/bundle/release/app-release.aab ../../signmaster-player.aab
+            apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+            "$apksigner" verify --print-certs ../../signmaster-player.apk
+            rm -f "$RUNNER_TEMP/upload.jks"
+          else
+            echo "::warning::Android signing secrets not set; building a debug APK."
+            gradle assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../../signmaster-player.apk
+          fi
       - uses: actions/upload-artifact@v4
-        with: { name: android-apk, path: signmaster-player.apk }
+        with:
+          name: android-apk
+          path: |
+            signmaster-player.apk
+            signmaster-player.aab
+          if-no-files-found: warn

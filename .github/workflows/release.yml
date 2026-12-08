@@ -62,7 +62,7 @@ jobs:
       - name: Collect release files
         run: |
           mkdir release
-          find artifacts -type f \( -name '*.exe' -o -name '*.tar.gz' -o -name '*.apk' -o -name '*.wgt' -o -name '*.zip' -o -name '*.AppImage' -o -name '*.deb' \) -exec cp {} release/ \;
+          find artifacts -type f \( -name '*.exe' -o -name '*.tar.gz' -o -name '*.apk' -o -name '*.aab' -o -name '*.wgt' -o -name '*.zip' -o -name '*.AppImage' -o -name '*.deb' \) -exec cp {} release/ \;
           (cd release && sha256sum * > SHA256SUMS.txt)
           ls -la release
       - uses: softprops/action-gh-release@v2

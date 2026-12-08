@@ -136,7 +136,8 @@ Full detail: [COMPATIBILITY](docs/COMPATIBILITY.md).
   [BrightSign](docs/install/brightsign.md), [Browser](docs/install/browser-player.md)
 - [User guide and how-tos](docs/USER_GUIDE.md)
 - [Architecture](docs/ARCHITECTURE.md), [Player protocol](docs/PLAYER_PROTOCOL.md), [Studio format](docs/STUDIO_FORMAT.md)
-- [Security](docs/SECURITY.md), [Third-party services](docs/THIRD_PARTY.md)
+- [Security](docs/SECURITY.md), [Privacy policy (Android player)](docs/PRIVACY.md), [Third-party services](docs/THIRD_PARTY.md)
+- Publishing: [Android signing](docs/store/android-signing.md), [Google Play](docs/store/google-play.md), [Samsung certificate](docs/store/samsung-certificate.md)
 - [Test results](docs/TEST_RESULTS.md), [Build status](docs/BUILD_STATUS.md), [Roadmap](docs/ROADMAP.md), [Changelog](docs/CHANGELOG.md)
 
 ## Build from source
@@ -162,7 +163,6 @@ Tests: `cd server && ../.venv/bin/python -m pytest`, `cd player && npm test`,
 
 ## Licence
 
-The package files declare the Apache License 2.0. A `LICENSE` file hasn't been added yet, so
-check with the project owner before reusing the code. Bundled fonts are under the SIL Open Font
-License or Apache 2.0; each font's licence is listed in `server/signmaster/static/fonts/fonts.json`
-after a build.
+[Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for the copyright notice. Bundled fonts are
+under the SIL Open Font License or Apache 2.0; each font's licence is listed in
+`server/signmaster/static/fonts/fonts.json` after a build.

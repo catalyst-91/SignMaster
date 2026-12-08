@@ -26,3 +26,8 @@ platforms/*/*.zip
 platforms/electron/app/
 platforms/electron/dist/
 platforms/electron/node_modules/
+
+# Android signing keys: never commit
+signing-keys/
+*.jks
+*.keystore

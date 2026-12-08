@@ -15,6 +15,9 @@ from sqlalchemy.orm import Session
 from .. import recommend
 from ..audit import audit
 from ..integrations import SECRET_KEYS
+
+TOKEN_META = ("token_expires_at", "token_renewed_at", "token_renew_attempt_at", "token_renew_error",
+              "refresh_token_expires_at")
 from ..datasources import KINDS as DS_KINDS, payload as ds_payload, refresh as ds_refresh
 from ..db import get_db
 from ..deps import Actor, client_ip, require
@@ -461,7 +464,13 @@ def update_datasource(dsid: int, body: DataSourceIn, actor: Actor = Depends(requ
                       db: Session = Depends(get_db)):
     _validate_ds(body)
     ds = get_or_404(db, DataSource, dsid, "Data source")
-    ds.name, ds.config, ds.refresh_seconds = body.name, _unmask(body.config, ds.config), body.refresh_seconds
+    old = dict(ds.config or {})
+    new = _unmask(body.config, old)
+    if any(new.get(k) != old.get(k) for k in ("access_token", "refresh_token")):
+        # A new token was entered: forget the old token's expiry and any renewal error.
+        for k in TOKEN_META:
+            new.pop(k, None)
+    ds.name, ds.config, ds.refresh_seconds = body.name, new, body.refresh_seconds
     ds.cached_at = None
     audit(db, actor, "datasource.update", "datasource", ds.id)
     db.commit()

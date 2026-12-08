@@ -16,13 +16,17 @@ What has been built, where, and what hasn't been built yet. Release files are pr
 | Windows server installer (`SIGNMASTER-Server-Setup.exe`) | `windows.yml` (Inno Setup, PyInstaller, WinSW) | No, needs a Windows runner |
 | Windows player (`SignmasterPlayer-Setup.exe`) | `players.yml` (electron-builder) | No, CI only |
 | Linux player AppImage and .deb, x64 and arm64 | `players.yml` (electron-builder) | No, CI only |
-| Android APK (`signmaster-player.apk`, debug build) | `players.yml` (Gradle) | No, needs the Android SDK |
+| Android APK and Play bundle (`signmaster-player.apk`, `.aab`) | `players.yml` (Gradle); signed when the signing secrets are set, otherwise a debug APK | No, needs the Android SDK. Upload key generated and checked with `jarsigner` |
 
 ## Signing
 
-None of the installers are code-signed. Windows shows a SmartScreen warning, the Android APK is a
-debug build, and the Tizen widget must be signed by the user with a Samsung certificate. See
-[THIRD_PARTY.md](THIRD_PARTY.md) for what signing needs.
+- **Android:** release signing is set up. Add the signing secrets
+  ([android-signing.md](store/android-signing.md)) and CI signs the APK and the Play bundle.
+- **Windows:** the installers aren't code-signed yet, so Windows shows a SmartScreen warning.
+- **Samsung Tizen:** the widget must be signed with your Samsung certificate
+  ([samsung-certificate.md](store/samsung-certificate.md)).
+
+See [THIRD_PARTY.md](THIRD_PARTY.md) for costs.
 
 ## Making a release
 
