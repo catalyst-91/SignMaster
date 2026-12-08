@@ -17,6 +17,9 @@ const lib = path.join(root, "templates_lib");
 const fontsCss = path.join(root, "static", "fonts", "fonts.css");
 if (!fs.existsSync(fontsCss)) { console.error(`Missing ${fontsCss}: run npm run build in web first.`); process.exit(2); }
 const check = process.argv.includes("--check");
+// Fitting leaves 4% headroom so small differences between Chromium builds and font rasterisers
+// (CI runners render a few pixels wider than some desktops) never push text over in --check.
+const headroom = check ? 1 : 0.96;
 
 const files = fs.readdirSync(lib).filter((f) => f.endsWith(".json")).sort();
 const items = [];
@@ -32,7 +35,7 @@ fs.writeFileSync(path.join(tmp, "page.html"), `<html><head><link rel="stylesheet
 const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.goto("file://" + path.join(tmp, "page.html"));
-const results = await page.evaluate(async (items) => {
+const results = await page.evaluate(async ({ items, headroom }) => {
   const out = [];
   const families = new Set(items.map((it) => it.s.fontFamily));
   const weights = new Set(items.map((it) => it.s.fontWeight || 400));
@@ -40,7 +43,7 @@ const results = await page.evaluate(async (items) => {
   await Promise.all([...families].flatMap((fam) => [...weights].map((w) => document.fonts.load(`${w} 40px ${fam}`).catch(() => {}))));
   for (const it of items) {
     const s = it.s, d = document.createElement("div");
-    Object.assign(d.style, { position: "absolute", left: "0", top: "0", width: it.w + "px", height: it.h + "px", boxSizing: "border-box",
+    Object.assign(d.style, { position: "absolute", left: "0", top: "0", width: it.w * headroom + "px", height: it.h * headroom + "px", boxSizing: "border-box",
       padding: (s.padding || 0) + "px", fontFamily: s.fontFamily, fontWeight: String(s.fontWeight || 400), lineHeight: String(s.lineHeight || 1.2),
       letterSpacing: (s.letterSpacing || 0) + "px", textTransform: s.uppercase ? "uppercase" : "none", fontStyle: s.italic ? "italic" : "normal",
       whiteSpace: "pre-wrap", wordBreak: "break-word" });
@@ -55,7 +58,7 @@ const results = await page.evaluate(async (items) => {
     d.remove();
   }
   return out;
-}, items);
+}, { items, headroom });
 await browser.close();
 fs.rmSync(tmp, { recursive: true, force: true });
 
