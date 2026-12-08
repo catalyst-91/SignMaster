@@ -1,0 +1,23 @@
+# systemd unit for a native (non-Docker) Ubuntu install. See docs/INSTALL.md.
+[Unit]
+Description=SIGNMASTER digital signage server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=signmaster
+Group=signmaster
+Environment=SIGNMASTER_DATA_DIR=/var/lib/signmaster
+EnvironmentFile=-/etc/signmaster/signmaster.env
+ExecStart=/opt/signmaster/venv/bin/signmaster run
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/signmaster
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
