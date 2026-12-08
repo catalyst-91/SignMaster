@@ -1,0 +1,11 @@
+# Starts the root updater when the dashboard (or the nightly check) asks for an update by creating
+# the request file. The signmaster service cannot write to /opt itself.
+[Unit]
+Description=SIGNMASTER update request
+
+[Path]
+PathExists=/var/lib/signmaster/updates/install-request
+Unit=signmaster-update.service
+
+[Install]
+WantedBy=multi-user.target

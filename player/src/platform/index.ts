@@ -21,7 +21,9 @@ export interface NativeBridge {
   /** Route sound to an output. Returns the output actually selected, or false if unsupported. */
   setAudioOutput?(output: AudioOutput): Promise<AudioOutput | false>;
   audioOutputs?(): Promise<AudioOutput[]>;
-  updateApp?(url?: string): Promise<void>;
+  /** Download the installer/APK from url, check its SHA-256, install and restart. Resolves before
+   *  the restart (so the command can be acknowledged), or with { error } when it cannot. */
+  updateApp?(url?: string, sha256?: string, version?: string): Promise<any>;
   serverUrl?(): string | null; // pre-provisioned server URL
   enrollmentKey?(): string | null; // pre-provisioned bulk enrolment key
 }

@@ -73,6 +73,10 @@ class Settings(BaseSettings):
     mqtt_url: str | None = None  # e.g. mqtt://broker:1883/signmaster
     enable_background: bool = True
 
+    # Automatic updates (see updates.py). update_check=false stops all contact with the release feed.
+    update_check: bool = True
+    update_url: str = "https://api.github.com/repos/catalyst-91/SignMaster/releases/latest"
+
     web_dist: Path | None = None
     player_dist: Path | None = None
 

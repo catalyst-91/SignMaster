@@ -40,6 +40,11 @@ def create_app(start_background: bool | None = None) -> FastAPI:
         if apply_pending_restore():
             log.warning("Applied staged restore")
         migrate()
+        from . import updates
+        try:
+            updates.record_install_outcome()
+        except Exception:
+            log.exception("could not record the update outcome")
         hub.loop = asyncio.get_running_loop()
         webhooks.install()
         if background:

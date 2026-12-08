@@ -9,7 +9,7 @@
   "scripts": {
     "bundle": "node bundle.mjs",
     "start": "npm run bundle && electron .",
-    "test": "node --test test/native.test.js",
+    "test": "node --test test/native.test.js test/updater.test.js",
     "dist:win": "npm run bundle && electron-builder --win nsis",
     "dist:linux": "npm run bundle && electron-builder --linux AppImage deb --x64 --arm64"
   },
@@ -19,9 +19,29 @@
   },
   "build": {
     "appId": "io.signmaster.player",
-    "files": ["main.js", "preload.js", "native.js", "app/**"],
-    "win": { "target": "nsis", "artifactName": "SignmasterPlayer-Setup.exe" },
-    "nsis": { "oneClick": false, "perMachine": true, "allowToChangeInstallationDirectory": true },
-    "linux": { "target": ["AppImage", "deb"], "category": "Utility", "artifactName": "signmaster-player-linux-${arch}.${ext}" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "native.js",
+      "updater.js",
+      "app/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "SignmasterPlayer-Setup.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "artifactName": "signmaster-player-linux-${arch}.${ext}"
+    }
   }
 }

@@ -42,7 +42,7 @@ export SIGNMASTER_KEYSTORE=$PWD/signmaster-upload.jks SIGNMASTER_KEYSTORE_PASSWO
 ```
 
 ```bash
-node platforms/package.mjs android && cd platforms/android && gradle assembleRelease bundleRelease
+node platforms/package.mjs android && cd platforms/android && gradle assembleDirectRelease bundlePlayRelease
 ```
 
 ## Losing the key

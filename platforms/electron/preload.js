@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld("signmasterNative", {
   displayResolution: () => call("displayResolution"),
   setAudioOutput: boot.capabilities.audio_output_control === "native" ? (o) => call("setAudioOutput", o) : undefined,
   audioOutputs: () => call("audioOutputs"),
+  updateApp: boot.capabilities.updater ? (url, sha256, version) => call("updateApp", url, sha256, version) : undefined,
   serverUrl: () => boot.server || null,
   enrollmentKey: () => boot.enrollment_key || null,
 });

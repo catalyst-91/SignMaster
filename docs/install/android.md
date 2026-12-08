@@ -75,7 +75,7 @@ export SIGNMASTER_KEYSTORE=$PWD/signmaster-upload.jks SIGNMASTER_KEYSTORE_PASSWO
 ```
 
 ```bash
-cd platforms/android && gradle assembleRelease bundleRelease
+cd platforms/android && gradle assembleDirectRelease bundlePlayRelease
 ```
 
 `--server` and `--key` are optional; with them, players join without anyone touching them. See

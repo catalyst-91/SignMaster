@@ -33,6 +33,20 @@ android {
             }
         }
     }
+    buildFeatures { buildConfig = true }
+    // "direct": the APK on the Releases page, which updates itself from the Signmaster server.
+    // "play": the Google Play bundle; Play updates it, and it has no permission to install packages.
+    flavorDimensions += "store"
+    productFlavors {
+        create("direct") {
+            dimension = "store"
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+        }
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false

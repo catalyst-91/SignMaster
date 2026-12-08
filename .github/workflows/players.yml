@@ -86,16 +86,17 @@ jobs:
             echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
             export SIGNMASTER_KEYSTORE="$RUNNER_TEMP/upload.jks"
             export SIGNMASTER_VERSION_NAME="${SIGNMASTER_VERSION_NAME#v}"
-            gradle assembleRelease bundleRelease
-            cp app/build/outputs/apk/release/app-release.apk ../../signmaster-player.apk
-            cp app/build/outputs/bundle/release/app-release.aab ../../signmaster-player.aab
+            # The APK on the Releases page updates itself; the Play bundle is updated by Play.
+            gradle assembleDirectRelease bundlePlayRelease
+            cp app/build/outputs/apk/direct/release/app-direct-release.apk ../../signmaster-player.apk
+            cp app/build/outputs/bundle/playRelease/app-play-release.aab ../../signmaster-player.aab
             apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
             "$apksigner" verify --print-certs ../../signmaster-player.apk
             rm -f "$RUNNER_TEMP/upload.jks"
           else
             echo "::warning::Android signing secrets not set; building a debug APK."
-            gradle assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk ../../signmaster-player.apk
+            gradle assembleDirectDebug
+            cp app/build/outputs/apk/direct/debug/app-direct-debug.apk ../../signmaster-player.apk
           fi
       - uses: actions/upload-artifact@v4
         with:

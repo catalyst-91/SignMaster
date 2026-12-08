@@ -9,6 +9,7 @@ import argparse
 import getpass
 import json
 import logging
+import os
 import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -181,6 +182,25 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return 0 if report["ffmpeg"] and report["ffprobe"] else 1
 
 
+def cmd_self_update(args) -> int:
+    import json as _json
+    from . import updates
+    if not args.apply:
+        st = updates.check(force=True)
+        print(_json.dumps({k: st.get(k) for k in ("current", "latest", "available", "error", "note")}, indent=2))
+        return 0
+    if updates.install_kind() != "linux-service":
+        print("--apply is for Ubuntu installs made by install-ubuntu.sh. Use the dashboard (Windows) or "
+              "pull a new image (Docker).")
+        return 2
+    if os.geteuid() != 0:
+        print("Run as root (the signmaster-update service does this for you).")
+        return 2
+    r = updates.linux_apply()
+    print(_json.dumps(r, indent=2))
+    return 0 if r.get("ok") else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="signmaster", description="SIGNMASTER digital signage server")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -220,6 +240,9 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("output")
     e.set_defaults(fn=cmd_export)
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
+    up = sub.add_parser("self-update", help="check for a new release; with --apply install it (Ubuntu, as root)")
+    up.add_argument("--apply", action="store_true")
+    up.set_defaults(fn=cmd_self_update)
     sub.add_parser("version").set_defaults(fn=lambda a: print(__import__("signmaster").__version__) or 0)
     args = p.parse_args(argv)
     return args.fn(args)
