@@ -48,6 +48,20 @@ def test_recommend_filters_by_purpose_and_orientation(admin):
     assert admin.get("/api/v1/templates/recommend", params={"orientation": "diagonal"}).status_code == 422
 
 
+def test_reasons_do_not_repeat_the_chosen_filters(admin):
+    purposes = {p["key"]: p["label"].lower() for p in admin.get("/api/v1/templates/purposes").json()}
+    for purpose in ("menu", "event", "info"):
+        for orientation in ("landscape", "portrait"):
+            for mood in ("calm", "bold", "warm"):
+                r = admin.get("/api/v1/templates/recommend", params={"purpose": purpose, "orientation": orientation,
+                                                                      "mood": mood, "limit": 8}).json()
+                assert r["results"]
+                for res in r["results"]:
+                    for why in res["reasons"]:
+                        low = why.lower()
+                        assert mood not in low and orientation not in low and purposes[purpose] not in low, (purpose, orientation, mood, why)
+
+
 def test_template_list_is_summary_and_doc_fetch(admin):
     lst = admin.get("/api/v1/templates").json()
     assert len(lst) >= 200 and "document" not in lst[0]

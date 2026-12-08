@@ -257,8 +257,7 @@ def recommend(templates: list[dict[str, Any]], purpose: str | None = None, orien
                 score -= 6
         if mood and t.get("mood"):
             if t["mood"] == mood:
-                score += 3
-                why.append(f"{mood.capitalize()} look")
+                score += 3  # no reason text: the person chose this look, repeating it adds nothing
         needs = t.get("needs") or []
         if needs and available_kinds is not None:
             have = [n for n in needs if n in available_kinds]

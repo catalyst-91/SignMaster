@@ -27,6 +27,8 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           node e2e/player.e2e.mjs
+      - name: Template text fits its boxes
+        run: node tools/fit_template_text.mjs --check
   docker:
     runs-on: ubuntu-latest
     steps:
