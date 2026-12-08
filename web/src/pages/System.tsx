@@ -27,12 +27,14 @@ function Status() {
         {kv("Version", `${s.version} (player protocol ${s.protocol})`)}
         {kv("Running for", `${Math.floor(s.uptime_s / 3600)} h ${Math.floor((s.uptime_s % 3600) / 60)} min`)}
         {kv("Host", `${s.hostname}, ${s.os}`)}
-        {kv("Player address", s.addresses.map((a: string) => `${s.tls ? "https" : "http"}://${a}:${s.port}`).join("  "))}
+        {s.public_url && kv("Public address", <span className="mono">{s.public_url}</span>)}
+        {kv(s.public_url ? "Local network address" : "Player address", s.addresses.map((a: string) => `${s.tls ? "https" : "http"}://${a}:${s.port}`).join("  "))}
+        {kv("Hosting", s.cloud_mode ? "Cloud / offsite: screens anywhere connect to the public address" : "Local network")}
         {kv("Database", `${s.database}, schema ${s.schema_revision || "unknown"}`)}
         {kv("Connected players", s.connected_players)}
         {kv("Default timezone", s.timezone_default)}
         {kv("Video processing", s.ffmpeg && s.ffprobe ? "FFmpeg available" : <span className="err">FFmpeg not found: videos are stored as uploaded and not converted</span>)}
-        {kv("HTTPS", s.tls ? "Enabled" : "Off. Fine on a private network; enable it if players connect over the internet.")}
+        {kv("HTTPS", s.tls ? "Enabled" : s.public_url?.startsWith("https://") ? "Handled by the tunnel or reverse proxy in front" : "Off. Fine on a private network; enable it if players connect over the internet.")}
       </tbody></table></section>
       <section className="panel"><div className="panel-head"><h2>Storage</h2></div>
         <div className="progress big"><span style={{ width: `${used * 100}%`, background: used > 0.9 ? "var(--fault)" : undefined }} /></div>

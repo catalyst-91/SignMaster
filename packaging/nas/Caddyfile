@@ -1,0 +1,9 @@
+# Caddy gets and renews the HTTPS certificate for $DOMAIN automatically.
+# WebSockets (/api/v1/ws, /api/v1/device/ws) are proxied without extra settings.
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 8GB
+	}
+	reverse_proxy signmaster:8080
+}

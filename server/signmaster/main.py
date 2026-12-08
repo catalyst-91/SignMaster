@@ -95,6 +95,9 @@ def create_app(start_background: bool | None = None) -> FastAPI:
     api_prefix = "/api/v1"
     for r in (auth, users, sites, pairing, players, device, media, content, schedules, deployments, ops, system, emergency):
         app.include_router(r.router, prefix=api_prefix)
+    if s.vms_enabled:  # variable message signs: groundwork only, off by default (docs/VMS.md)
+        from .api import vms
+        app.include_router(vms.router, prefix=api_prefix)
 
     @app.get("/healthz", include_in_schema=False)
     def healthz():

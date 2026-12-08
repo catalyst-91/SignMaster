@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+**Cloud and NAS hosting**
+
+- New `packaging/nas` Docker Compose setup for Synology, QNAP, Unraid, TrueNAS or any offsite
+  Docker host, with a Cloudflare Tunnel or Caddy (automatic HTTPS) container. Guide:
+  [docs/install/nas.md](install/nas.md).
+- `SIGNMASTER_PUBLIC_URL` puts the server in cloud mode: the dashboard shows and hands out the
+  public address for pairing and enrolment keys.
+- `SIGNMASTER_TRUSTED_PROXIES` trusts forwarded headers from a tunnel or reverse proxy, so audit
+  logs and login limits see real addresses. Session cookies are marked Secure on HTTPS requests
+  while plain-HTTP local access keeps working.
+- The Docker image is published for linux/arm64 as well as linux/amd64.
+
+**Variable message signs (groundwork, off by default)**
+
+- Sign profiles, messages, fit checks, NTCIP 1203 MULTI encoding and parsing, a driver interface
+  with a virtual sign, and `/api/v1/vms/*` routes behind `SIGNMASTER_VMS_ENABLED`. See
+  [docs/VMS.md](VMS.md).
+
 ## 1.0.0 (8 December 2026)
 
 First major release.

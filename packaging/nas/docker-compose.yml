@@ -1,0 +1,73 @@
+# SIGNMASTER on a NAS (Synology, QNAP, Unraid, TrueNAS) or any offsite Docker host, reachable from
+# anywhere. Full guide: docs/install/nas.md
+#
+#   1. Copy this folder to the NAS (e.g. /volume1/docker/signmaster) and copy .env.example to .env.
+#   2. Fill in .env (public address, data folder, and a tunnel token or domain).
+#   3. Start it with ONE way in from the internet:
+#        docker compose --profile tunnel up -d   # Cloudflare Tunnel: no ports opened on the router
+#        docker compose --profile caddy  up -d   # Caddy with automatic HTTPS: forward ports 80 and 443
+#        docker compose up -d                    # local network only (http://<nas-ip>:8080)
+#
+# Container Manager (Synology) and Container Station (QNAP) can import this file as a "project";
+# set COMPOSE_PROFILES=tunnel (or caddy) in .env so the profile is picked up there too.
+name: signmaster
+
+services:
+  signmaster:
+    image: ghcr.io/catalyst-91/signmaster:${SIGNMASTER_VERSION:-latest}
+    restart: unless-stopped
+    # The image runs as uid 10001. Either give the data folder to that uid (chown -R 10001 <folder>)
+    # or run as your NAS user, e.g. SIGNMASTER_USER=1026:100 on Synology.
+    user: "${SIGNMASTER_USER:-10001}"
+    ports:
+      - "${SIGNMASTER_LAN_PORT:-8080}:8080"   # dashboard and players on the local network
+    environment:
+      SIGNMASTER_TIMEZONE: ${TZ:-Australia/Brisbane}
+      SIGNMASTER_PUBLIC_URL: ${PUBLIC_URL:-}
+      # Only the tunnel / proxy containers on this project's network may set forwarded headers.
+      SIGNMASTER_TRUSTED_PROXIES: '["172.31.250.0/24"]'
+      # Screens offsite cannot hear UDP discovery, and NAS bridge networking blocks it anyway.
+      SIGNMASTER_DISCOVERY_ENABLED: "false"
+      SIGNMASTER_MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-8192}
+      SIGNMASTER_DATABASE_URL: ${DATABASE_URL:-}
+    volumes:
+      - ${SIGNMASTER_DATA:-./data}:/data
+    networks: [signmaster]
+
+  # --- Way in #1: Cloudflare Tunnel (recommended for NAS: nothing exposed on the router) ---------
+  # Create a tunnel in Cloudflare Zero Trust, add a public hostname pointing at http://signmaster:8080,
+  # and put its token in TUNNEL_TOKEN.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [signmaster]
+    networks: [signmaster]
+
+  # --- Way in #2: Caddy reverse proxy with automatic Let's Encrypt certificates ------------------
+  # Point a DNS record for DOMAIN at your public IP and forward ports 80 and 443 to the NAS.
+  # (On Synology, move DSM off 80/443 first, or change CADDY_HTTP_PORT / CADDY_HTTPS_PORT and
+  # forward the router's 80/443 to those.)
+  caddy:
+    image: caddy:2
+    profiles: [caddy]
+    restart: unless-stopped
+    ports:
+      - "${CADDY_HTTP_PORT:-80}:80"
+      - "${CADDY_HTTPS_PORT:-443}:443"
+    environment:
+      DOMAIN: ${DOMAIN:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${SIGNMASTER_DATA:-./data}/caddy:/data
+    depends_on: [signmaster]
+    networks: [signmaster]
+
+networks:
+  signmaster:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24

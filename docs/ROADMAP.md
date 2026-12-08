@@ -24,4 +24,7 @@ Work still to do, most important first.
 - macOS player.
 - Single sign-on (SAML or OpenID Connect) for the dashboard.
 - Multi-tenant hosting for managed service providers.
+- **Variable message signs.** The groundwork is in place (sign profiles, NTCIP 1203 MULTI,
+  a driver interface and a preview API; off by default). Next: an NTCIP 1203 driver, a sign table
+  and dashboard pages, scheduling and emergency messages to signs. See [VMS.md](VMS.md).
 - Audience analytics from camera sensors (opt-in, on-device only).

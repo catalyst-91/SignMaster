@@ -70,7 +70,9 @@ def status(actor: Actor = Depends(require("monitoring.read")), db: Session = Dep
             "database": "sqlite" if s.db_url.startswith("sqlite") else s.db_url.split(":")[0],
             "schema_revision": rev, "ffmpeg": bool(s.tool("ffmpeg")), "ffprobe": bool(s.tool("ffprobe")),
             "disk_total": disk.total, "disk_free": disk.free, "connected_players": len(hub.players),
-            "tls": bool(s.tls_cert), "timezone_default": s.timezone}
+            "tls": bool(s.tls_cert), "timezone_default": s.timezone,
+            "public_url": s.public_base, "cloud_mode": s.cloud_mode,
+            "discovery": s.discovery_enabled, "vms_enabled": s.vms_enabled}
 
 
 class SettingsIn(BaseModel):

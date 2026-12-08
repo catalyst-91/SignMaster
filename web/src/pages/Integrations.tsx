@@ -149,6 +149,8 @@ function Provisioning() {
   const { data, reload } = useApi<any[]>("/provisioning");
   const { data: sites } = useApi<any[]>("/sites");
   const { data: groups } = useApi<any[]>("/groups");
+  const { data: status } = useApi<any>("/system/status");
+  const serverAddress = status?.public_url || location.origin;  // cloud installs hand out the public address
   const [edit, setEdit] = useState<any>(null);
   const [secret, setSecret] = useState<any>(null);
   return (
@@ -161,7 +163,7 @@ function Provisioning() {
         {data && !data.length && <tr><td colSpan={6} className="muted">No enrolment keys.</td></tr>}
       </tbody></table></div>
       {edit && <Modal wide title="Create enrolment key" onClose={() => setEdit(null)} footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button>
-        <button className="btn primary" disabled={!edit.name} onClick={() => run(() => post("/provisioning", { ...edit, max_uses: Number(edit.max_uses) || 0, expires_in_days: edit.expires_in_days ? Number(edit.expires_in_days) : null, devices_csv: edit.devices_csv || null })).then((r: any) => { if (r) { setEdit(null); reload(); setSecret({ "Server address": location.origin, "Enrolment key": r.enrollment_key }); } })}>Create key</button></>}>
+        <button className="btn primary" disabled={!edit.name} onClick={() => run(() => post("/provisioning", { ...edit, max_uses: Number(edit.max_uses) || 0, expires_in_days: edit.expires_in_days ? Number(edit.expires_in_days) : null, devices_csv: edit.devices_csv || null })).then((r: any) => { if (r) { setEdit(null); reload(); setSecret({ "Server address": serverAddress, "Enrolment key": r.enrollment_key }); } })}>Create key</button></>}>
         <div className="form-grid"><div>
           <Field label="Name"><input className="input" autoFocus value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Store rollout, December" /></Field>
           <Field label="Site"><select className="input" value={edit.site_id ?? ""} onChange={(e) => setEdit({ ...edit, site_id: Number(e.target.value) || null })}><option value="">None</option>{sites?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>

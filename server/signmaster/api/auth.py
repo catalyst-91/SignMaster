@@ -96,7 +96,8 @@ def _start_session(db: Session, user: User, request: Request, response: Response
     db.add(UserSession(user_id=user.id, token_hash=token_hash(token),
                        expires_at=datetime.now(timezone.utc) + timedelta(hours=s.session_hours),
                        ip=client_ip(request), user_agent=(request.headers.get("user-agent") or "")[:300]))
-    response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite="strict", secure=s.secure_cookies,
+    response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite="strict",
+                        secure=s.secure_cookies or request.url.scheme == "https",
                         max_age=s.session_hours * 3600, path="/")
     return token
 

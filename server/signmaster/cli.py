@@ -49,8 +49,13 @@ def cmd_run(args: argparse.Namespace) -> int:
     kwargs = {}
     if s.tls_cert and s.tls_key:
         kwargs = {"ssl_certfile": str(s.tls_cert), "ssl_keyfile": str(s.tls_key)}
-    uvicorn.run(create_app(), host=s.host, port=s.port, log_config=None,
-                proxy_headers=False, ws_ping_interval=20, **kwargs)
+    # Behind a tunnel or reverse proxy (NAS / cloud installs) trust its forwarded headers, so audit logs,
+    # rate limits and secure cookies see the real client address and scheme. Off unless configured.
+    if s.trusted_proxies:
+        kwargs.update(proxy_headers=True, forwarded_allow_ips=",".join(s.trusted_proxies))
+    else:
+        kwargs["proxy_headers"] = False
+    uvicorn.run(create_app(), host=s.host, port=s.port, log_config=None, ws_ping_interval=20, **kwargs)
     return 0
 
 

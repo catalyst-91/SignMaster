@@ -46,6 +46,8 @@
   positions and the screen's facing.
 - **Recommendations** (`recommend.py`): template scoring and the design check.
 - **Backups** (`backup.py`): consistent SQLite snapshot plus media, optionally encrypted.
+- **Variable message signs** (`vms/`): sign profiles, NTCIP 1203 MULTI and the driver interface.
+  Groundwork only and off by default; see [VMS.md](VMS.md).
 - **Events** (`events.py`, `webhooks.py`): one internal event bus feeding dashboard WebSockets,
   webhooks and MQTT.
 

@@ -62,6 +62,19 @@ class Settings(BaseSettings):
     discovery_enabled: bool = True
     discovery_port: int = 8089
 
+    # Cloud / offsite hosting (see docs/install/nas.md).
+    # public_url: the address screens and people use from anywhere, e.g. https://signs.example.com.
+    # When it is set the server is in cloud mode and shows this address for pairing and packages.
+    # Session cookies are marked secure on any request that arrived over HTTPS (directly or through
+    # a trusted proxy), so the same server still works over plain HTTP on the local network.
+    public_url: str | None = None
+    # Reverse proxies or tunnels whose X-Forwarded-For / X-Forwarded-Proto headers are trusted, as IPs
+    # or CIDR ranges ("*" trusts any). Leave empty when nothing sits in front of the server.
+    trusted_proxies: list[str] = []
+
+    # Variable message signs (see docs/VMS.md). Off until a sign driver is adopted.
+    vms_enabled: bool = False
+
     max_upload_mb: int = 8192
     ffmpeg_path: str | None = None
     ffprobe_path: str | None = None
@@ -86,6 +99,15 @@ class Settings(BaseSettings):
         if self.database_url:
             return self.database_url
         return f"sqlite:///{(self.data_dir / 'signmaster.db').as_posix()}"
+
+    @property
+    def public_base(self) -> str | None:
+        """public_url without a trailing slash, or None when not in cloud mode."""
+        return self.public_url.rstrip("/") if self.public_url else None
+
+    @property
+    def cloud_mode(self) -> bool:
+        return bool(self.public_url)
 
     @property
     def media_path(self) -> Path:

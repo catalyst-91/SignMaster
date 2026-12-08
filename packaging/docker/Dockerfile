@@ -1,6 +1,7 @@
 # SIGNMASTER server image: dashboard, player and API in one container.
 # Build from the repository root:  docker build -f packaging/docker/Dockerfile -t signmaster .
-FROM node:22-bookworm-slim AS frontend
+# Dashboard and player are plain JS, so build them once on the build machine for every target platform.
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS frontend
 WORKDIR /src
 COPY player/package.json player/package-lock.json* player/
 COPY web/package.json web/package-lock.json* web/

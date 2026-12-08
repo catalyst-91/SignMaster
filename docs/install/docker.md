@@ -74,8 +74,15 @@ docker exec signmaster signmaster doctor
 
 Also `reset-password <user>`, `create-admin`, `verify-backup <file>`, `export-config`, `version`.
 
+## NAS or offsite hosting
+
+To host on a Synology, QNAP, Unraid or TrueNAS box, or anywhere offsite with screens connecting
+over the internet, use the ready-made setup in `packaging/nas`. See [NAS and cloud hosting](nas.md).
+
 ## HTTPS
 
 Put a reverse proxy in front (Caddy, Traefik or nginx) and forward WebSocket upgrades for
 `/api/v1/ws` and `/api/v1/device/ws`. Set `SIGNMASTER_SECURE_COOKIES=true` once the dashboard is
-only reached over HTTPS.
+only reached over HTTPS. Set `SIGNMASTER_TRUSTED_PROXIES` to the proxy's address (for example
+`'["172.18.0.0/16"]'`) so the server sees real client addresses, and `SIGNMASTER_PUBLIC_URL` to the
+HTTPS address so the dashboard hands it out for pairing.
