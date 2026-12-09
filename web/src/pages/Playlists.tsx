@@ -88,7 +88,7 @@ function Editor({ id, onChanged, onDeleted }: { id: number; onChanged: () => voi
         <button className="btn danger" style={{ marginLeft: "auto" }} onClick={() => setConfirm(true)}>Delete</button>
       </div>}
       {adding && <AddItems media={media || []} layouts={layouts || []} onClose={() => setAdding(false)} onAdd={(items) => { upd((x) => { x.items.push(...items); }); setAdding(false); }} />}
-      {confirm && <Confirm text={`Delete ${d.name}? Schedules that use it stop playing it.`} onClose={() => setConfirm(false)} onYes={() => run(() => del(`/playlists/${id}`), "Playlist deleted").then(onDeleted)} />}
+      {confirm && <Confirm text={`Delete ${d.name}? Schedules that use it stop playing it. You can restore it from Recently deleted for 30 days.`} onClose={() => setConfirm(false)} onYes={() => run(() => del(`/playlists/${id}`), "Playlist deleted").then(onDeleted)} />}
     </section>
   );
 }

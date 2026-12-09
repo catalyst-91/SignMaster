@@ -305,6 +305,8 @@ class MediaFolder(Base):
 class MediaAsset(Base):
     __tablename__ = "media_assets"
     id: Mapped[int] = mapped_column(primary_key=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)  # in Recently deleted
+    deleted_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
     name: Mapped[str] = mapped_column(String(300))
     folder_id: Mapped[int | None] = mapped_column(ForeignKey("media_folders.id", ondelete="SET NULL"), nullable=True)
     kind: Mapped[str] = mapped_column(String(20))  # image|video|audio|html|pdf|other
@@ -365,6 +367,8 @@ class MediaVersion(Base):
 class Playlist(Base):
     __tablename__ = "playlists"
     id: Mapped[int] = mapped_column(primary_key=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)  # in Recently deleted
+    deleted_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
     name: Mapped[str] = mapped_column(String(200))
     site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id", ondelete="SET NULL"), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -394,6 +398,8 @@ class PlaylistItem(Base):
 class Layout(Base):
     __tablename__ = "layouts"
     id: Mapped[int] = mapped_column(primary_key=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)  # in Recently deleted
+    deleted_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
     name: Mapped[str] = mapped_column(String(200))
     width: Mapped[int] = mapped_column(Integer, default=1920)
     height: Mapped[int] = mapped_column(Integer, default=1080)

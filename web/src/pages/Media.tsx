@@ -138,7 +138,7 @@ function MediaDrawer({ id, folders, onClose }: { id: number; folders: any[]; onC
         <input ref={rep} type="file" hidden onChange={(e) => e.target.files?.[0] && replace(e.target.files[0])} />
       </>}
       {m.versions?.length > 0 && <><h3 style={{ marginTop: 18 }}>Earlier versions</h3>{m.versions.map((v: any) => <div key={v.version} className="muted">Version {v.version}: {v.original_name}, {fmtBytes(v.size)}</div>)}</>}
-      {confirmDel && <Confirm text={`Delete ${m.name}?`} onClose={() => setConfirmDel(false)} onYes={() => tryDelete(false)} />}
+      {confirmDel && <Confirm text={`Delete ${m.name}? You can restore it from Recently deleted for 30 days.`} onClose={() => setConfirmDel(false)} onYes={() => tryDelete(false)} />}
       {inUse && <Modal title="This file is in use" onClose={() => setInUse(null)} footer={<><button className="btn" onClick={() => setInUse(null)}>Keep it</button><button className="btn danger" onClick={() => tryDelete(true)}>Delete anyway</button></>}>
         <p style={{ marginTop: 0 }}>Deleting it removes it from:</p>
         <ul>{[...inUse.playlists.map((p: any) => `Playlist ${p.name}`), ...inUse.layouts.map((l: any) => `Layout ${l.name}`), ...inUse.schedules.map((s: any) => `Schedule ${s.name}`)].map((t) => <li key={t}>{t}</li>)}</ul>

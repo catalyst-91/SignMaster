@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from .. import trash
 from ..audit import audit
 from ..config import get_settings
 from ..db import get_db
@@ -54,7 +55,7 @@ def ingest_file(db: Session, actor: Actor, tmp: Path, name: str, content_type: s
                 tags: list[str], require_approval: bool) -> tuple[MediaAsset, bool]:
     """Store an uploaded temp file content-addressed and create (or reuse) its asset. Returns (asset, duplicate)."""
     rel, sha, size = store_upload(tmp, name)
-    dup = db.scalar(select(MediaAsset).where(MediaAsset.sha256 == sha).limit(1))
+    dup = db.scalar(select(MediaAsset).where(MediaAsset.sha256 == sha, trash.alive(MediaAsset)).limit(1))
     if dup:
         return dup, True
     kind, mime = classify(name, content_type)
@@ -99,7 +100,7 @@ async def upload_media(files: list[UploadFile] = File(...), folder_id: int | Non
 @router.get("/media")
 def list_media(q: str | None = None, kind: str | None = None, folder_id: int | None = None, tag: str | None = None,
                include_expired: bool = True, actor: Actor = Depends(require("media.read")), db: Session = Depends(get_db)):
-    stmt = select(MediaAsset).order_by(MediaAsset.created_at.desc())
+    stmt = select(MediaAsset).where(trash.alive(MediaAsset)).order_by(MediaAsset.created_at.desc())
     if q:
         like = f"%{q}%"
         stmt = stmt.where(or_(MediaAsset.name.ilike(like), MediaAsset.original_name.ilike(like)))
@@ -118,9 +119,9 @@ def list_media(q: str | None = None, kind: str | None = None, folder_id: int | N
 
 def media_usage(db: Session, asset_id: int) -> dict[str, Any]:
     pls = db.scalars(select(Playlist).join(PlaylistItem, PlaylistItem.playlist_id == Playlist.id)
-                     .where(PlaylistItem.media_id == asset_id).distinct())
+                     .where(PlaylistItem.media_id == asset_id, trash.alive(Playlist)).distinct())
     layouts = []
-    for lay in db.scalars(select(Layout)):
+    for lay in db.scalars(select(Layout).where(trash.alive(Layout))):
         doc = lay.document or {}
         ids = {int(e.get("props", {}).get("media_id")) for e in doc.get("elements", [])
                if str(e.get("props", {}).get("media_id", "")).isdigit()}
@@ -209,26 +210,16 @@ def delete_media(asset_id: int, force: bool = Query(False), actor: Actor = Depen
     usage = media_usage(db, m.id)
     if usage["in_use"] and not force:
         raise HTTPException(409, detail={"message": "Media is in use. Pass force=true to delete anyway.", "usage": usage})
-    # Physical files are kept if another asset shares the same content hash.
-    others = db.scalar(select(MediaAsset.id).where(MediaAsset.sha256 == m.sha256, MediaAsset.id != m.id).limit(1))
-    root = get_settings().media_path
-    paths = [root / v.path for v in m.variants]
-    if m.thumbnail_path:
-        paths.append(root / m.thumbnail_path)
-    if not others:
-        paths.append(root / m.path)
     audit(db, actor, "media.delete", "media", m.id, {"name": m.name, "forced": force, "usage": usage})
-    db.delete(m)
+    trash.soft_delete(m, actor.name)
     db.commit()
-    for p in paths:
-        p.unlink(missing_ok=True)
     content_changed(db)
     return {"ok": True}
 
 
 @router.get("/media/{asset_id}/thumbnail")
 def media_thumbnail(asset_id: int, actor: Actor = Depends(require("media.read")), db: Session = Depends(get_db)):
-    m = get_or_404(db, MediaAsset, asset_id, "Media")
+    m = get_or_404(db, MediaAsset, asset_id, "Media", deleted=True)
     if not m.thumbnail_path:
         raise HTTPException(404, "No thumbnail")
     return FileResponse(get_settings().media_path / m.thumbnail_path, media_type="image/jpeg",

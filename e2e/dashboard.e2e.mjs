@@ -184,6 +184,23 @@ try {
     await panel.waitFor({ state: "detached" });
   });
 
+  await check("a deleted playlist goes to Recently deleted and is restored", async () => {
+    const r = await dash.request.post(BASE + "/api/v1/playlists", { data: { name: "E2E restore me", items: [] } });
+    assert.equal(r.status(), 201);
+    await dash.goto(BASE + "/playlists");
+    await dash.getByText("E2E restore me").first().click();
+    await dash.getByRole("button", { name: "Delete", exact: true }).click();
+    await dash.locator(".modal").getByText("Recently deleted for 30 days").waitFor();
+    await dash.locator(".modal").getByRole("button", { name: "Delete", exact: true }).click();
+    await dash.getByRole("link", { name: "Recently deleted" }).click();
+    const row = dash.locator(".trash-list li", { hasText: "E2E restore me" });
+    await row.getByText(/Removed in 30 days/).waitFor();
+    await row.getByRole("button", { name: "Restore" }).click();
+    await row.waitFor({ state: "detached" });
+    await dash.goto(BASE + "/playlists");
+    await dash.getByText("E2E restore me").first().waitFor();
+  });
+
   await check("the phone view signs in, sends an emergency message to the screen and clears it", async () => {
     const phoneCtx = await browser.newContext(devices["iPhone 13"]);
     const phone = await phoneCtx.newPage();

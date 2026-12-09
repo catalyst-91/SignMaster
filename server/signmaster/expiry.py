@@ -22,8 +22,10 @@ def _uses(db: Session) -> tuple[dict[int, list[str]], dict[int, list[str]]]:
     """Where each media item and layout is used: playlist and schedule names."""
     media: dict[int, list[str]] = {}
     layouts: dict[int, list[str]] = {}
-    names = {p.id: p.name for p in db.scalars(select(Playlist))}
+    names = {p.id: p.name for p in db.scalars(select(Playlist).where(Playlist.deleted_at.is_(None)))}
     for it in db.scalars(select(PlaylistItem)):
+        if it.playlist_id not in names:
+            continue
         target = media if it.item_type == "media" else layouts
         ref = it.media_id if it.item_type == "media" else it.layout_id
         if ref is not None:
@@ -43,7 +45,7 @@ def report(db: Session, now: datetime | None = None, ahead_days: int = 7, back_d
     upcoming: list[dict[str, Any]] = []
     expired: list[dict[str, Any]] = []
     for kind, model, uses in (("media", MediaAsset, mu), ("layout", Layout, lu)):
-        q = select(model).where(model.expires_at.is_not(None))
+        q = select(model).where(model.expires_at.is_not(None), model.deleted_at.is_(None))
         if kind == "layout":
             q = q.where(Layout.is_template.is_(False))
         for obj in db.scalars(q):
@@ -59,7 +61,7 @@ def report(db: Session, now: datetime | None = None, ahead_days: int = 7, back_d
             upcoming.append({"kind": "schedule", "id": s.id, "name": s.name, "at": s.end_date.isoformat(), "used_in": []})
     pending = []
     for kind, model in (("media", MediaAsset), ("layout", Layout), ("playlist", Playlist)):
-        for obj in db.scalars(select(model).where(model.approval_status == "pending")):
+        for obj in db.scalars(select(model).where(model.approval_status == "pending", model.deleted_at.is_(None))):
             pending.append({"kind": kind, "id": obj.id, "name": obj.name,
                             "since": (obj.updated_at or obj.created_at).isoformat() if hasattr(obj, "updated_at") else None})
     upcoming.sort(key=lambda r: r["at"])
