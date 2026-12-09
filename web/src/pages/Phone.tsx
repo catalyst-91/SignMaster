@@ -1,0 +1,181 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { ago, get, post, useEvents } from "../api";
+import { useAuth } from "../auth";
+
+/** Phone app: the urgent things only. Every button calls the same API as the full dashboard. */
+
+type Summary = {
+  can: { broadcast: boolean; commands: boolean; reboot: boolean; switches: boolean; approve: boolean };
+  players: { total: number; online: number; attention: { id: string; name: string; site: string | null; online: boolean; last_seen: string | null; problems: string[]; has_screenshot: boolean; screenshot_at: string | null }[] };
+  broadcasts: { id: number; title: string; message: string; level: string; created_at: string }[];
+  presets: { key: string; title: string; level: string; message: string; style: any }[];
+  sites: { id: number; name: string }[];
+  switches: { id: number; name: string; state: boolean | null; on_until: string | null }[];
+  pending: { kind: string; id: number; name: string; thumbnail: string | null; since: string | null }[];
+};
+
+function usePhoneHead() {
+  useEffect(() => {
+    const add = (tag: string, attrs: Record<string, string>) => {
+      const el = document.createElement(tag);
+      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+      el.dataset.phone = "1";
+      document.head.appendChild(el);
+    };
+    add("link", { rel: "manifest", href: "/phone.webmanifest" });
+    add("link", { rel: "apple-touch-icon", href: "/apple-touch-icon.png" });
+    add("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
+    add("meta", { name: "mobile-web-app-capable", content: "yes" });
+    add("meta", { name: "apple-mobile-web-app-title", content: "Signmaster" });
+    add("meta", { name: "theme-color", content: "#2b2a6b" });
+    const title = document.title;
+    document.title = "Signmaster";
+    document.body.classList.add("phone-body");
+    return () => { document.querySelectorAll("[data-phone]").forEach((n) => n.remove()); document.title = title; document.body.classList.remove("phone-body"); };
+  }, []);
+}
+
+export default function Phone() {
+  usePhoneHead();
+  const { me, logout } = useAuth();
+  const [s, setS] = useState<Summary | null>(null);
+  const [err, setErr] = useState("");
+  const [note, setNote] = useState("");
+  const [sheet, setSheet] = useState<null | { preset?: Summary["presets"][number] }>(null);
+  const timer = useRef<number>();
+  const load = useCallback(() => get<Summary>("/phone/summary").then((d) => { setS(d); setErr(""); }).catch((e) => setErr(e.message)), []);
+  useEffect(() => { load(); const t = window.setInterval(load, 20000); const v = () => document.visibilityState === "visible" && load(); document.addEventListener("visibilitychange", v); return () => { clearInterval(t); document.removeEventListener("visibilitychange", v); }; }, [load]);
+  useEvents(() => { clearTimeout(timer.current); timer.current = window.setTimeout(load, 600); }, [load]);
+  const say = (t: string) => { setNote(t); window.setTimeout(() => setNote((n) => (n === t ? "" : n)), 4000); };
+  const act = async (fn: () => Promise<any>, ok: string) => { try { await fn(); say(ok); load(); return true; } catch (e: any) { say(e.message || String(e)); return false; } };
+
+  if (!s) return <div className="phone"><PhoneTop name={me?.user.display_name || me?.user.username} onLogout={logout} />{err ? <p className="ph-err" role="alert">{err}</p> : <p className="ph-muted">Loading…</p>}</div>;
+  const down = s.players.attention.filter((p) => !p.online).length;
+  const sick = s.players.attention.length - down;
+
+  return (
+    <div className="phone">
+      <PhoneTop name={me?.user.display_name || me?.user.username} onLogout={logout} />
+
+      <section className={`ph-status ${s.players.attention.length ? "warn" : "ok"}`} aria-live="polite">
+        <strong>{s.players.total === 0 ? "No screens yet" : s.players.attention.length ? `${s.players.attention.length} of ${s.players.total} screens need a look` : `All ${s.players.total} screens are playing`}</strong>
+        <span>{[down && `${down} offline`, sick && `${sick} with a problem`].filter(Boolean).join(", ") || `${s.players.online} online`}</span>
+      </section>
+
+      {s.broadcasts.map((b) => <Live key={b.id} b={b} canClear={s.can.broadcast} onClear={() => act(() => post(`/broadcasts/${b.id}/clear`), "Emergency message cleared")} />)}
+
+      {s.can.broadcast && <button className="ph-emergency" onClick={() => setSheet({})}>Send an emergency message</button>}
+
+      {s.players.attention.length > 0 && <section className="ph-card">
+        <h2>Screens needing a look</h2>
+        <ul className="ph-list">{s.players.attention.map((p) => <ScreenRow key={p.id} p={p} can={s.can} act={act} />)}</ul>
+      </section>}
+
+      {s.switches.length > 0 && <section className="ph-card">
+        <h2>Switches</h2>
+        <ul className="ph-list">{s.switches.map((c) => <li key={c.id} className="ph-row">
+          <div><b>{c.name}</b><span className="ph-muted">{c.state ? (c.on_until ? `On until ${new Date(c.on_until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "On") : "Off"}</span></div>
+          <label className="ph-switch"><input type="checkbox" role="switch" checked={!!c.state} disabled={!s.can.switches} aria-label={c.name} onChange={(e) => act(() => post(`/conditions/${c.id}/set`, { state: e.target.checked }), `${c.name} turned ${e.target.checked ? "on" : "off"}`)} /><span /></label>
+        </li>)}</ul>
+      </section>}
+
+      {s.can.approve && <section className="ph-card">
+        <h2>Waiting for approval</h2>
+        {s.pending.length === 0 ? <p className="ph-muted">Nothing is waiting.</p> :
+          <ul className="ph-list">{s.pending.map((x) => <li key={`${x.kind}${x.id}`} className="ph-row ph-approve">
+            {x.thumbnail ? <img src={x.thumbnail} alt="" /> : <span className="ph-thumb" aria-hidden />}
+            <div><b>{x.name}</b><span className="ph-muted">{{ media: "Media", layout: "Layout", playlist: "Playlist" }[x.kind]}{x.since ? `, ${ago(x.since)}` : ""}</span></div>
+            <div className="ph-btns">
+              <button className="ph-btn" onClick={() => act(() => post(`/${x.kind === "media" ? "media" : x.kind + "s"}/${x.id}/approve?approved=false`), `${x.name} rejected`)}>Reject</button>
+              <button className="ph-btn primary" onClick={() => act(() => post(`/${x.kind === "media" ? "media" : x.kind + "s"}/${x.id}/approve`), `${x.name} approved`)}>Approve</button>
+            </div>
+          </li>)}</ul>}
+      </section>}
+
+      <p className="ph-foot"><Link to="/">Open the full dashboard</Link></p>
+      {note && <div className="ph-toast" role="status">{note}</div>}
+      {sheet && <BroadcastSheet s={s} start={sheet.preset} onClose={() => setSheet(null)} onSent={async (body) => { if (await act(() => post("/broadcasts", body), "Emergency message sent")) setSheet(null); }} />}
+    </div>
+  );
+}
+
+function PhoneTop({ name, onLogout }: { name?: string; onLogout: () => void }) {
+  return <header className="ph-top"><span className="ph-mark" aria-hidden /><b>Signmaster</b><span className="ph-who">{name}</span><button className="ph-link" onClick={onLogout}>Sign out</button></header>;
+}
+
+function Live({ b, canClear, onClear }: { b: Summary["broadcasts"][number]; canClear: boolean; onClear: () => void }) {
+  const [sure, setSure] = useState(false);
+  return <section className={`ph-live lvl-${b.level}`} role="alert">
+    <span className="ph-live-tag">Showing now, {ago(b.created_at)}</span>
+    <b>{b.title}</b>{b.message && <p>{b.message}</p>}
+    {canClear && (sure ? <div className="ph-btns"><button className="ph-btn" onClick={() => setSure(false)}>Keep showing</button><button className="ph-btn light" onClick={onClear}>Yes, clear it</button></div>
+      : <button className="ph-btn light" onClick={() => setSure(true)}>Clear from screens</button>)}
+  </section>;
+}
+
+function ScreenRow({ p, can, act }: { p: Summary["players"]["attention"][number]; can: Summary["can"]; act: (fn: () => Promise<any>, ok: string) => Promise<boolean> }) {
+  const [open, setOpen] = useState(false);
+  const [shot, setShot] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  const cmd = (command: string, ok: string) => act(() => post(`/players/${p.id}/commands`, { command }), ok);
+  const screenshot = async () => {
+    const before = p.screenshot_at;
+    if (!(await cmd("screenshot", "Asked the screen for a screenshot"))) return;
+    setWaiting(true);
+    for (let i = 0; i < 12; i++) {
+      await new Promise((r) => setTimeout(r, 2500));
+      const cur = await get<any>(`/players/${p.id}`).catch(() => null);
+      if (cur?.screenshot_at && cur.screenshot_at !== before) { setShot(`/api/v1/players/${p.id}/screenshot?t=${Date.now()}`); break; }
+    }
+    setWaiting(false);
+  };
+  return <li className="ph-screen">
+    <button className="ph-row ph-row-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <span className={`ph-dot ${p.online ? "warn" : "off"}`} aria-hidden />
+      <div><b>{p.name}</b><span className="ph-muted">{p.online ? p.problems.join("; ") : (p.last_seen ? `Offline, last seen ${ago(p.last_seen)}` : "Hasn't connected yet")}{p.site ? ` · ${p.site}` : ""}</span></div>
+      <span className="ph-chev" aria-hidden>{open ? "−" : "+"}</span>
+    </button>
+    {open && <div className="ph-screen-actions">
+      {!p.online && <p className="ph-muted">Commands wait until the screen is back online. Check its power and network.</p>}
+      {can.commands && <div className="ph-btns wrap">
+        <button className="ph-btn" onClick={() => cmd("reload", "Reload sent")}>Reload content</button>
+        <button className="ph-btn" onClick={() => cmd("identify", "Showing the screen's name on it")}>Show name on screen</button>
+        {p.online && <button className="ph-btn" disabled={waiting} onClick={screenshot}>{waiting ? "Waiting for screenshot…" : "See the screen"}</button>}
+        {can.reboot && <button className="ph-btn" onClick={() => cmd("reboot", "Restart sent")}>Restart device</button>}
+      </div>}
+      {(shot || (p.has_screenshot && !waiting)) && <img className="ph-shot" src={shot || `/api/v1/players/${p.id}/screenshot`} alt={`Screenshot of ${p.name}`} />}
+      {!shot && p.has_screenshot && <span className="ph-muted">Screenshot from {ago(p.screenshot_at)}</span>}
+    </div>}
+  </li>;
+}
+
+function BroadcastSheet({ s, start, onClose, onSent }: { s: Summary; start?: Summary["presets"][number]; onClose: () => void; onSent: (body: any) => void }) {
+  const [preset, setPreset] = useState(start || null);
+  const [title, setTitle] = useState(start?.title || "");
+  const [message, setMessage] = useState(start?.message || "");
+  const [level, setLevel] = useState(start?.level || "warning");
+  const [where, setWhere] = useState<string>("all");
+  const [sure, setSure] = useState(false);
+  const pick = (p: Summary["presets"][number] | null) => { setPreset(p); setTitle(p?.title || ""); setMessage(p?.message || ""); setLevel(p?.level || "warning"); setSure(false); };
+  const chosen = preset !== null;
+  const whereLabel = where === "all" ? "every screen" : `screens at ${s.sites.find((x) => String(x.id) === where)?.name}`;
+  return <div className="ph-sheet-bg" onClick={onClose}>
+    <div className="ph-sheet" role="dialog" aria-modal="true" aria-label="Send an emergency message" onClick={(e) => e.stopPropagation()}>
+      <div className="ph-sheet-head"><b>Emergency message</b><button className="ph-link" onClick={onClose}>Cancel</button></div>
+      {!chosen ? <>
+        <div className="ph-presets">{s.presets.map((p) => <button key={p.key} className={`ph-preset lvl-${p.level}`} onClick={() => pick(p)}><b>{p.title}</b><span>{p.message}</span></button>)}</div>
+        <button className="ph-btn wide" onClick={() => pick({ key: "custom", title: "", level: "warning", message: "", style: { layout: "banner" } })}>Write my own</button>
+      </> : <>
+        <label className="ph-field">Heading<input value={title} onChange={(e) => { setTitle(e.target.value); setSure(false); }} maxLength={200} /></label>
+        <label className="ph-field">Message<textarea rows={3} value={message} onChange={(e) => { setMessage(e.target.value); setSure(false); }} maxLength={2000} /></label>
+        <label className="ph-field">Show on<select value={where} onChange={(e) => { setWhere(e.target.value); setSure(false); }}>
+          <option value="all">Every screen</option>{s.sites.map((x) => <option key={x.id} value={x.id}>Screens at {x.name}</option>)}</select></label>
+        {!sure ? <button className="ph-emergency" disabled={!title.trim()} onClick={() => setSure(true)}>Send to {whereLabel}</button>
+          : <div className="ph-confirm"><p>This covers {whereLabel} straight away, until you clear it.</p>
+            <button className="ph-emergency" onClick={() => onSent({ title: title.trim(), message, level, style: preset?.style || { layout: "banner" }, scope: where === "all" ? "all" : "sites", target_ids: where === "all" ? [] : [Number(where)] })}>Yes, send it now</button></div>}
+        <button className="ph-link back" onClick={() => pick(null)}>Choose a different message</button>
+      </>}
+    </div>
+  </div>;
+}

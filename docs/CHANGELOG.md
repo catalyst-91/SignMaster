@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Phone view.** Open `/m` on a phone for the urgent things: which screens are offline or have a
+  problem (reload, show name, screenshot, restart), send or clear an emergency message for every
+  screen or one site, flip condition switches, and approve or reject waiting content. It can be
+  added to the home screen like an app, and uses the same sign-in and permissions as the dashboard.
 - **Writing help in the Studio.** Text and tickers get a **Help me write** button: write new
   wording from a short description (sized to fit the box), make text shorter, friendlier or bolder,
   fix spelling, or translate it, with three suggestions to pick from. It uses Claude through an

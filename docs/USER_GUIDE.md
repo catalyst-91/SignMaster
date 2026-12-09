@@ -197,6 +197,25 @@ Other systems, such as a fire panel gateway, can start a message with an API key
 curl -X POST http://<server>:8080/api/v1/broadcasts -H "Authorization: Bearer smd_…" -H "Content-Type: application/json" -d '{"title":"Evacuate now","message":"Use the nearest exit","level":"evacuation","scope":"all","style":{"layout":"fullscreen"}}'
 ```
 
+## On your phone
+
+Open `https://your-server/m` on a phone (or tap **Phone view** at the top of the dashboard) and sign
+in. It shows only the urgent things:
+
+- How many screens are playing, and which ones are offline or have a problem. Tap a screen to
+  reload its content, show its name on it, see a fresh screenshot, or restart it (admins).
+- Any emergency message showing now, with **Clear from screens**.
+- **Send an emergency message**: pick a ready-made message or write your own, choose every screen
+  or one site, then confirm. It covers the screens straight away.
+- Switches from **Conditions**, to turn on and off.
+- Content waiting for approval, with **Approve** and **Reject** (admins).
+
+It refreshes itself every 20 seconds and as things change. To keep it on the home screen, use
+**Add to Home Screen** in Safari's share menu on iPhone, or **Install app** in Chrome's menu on
+Android. Each button needs the same permission as in the dashboard, so a viewer can look but not
+send messages. Use HTTPS so the phone's connection is encrypted, and two-factor sign-in for
+anyone who can send emergency messages.
+
 ## Wayfinding: arrows that point the right way
 
 Arrows on a directions screen depend on where the screen is and which way it faces. Signmaster
