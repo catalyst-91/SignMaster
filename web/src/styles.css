@@ -907,3 +907,18 @@ button.wall-tile:hover { outline: 2px solid #fff6; }
 .ending-row:hover b { text-decoration: underline; }
 .ending-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ending-row .muted { margin-left: auto; white-space: nowrap; font-size: 13px; }
+
+/* Writing help in the Studio */
+.write-help-open { margin: 4px 0 10px; }
+.write-help { margin: 6px 0 12px; padding: 10px; border: 1px solid var(--rule); border-radius: var(--radius-m); background: var(--well); display: flex; flex-direction: column; gap: 8px; }
+.write-help-head { display: flex; align-items: center; justify-content: space-between; font-family: var(--head); }
+.write-help-modes { display: flex; flex-wrap: wrap; gap: 4px; }
+.write-help-modes button { font: inherit; font-size: 12.5px; border: 1px solid var(--rule-strong); background: var(--panel); color: var(--muted); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.write-help-modes button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.write-help .btn.primary { align-self: flex-start; }
+.write-help-err { margin: 0; color: var(--fault); font-size: 13px; }
+.write-help-options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.write-help-options li { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius-s); padding: 8px; }
+.write-help-options span { white-space: pre-wrap; font-size: 14px; line-height: 1.35; }
+.write-help-options .btn { flex: none; }
+.write-help-note { margin: 0; }

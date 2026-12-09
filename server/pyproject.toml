@@ -25,6 +25,7 @@ dependencies = [
   "holidays>=0.57",
   "icalendar>=6.0",
   "recurring-ical-events>=3.3",
+  "anthropic>=2.0",
 ]
 
 [project.optional-dependencies]

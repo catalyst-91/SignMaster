@@ -126,7 +126,7 @@ try {
     await dash.getByText("e2e-teal.png").first().waitFor({ timeout: 20000 });
   });
 
-  let layoutName;
+  let layoutName, cafeUrl;
   await check("a layout is created from a template and opens in the Studio", async () => {
     await dash.goto(BASE + "/studio");
     await dash.getByRole("tab", { name: "Templates" }).click();
@@ -139,6 +139,7 @@ try {
     await dash.getByRole("button", { name: "Create and open" }).click();
     await dash.waitForURL(/\/studio\/\d+/, { timeout: 10000 });
     await dash.getByText("Today's menu").first().waitFor({ timeout: 10000 });
+    cafeUrl = dash.url();
     await dash.waitForTimeout(800);
     await dash.screenshot({ path: join(root, "e2e", "last-studio.png") });
   });
@@ -239,6 +240,47 @@ try {
     const panel = dash.locator(".panel", { hasText: "Coming down soon" });
     await panel.getByText("Counter menu layout").waitFor();
     assert.ok(await panel.getByText(/in [456] days/).isVisible()); // rounding depends on the time of day
+  });
+
+  await check("writing help is off until a key is saved, then suggests text in the Studio", async () => {
+    await dash.goto(BASE + "/settings");
+    const card = dash.locator(".panel", { hasText: "Writing help" });
+    await card.getByText("Anthropic API key").waitFor();
+    assert.ok(await card.getByRole("button", { name: "Save key" }).isDisabled());
+    await dash.goto(cafeUrl);
+    const pickText = async () => {
+      await dash.getByRole("tab", { name: "Layers" }).click();
+      const layers = dash.locator(".layer");
+      await layers.first().waitFor();
+      for (let i = 0; i < await layers.count(); i++) {
+        await layers.nth(i).click();
+        if (await dash.locator("#insp-text").count()) return;
+      }
+      throw new Error("no text element in the layout");
+    };
+    await pickText();
+    assert.equal(await dash.getByRole("button", { name: "Help me write" }).count(), 0);
+    // Anthropic isn't reachable from the test, so the two writing-help calls are answered here.
+    const sent = [];
+    await dash.route("**/api/v1/ai/status", (r) => r.fulfill({ json: { enabled: true } }));
+    await dash.route("**/api/v1/ai/write", (r) => { sent.push(r.request().postDataJSON()); r.fulfill({ json: { options: ["Fresh today", "Made this morning", "Baked fresh daily"] } }); });
+    await dash.goto(cafeUrl);
+    await pickText();
+    const before = await dash.locator("#insp-text").inputValue();
+    await dash.getByRole("button", { name: "Help me write" }).click();
+    await dash.getByRole("button", { name: "Shorter" }).click();
+    await dash.getByRole("button", { name: "Get ideas" }).click();
+    const opt = dash.locator(".write-help-options li", { hasText: "Made this morning" });
+    await opt.waitFor();
+    assert.equal(sent[0].mode, "shorter");
+    assert.equal(sent[0].text, before);
+    assert.equal(sent[0].layout_name, layoutName);
+    assert.ok(sent[0].box.w > 0 && sent[0].box.font_size > 0);
+    await dash.screenshot({ path: join(root, "e2e", "last-write-help.png") });
+    await opt.getByRole("button", { name: "Use this" }).click();
+    assert.equal(await dash.locator("#insp-text").inputValue(), "Made this morning");
+    await dash.unroute("**/api/v1/ai/status");
+    await dash.unroute("**/api/v1/ai/write");
   });
 
   await check("a switch condition is added, its private link shown once, and it turns on", async () => {

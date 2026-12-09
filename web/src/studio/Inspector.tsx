@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApi } from "../api";
 import { ANIMS, BOXISH, FONTS, TEXTISH, type Doc, type El } from "./catalog";
+import { WriteHelp, WriteHelpCtx } from "./WriteHelp";
 
 interface Props {
   doc: Doc; meta: any; sel: El[]; write: boolean; media: any[]; playlists: any[]; datasources: any[]; presets: [string, number, number][];
@@ -26,6 +27,7 @@ export function Inspector(p: Props) {
   const dsFor = (kinds: string[]) => p.datasources.filter((d) => kinds.includes(d.kind));
 
   return (
+    <WriteHelpCtx.Provider value={{ doc: p.doc, layoutName: p.meta?.name || "" }}>
     <fieldset disabled={!write} className="insp">
       <div className="insp-head">
         {multi ? <b>{sel.length} elements</b> : <input className="input" value={e.name || ""} onChange={(ev) => p.onEls((x) => { x.name = ev.target.value; })} aria-label="Element name" />}
@@ -73,6 +75,7 @@ export function Inspector(p: Props) {
 
       {textish && <Section title="Text">
         {!multi && e.type === "text" && <textarea id="insp-text" className="input" rows={3} value={pr.text || ""} onChange={(ev) => setProp("text", ev.target.value)} aria-label="Text" />}
+        {!multi && e.type === "text" && write && <WriteHelp el={e} text={pr.text || ""} kind="text" onUse={(t) => setProp("text", t)} />}
         <FontPicker value={st.fontFamily || FONTS[0][0]} onChange={(v) => setStyle("fontFamily", v)} />
         <div className="grid2">
           <Num label="Size" v={st.fontSize || 40} on={(v) => setStyle("fontSize", Math.max(6, v))} />
@@ -107,6 +110,7 @@ export function Inspector(p: Props) {
         <p className="muted small">Exit animations play when the element's timeline ends. Use Preview to see them.</p>
       </Section>
     </fieldset>
+    </WriteHelpCtx.Provider>
   );
 }
 
@@ -175,6 +179,7 @@ function Content({ e, pr, setProp, media, playlists, dsFor }: { e: El; pr: any; 
         <p className="muted small">Post images load from the social network, so they need internet access; text is kept for offline playback.</p></>;
       case "qr": return <label className="insp-row">Link or text<input className="input" value={pr.data || ""} onChange={(ev) => setProp("data", ev.target.value)} /></label>;
       case "ticker": return <><textarea className="input" rows={2} value={pr.text || ""} onChange={(ev) => setProp("text", ev.target.value)} aria-label="Ticker text" />
+        <WriteHelp el={e} text={pr.text || ""} kind="ticker" onUse={(t) => setProp("text", t.replace(/\s*\n\s*/g, " "))} />
         <DS kinds={["rss", "google_sheet", "json_url", "push"]} hint="Optional: use headlines from a feed instead of fixed text." />
         <div className="grid2"><Num label="Speed (px/s)" v={pr.speed || 120} on={(v) => setProp("speed", v)} /><label className="insp-row">Separator<input className="input" value={pr.separator ?? "  •  "} onChange={(ev) => setProp("separator", ev.target.value)} /></label></div></>;
       case "rss": return <><DS kinds={["rss"]} /><Num label="Seconds per headline" v={pr.rotate_s || 10} on={(v) => setProp("rotate_s", v)} />

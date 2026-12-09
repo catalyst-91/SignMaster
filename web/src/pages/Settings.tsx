@@ -4,6 +4,7 @@ import { useAuth } from "../auth";
 import { Field, PageHead, useAction } from "../ui";
 import { ContentPicker } from "./PlayerOptions";
 import { SecuritySettings, TwoFactorPanel } from "./TwoFactor";
+import { WritingHelpSettings } from "./WritingHelpSettings";
 
 export default function Settings() {
   const { can, me } = useAuth();
@@ -63,6 +64,7 @@ export default function Settings() {
           <TwoFactorPanel />
         </section>
         {admin && data && <SecuritySettings security={data.security} onSaved={reload} />}
+        {admin && <WritingHelpSettings />}
       </div>
     </>
   );
