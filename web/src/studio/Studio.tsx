@@ -7,6 +7,7 @@ import { buildElement, renderLayout, type Widget } from "../../../player/src/ren
 import "../../../player/src/renderer.css";
 import { CATALOG, compatibility, type Doc, type El, type WallGuides, uid } from "./catalog";
 import { Inspector } from "./Inspector";
+import ShareLinks from "./ShareLinks";
 import { drawThumbnail, makeContext, type StudioData } from "./runtime";
 import { PRESETS } from "../pages/StudioList";
 
@@ -291,6 +292,7 @@ export default function Studio() {
   // ------------------------------------------------------------------ UI state
   const [left, setLeft] = useState<"add" | "media" | "layers">("add");
   const [preview, setPreview] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [compat, setCompat] = useState(false);
   const [check, setCheck] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -321,6 +323,7 @@ export default function Studio() {
           <button className={`btn small compat-${worst}`} onClick={() => setCompat(true)}>Compatibility</button>
           {write && <button className="btn small" onClick={() => setImporting(true)}>Import design</button>}
           {meta.approval_status === "pending" && can("content.approve") && <button className="btn small" onClick={() => run(() => post(`/layouts/${id}/approve`), "Approved").then(() => setMeta({ ...meta, approval_status: "approved" }))}>Approve</button>}
+          <button className="btn small" onClick={() => setSharing(true)}>Share preview</button>
           <button className="btn primary small" onClick={() => setPreview(true)}>Preview</button>
         </div>
       </header>
@@ -385,6 +388,7 @@ export default function Studio() {
       <Timeline doc={doc} duration={meta.duration_ms} sel={sel} onSelect={(i) => setSel(expandGroups([i]))} write={write}
         onChange={(eid, start, end) => patchEls([eid], (x) => { x.timeline = { start_ms: start, end_ms: end }; })} onDuration={(ms) => setMeta({ ...meta, duration_ms: ms })} />
 
+      {sharing && <ShareLinks layoutId={Number(id)} canWrite={write} unsaved={saveState !== "saved"} onClose={() => setSharing(false)} />}
       {preview && <Preview ctx={ctx} layout={{ id: Number(id), name: meta.name, width: meta.width, height: meta.height, duration_ms: meta.duration_ms, document: doc }} onClose={() => setPreview(false)} />}
       {compat && <Modal title="Compatibility preview" onClose={() => setCompat(false)} footer={<button className="btn primary" onClick={() => setCompat(false)}>Close</button>}>
         <p className="muted" style={{ marginTop: 0 }}>Based on each platform's documented limits. It is guidance, not a hardware test: check important layouts on a real player.</p>
