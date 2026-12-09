@@ -67,6 +67,7 @@ export class CastReceiver {
 
   /** A setup message from the guest. */
   async signal(session: string, msg: any) {
+    console.debug(`screen sharing: ${msg?.type} for ${session}${this.cfg ? "" : " ignored (sharing is off here)"}`);
     if (!this.cfg) return;
     try {
       if (msg.type === "offer") {
@@ -93,6 +94,7 @@ export class CastReceiver {
     pc.onicecandidate = (e) => { if (e.candidate) this.send({ type: "candidate", candidate: e.candidate.toJSON() }); };
     pc.ontrack = (e) => this.show(e.streams[0] || new MediaStream([e.track]));
     pc.onconnectionstatechange = () => {
+      console.debug(`screen sharing: connection ${pc.connectionState}`);
       if (pc !== this.pc) return;
       if (pc.connectionState === "connected") this.send({ type: "playing" });
       if (pc.connectionState === "failed" || pc.connectionState === "closed") this.stop("connection " + pc.connectionState);

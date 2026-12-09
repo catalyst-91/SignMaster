@@ -59,6 +59,7 @@ export default function CastGuest() {
       stream.getVideoTracks()[0]?.addEventListener("ended", () => void finish(true));
       pc.onicecandidate = (e) => { if (e.candidate) void signal({ type: "candidate", candidate: e.candidate.toJSON() }); };
       pc.onconnectionstatechange = () => {
+        console.debug(`screen sharing: connection ${pc.connectionState}`);
         if (pc.connectionState === "failed") void finish(true, "Your device couldn't reach the screen. Make sure you're on the same Wi-Fi as the screen, then try again.");
       };
       const offer = await pc.createOffer();

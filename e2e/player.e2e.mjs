@@ -165,12 +165,16 @@ try {
       };
     });
     const guest = await guestCtx.newPage();
+    const trail = [];
+    const note = (who) => (m) => { const t = m.text(); if (/screen sharing|cast|RTC|ICE/i.test(t)) trail.push(`${who}: ${t}`); };
+    guest.on("console", note("guest"));
+    pageB.on("console", note("player"));
     await guest.goto(`${BASE}/cast?code=${on.code}`);
     await guest.getByLabel(/Your name/).fill("Sam");
     await guest.getByRole("button", { name: "Share my screen" }).click();
     await guest.getByText(/Showing on Player B/).waitFor({ timeout: 25000 }).catch(async (e) => {
       const said = await guest.locator(".cg-msg").textContent().catch(() => "");
-      throw new Error(`guest page never showed sharing${said ? `; it said: ${said}` : ""} (${e.message.split("\n")[0]})`);
+      throw new Error(`guest page never showed sharing${said ? `; it said: ${said}` : ""} (${e.message.split("\n")[0]})\n  ${trail.join("\n  ")}`);
     });
     await waitFor(() => pageB.evaluate(() => { const v = document.querySelector(".sm-cast video"); return !!v && v.videoWidth > 0 && !v.paused; }), 15000);
     assert.equal(await pageB.locator(".sm-cast-badge").count(), 0, "badge hides while sharing");
