@@ -35,7 +35,7 @@ export default function StudioList() {
           </div>))}</div>)}
       {tab === "templates" && <TemplateBrowser onPick={(t) => write && setCreate({ template: t })} />}
       {create && <CreateModal template={create.template} onClose={() => setCreate(null)} onCreated={(id) => nav(`/studio/${id}`)} />}
-      {delq && <Confirm text={`Delete ${delq.name}? Playlists and schedules that use it stop showing it.`} onClose={() => setDelq(null)} onYes={() => run(() => del(`/layouts/${delq.id}`), "Layout deleted").then(reload)} />}
+      {delq && <Confirm text={`Delete ${delq.name}? Playlists and schedules that use it stop showing it. You can restore it from Recently deleted for 30 days.`} onClose={() => setDelq(null)} onYes={() => run(() => del(`/layouts/${delq.id}`), "Layout deleted").then(reload)} />}
     </>
   );
 }

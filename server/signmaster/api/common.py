@@ -16,9 +16,10 @@ from ..models import (
 T = TypeVar("T")
 
 
-def get_or_404(db: Session, model: type[T], ident: Any, label: str | None = None) -> T:
+def get_or_404(db: Session, model: type[T], ident: Any, label: str | None = None, deleted: bool = False) -> T:
+    """Fetch by id or 404. Items in Recently deleted count as missing unless deleted=True."""
     obj = db.get(model, ident)
-    if obj is None:
+    if obj is None or (not deleted and getattr(obj, "deleted_at", None) is not None):
         raise HTTPException(404, f"{label or model.__name__} not found")
     return obj
 

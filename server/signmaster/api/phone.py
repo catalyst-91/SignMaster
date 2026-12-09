@@ -61,7 +61,7 @@ def summary(actor: Actor = Depends(require("players.read")), db: Session = Depen
     pending = []
     if actor.can("content.approve"):
         for kind, model in (("media", MediaAsset), ("layout", Layout), ("playlist", Playlist)):
-            for o in db.scalars(select(model).where(model.approval_status == "pending").order_by(model.id.desc()).limit(30)):
+            for o in db.scalars(select(model).where(model.approval_status == "pending", model.deleted_at.is_(None)).order_by(model.id.desc()).limit(30)):
                 thumb = None
                 if kind == "media" and o.thumbnail_path:
                     thumb = f"/api/v1/media/{o.id}/thumbnail?v={o.version}"

@@ -107,6 +107,9 @@ class _Collector:
         if m is None:
             self.warnings.append(f"media {media_id} is missing")
             return False
+        if m.deleted_at is not None:
+            self.warnings.append(f"{m.name!r} is in Recently deleted")
+            return False
         if m.status != "ready":
             self.warnings.append(f"media '{m.name}' is not ready ({m.status})")
             return False
@@ -150,6 +153,9 @@ class _Collector:
         lay = self.db.get(Layout, layout_id)
         if lay is None:
             self.warnings.append(f"layout {layout_id} is missing")
+            return False
+        if lay.deleted_at is not None:
+            self.warnings.append(f"{lay.name!r} is in Recently deleted")
             return False
         if lay.expires_at and lay.expires_at < self.now:
             self.warnings.append(f"layout '{lay.name}' has expired")
@@ -200,6 +206,9 @@ class _Collector:
         pl = self.db.get(Playlist, playlist_id)
         if pl is None:
             self.warnings.append(f"playlist {playlist_id} is missing")
+            return False
+        if pl.deleted_at is not None:
+            self.warnings.append(f"{pl.name!r} is in Recently deleted")
             return False
         if not self._approved(pl, "playlist"):
             return False

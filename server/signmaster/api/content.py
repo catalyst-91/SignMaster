@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import recommend
+from .. import trash
 from ..audit import audit
 from ..integrations import SECRET_KEYS
 
@@ -65,9 +66,9 @@ def _set_items(db: Session, pl: Playlist, items: list[PlaylistItemIn]) -> None:
         if it.transition not in TRANSITIONS or it.fit not in FITS:
             raise HTTPException(422, "Invalid transition or fit")
         if it.item_type == "media":
-            if it.media_id is None or db.get(MediaAsset, it.media_id) is None:
+            if it.media_id is None or not trash.is_alive(db.get(MediaAsset, it.media_id)):
                 raise HTTPException(422, f"Unknown media {it.media_id}")
-        elif it.layout_id is None or db.get(Layout, it.layout_id) is None:
+        elif it.layout_id is None or not trash.is_alive(db.get(Layout, it.layout_id)):
             raise HTTPException(422, f"Unknown layout {it.layout_id}")
         pl.items.append(PlaylistItem(position=i, item_type=it.item_type, media_id=it.media_id if it.item_type == "media" else None,
                                      layout_id=it.layout_id if it.item_type == "layout" else None,
@@ -76,7 +77,7 @@ def _set_items(db: Session, pl: Playlist, items: list[PlaylistItemIn]) -> None:
 
 @router.get("/playlists")
 def list_playlists(actor: Actor = Depends(require("content.read")), db: Session = Depends(get_db)):
-    return [ser_playlist(p) for p in db.scalars(select(Playlist).order_by(Playlist.name)) if actor.can_site(p.site_id)]
+    return [ser_playlist(p) for p in db.scalars(select(Playlist).where(trash.alive(Playlist)).order_by(Playlist.name)) if actor.can_site(p.site_id)]
 
 
 @router.post("/playlists", status_code=201)
@@ -130,7 +131,7 @@ def delete_playlist(pid: int, force: bool = False, actor: Actor = Depends(requir
     if used and not force:
         raise HTTPException(409, detail={"message": "Playlist is used by schedules", "schedules": used})
     audit(db, actor, "playlist.delete", "playlist", pid, {"name": pl.name})
-    db.delete(pl)
+    trash.soft_delete(pl, actor.name)
     db.commit()
     content_changed(db)
     return {"ok": True}
@@ -190,7 +191,7 @@ def _validate_doc(doc: dict[str, Any]) -> None:
 
 @router.get("/layouts")
 def list_layouts(templates: bool | None = None, actor: Actor = Depends(require("content.read")), db: Session = Depends(get_db)):
-    stmt = select(Layout).order_by(Layout.updated_at.desc())
+    stmt = select(Layout).where(trash.alive(Layout)).order_by(Layout.updated_at.desc())
     if templates is not None:
         stmt = stmt.where(Layout.is_template.is_(templates))
     return [ser_layout(lay, full=False) for lay in db.scalars(stmt)]
@@ -252,11 +253,11 @@ def duplicate_layout(lid: int, name: str | None = None, as_template: bool = Fals
 def delete_layout(lid: int, force: bool = False, actor: Actor = Depends(require("content.write")), db: Session = Depends(get_db)):
     lay = get_or_404(db, Layout, lid, "Layout")
     used_s = [s.name for s in db.scalars(select(Schedule).where(Schedule.layout_id == lid))]
-    used_p = [p.name for p in db.scalars(select(Playlist).join(PlaylistItem).where(PlaylistItem.layout_id == lid).distinct())]
+    used_p = [p.name for p in db.scalars(select(Playlist).join(PlaylistItem).where(PlaylistItem.layout_id == lid, trash.alive(Playlist)).distinct())]
     if (used_s or used_p) and not force:
         raise HTTPException(409, detail={"message": "Layout is in use", "schedules": used_s, "playlists": used_p})
     audit(db, actor, "layout.delete", "layout", lid, {"name": lay.name})
-    db.delete(lay)
+    trash.soft_delete(lay, actor.name)
     db.commit()
     content_changed(db)
     return {"ok": True}
@@ -296,7 +297,7 @@ SUMMARY_KEYS = ("key", "name", "category", "width", "height", "description", "bu
 
 def _custom_templates(db: Session, full: bool) -> list[dict[str, Any]]:
     out = []
-    for lay in db.scalars(select(Layout).where(Layout.is_template.is_(True))):
+    for lay in db.scalars(select(Layout).where(Layout.is_template.is_(True), trash.alive(Layout))):
         d = {**ser_layout(lay, full=full), "key": f"layout:{lay.id}", "category": lay.template_category, "builtin": False,
              "orientation": "portrait" if lay.height > lay.width else "landscape",
              "purpose": (lay.template_category or "").lower() or None, "tags": [], "needs": []}

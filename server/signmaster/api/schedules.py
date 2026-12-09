@@ -68,7 +68,7 @@ class ScheduleIn(BaseModel):
 def _validate_refs(db: Session, body: ScheduleIn) -> None:
     ref = {"playlist": (Playlist, body.playlist_id), "layout": (Layout, body.layout_id),
            "media": (MediaAsset, body.media_id)}.get(body.content_type)
-    if ref and (ref[1] is None or db.get(ref[0], ref[1]) is None):
+    if ref and (ref[1] is None or getattr(db.get(ref[0], ref[1]), "deleted_at", 1) is not None):
         raise HTTPException(422, f"{body.content_type} not found")
     if not body.player_ids and not body.group_ids:
         raise HTTPException(422, "Select at least one player or group")

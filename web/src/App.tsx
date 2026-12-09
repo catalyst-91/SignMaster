@@ -27,6 +27,7 @@ import QrTool from "./pages/QrTool";
 import Notifications from "./pages/Notifications";
 import Walls from "./pages/Walls";
 import Conditions from "./pages/Conditions";
+import Trash from "./pages/Trash";
 
 // 24px outline icons (stroke = currentColor), one per section.
 const ICON: Record<string, string> = {
@@ -43,6 +44,7 @@ const ICON: Record<string, string> = {
   "/campaigns": "M5 21V4M5 4h11l-2 4 2 4H5",
   "/conditions": "M4 8h9M17 8h3M4 16h3M11 16h9M15 5v6M9 13v6",
   "/qr": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2zM16 16h2v2h-2z",
+  "/trash": "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6",
   "/emergency": "M12 4 2.5 20h19zM12 10v4M12 17v.5",
   "/deployments": "M12 15V4M7 9l5-5 5 5M4 15v4h16v-4",
   "/reports": "M5 20V10M12 20V4M19 20v-7",
@@ -64,7 +66,7 @@ const NAV: { group: string; items: { to: string; label: string; perm?: string }[
   { group: "Operate", items: [{ to: "/", label: "Dashboard" }, { to: "/monitoring", label: "Monitoring wall" }, { to: "/players", label: "Players" },
     { to: "/displays", label: "Displays" }, { to: "/walls", label: "Screen walls" }, { to: "/sites", label: "Sites and groups" }] },
   { group: "Content", items: [{ to: "/media", label: "Media library" }, { to: "/studio", label: "Studio" }, { to: "/playlists", label: "Playlists" },
-    { to: "/schedule", label: "Schedule" }, { to: "/conditions", label: "Conditions" }, { to: "/campaigns", label: "Campaigns" }, { to: "/qr", label: "QR codes" }] },
+    { to: "/schedule", label: "Schedule" }, { to: "/conditions", label: "Conditions" }, { to: "/campaigns", label: "Campaigns" }, { to: "/qr", label: "QR codes" }, { to: "/trash", label: "Recently deleted" }] },
   { group: "Respond", items: [{ to: "/emergency", label: "Emergency messages" }] },
   { group: "Deliver", items: [{ to: "/deployments", label: "Deployments" }, { to: "/reports", label: "Reports" }] },
   { group: "Administer", items: [{ to: "/users", label: "Users", perm: "users.manage" }, { to: "/notifications", label: "Notifications", perm: "system.manage" }, { to: "/integrations", label: "Integrations", perm: "integrations.manage" },
@@ -130,6 +132,7 @@ export default function App() {
               <Route path="/system" element={<System />} />
               <Route path="/emergency" element={<Broadcasts />} />
               <Route path="/qr" element={<QrTool />} />
+              <Route path="/trash" element={<Trash />} />
               <Route path="*" element={<Navigate to="/" />} />
             </Routes>
           </main>

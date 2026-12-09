@@ -135,6 +135,16 @@ or schedule, and anything waiting for approval, under **Coming down soon**. The 
 the Studio mark items ending within two weeks, and expired ones. To get this by email or in Teams
 or Slack every Monday, tick **Monday digest** on a notification channel.
 
+## Recently deleted
+
+Deleting media, a layout or a playlist moves it to **Recently deleted** (under **Content**) for 30
+days. While it's there it's hidden everywhere and screens stop showing it, but the playlists and
+schedules that use it are left alone. Press **Restore** and everything goes back to how it was.
+
+After 30 days it's removed for good, along with any playlist entries and schedules that still use
+it. Admins can press **Delete forever** to remove something sooner, or **Delete everything here**.
+Editors can restore but can't delete forever.
+
 ## Conditional content: weather, data, switches and sensors
 
 A schedule can wait for a condition: show umbrellas when it rains, hot drinks below 15°C, a
