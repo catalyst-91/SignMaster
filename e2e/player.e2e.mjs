@@ -143,6 +143,43 @@ try {
     await pageB.getByText("UPDATED AFTER RECONNECT").waitFor({ timeout: 40000 });
   });
 
+  await check("a guest shares a screen to player B over WebRTC and staff end it", async () => {
+    const on = await api("POST", `/api/v1/players/${pairIds.B}/cast`, { enabled: true, minutes: 30, show_code: true });
+    // the code and QR appear in the corner of the screen
+    await pageB.locator(".sm-cast-badge .sm-cast-code").filter({ hasText: on.code.slice(0, 3) }).waitFor({ timeout: 40000 });
+    await pageB.locator(".sm-cast-qr svg").waitFor({ timeout: 10000 });
+    const guestCtx = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+    // Headless Chromium has no screen picker, so the guest "screen" is a moving canvas. Everything after the
+    // picker (offer, answer, network candidates, the video reaching the player) is the real path.
+    await guestCtx.addInitScript(() => {
+      navigator.mediaDevices.getDisplayMedia = async () => {
+        const c = document.createElement("canvas"); c.width = 640; c.height = 360;
+        const g = c.getContext("2d"); let n = 0;
+        setInterval(() => { g.fillStyle = "#0a7"; g.fillRect(0, 0, 640, 360); g.fillStyle = "#fff"; g.fillRect((n += 8) % 600, 150, 40, 40); }, 40);
+        return c.captureStream(25);
+      };
+    });
+    const guest = await guestCtx.newPage();
+    await guest.goto(`${BASE}/cast?code=${on.code}`);
+    await guest.getByLabel(/Your name/).fill("Sam");
+    await guest.getByRole("button", { name: "Share my screen" }).click();
+    await guest.getByText(/Showing on Player B/).waitFor({ timeout: 20000 });
+    await waitFor(() => pageB.evaluate(() => { const v = document.querySelector(".sm-cast video"); return !!v && v.videoWidth > 0 && !v.paused; }), 15000);
+    assert.equal(await pageB.locator(".sm-cast-badge").count(), 0, "badge hides while sharing");
+    const st = await api("GET", `/api/v1/players/${pairIds.B}/cast`);
+    assert.equal(st.guest?.name, "Sam");
+    // staff turn sharing off: the screen goes back to its content and the guest page says so
+    await api("POST", `/api/v1/players/${pairIds.B}/cast`, { enabled: false });
+    await waitFor(async () => (await pageB.locator(".sm-cast").count()) === 0, 10000);
+    await guest.getByText(/stopped/).waitFor({ timeout: 10000 });
+    await guestCtx.close();
+  });
+
+  await check("a wrong sharing code is refused", async () => {
+    const r = await fetch(BASE + "/api/v1/cast/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: "000000" }) });
+    assert.equal(r.status, 404);
+  });
+
   await browser.close();
 } finally {
   try { await stopServer(); } catch {}

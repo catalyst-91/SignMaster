@@ -30,6 +30,7 @@ export interface Manifest {
     default_playlist_id: number | null; sync: { group_id: number; epoch_ms: number } | null;
     manual_display: { state: string; until_ms: number | null } | null;
     takeover?: { type: string; id: number; name?: string; until_ms: number } | null; heartbeat_interval: number;
+    cast?: { enabled: boolean; show_code: boolean; code: string | null; until_ms: number | null; airplay?: boolean } | null;
     maintenance: Record<string, any>; wall: WallConfig; idle_message?: string;
     fallback?: { type: string; id: number } | null; screensaver?: Screensaver; wayfinding?: any; touch?: Record<string, any>;
     audio?: { output?: string; mute?: boolean };

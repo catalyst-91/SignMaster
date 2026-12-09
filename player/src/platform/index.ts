@@ -31,6 +31,8 @@ export interface NativeBridge {
   peerFetch?(url: string, key: string, start: number, end: number): Promise<{ status: number; data: ArrayBuffer | null }>;
   /** Register the function that reads cached file slices for other players. */
   onPeerRead?(handler: (sha: string, start: number, end: number) => Promise<{ size: number; data: ArrayBuffer } | null>): void;
+  /** AirPlay receiving through a helper app (Linux players with UxPlay installed): start or stop it. */
+  airplay?(enabled: boolean, name: string): Promise<{ running: boolean; error?: string }>;
   serverUrl?(): string | null; // pre-provisioned server URL
   enrollmentKey?(): string | null; // pre-provisioned bulk enrolment key
 }

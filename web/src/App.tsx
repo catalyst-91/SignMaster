@@ -5,6 +5,7 @@ import { AuthCtx, Me } from "./auth";
 import Login from "./pages/Login";
 import Phone from "./pages/Phone";
 import PreviewLink from "./pages/PreviewLink";
+import CastGuest from "./pages/CastGuest";
 import { MfaGate } from "./pages/TwoFactor";
 import Dashboard from "./pages/Dashboard";
 import Players from "./pages/Players";
@@ -86,6 +87,7 @@ export default function App() {
   const can = (p: string) => !!me?.permissions.includes(p);
 
   if (loc.pathname.startsWith("/preview/")) return <PreviewLink token={loc.pathname.slice("/preview/".length)} />;
+  if (loc.pathname === "/cast") return <CastGuest />;
   if (me === undefined) return null;
   if (me === null) return <Login onLogin={refresh} />;
   if (me.mfa_enrol_required) return <MfaGate onDone={refresh} onLogout={logout} />;

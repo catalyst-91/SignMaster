@@ -66,7 +66,7 @@ jobs:
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
         run: |
           cd platforms/electron && npm install && npm test
-          if [ -n "$CSC_LINK" ]; then npm run dist:mac; else unset CSC_LINK CSC_KEY_PASSWORD; CSC_IDENTITY_AUTO_DISCOVERY=false npm run bundle && npx electron-builder --mac dmg zip --x64 --arm64 -c.mac.identity=-; fi
+          if [ -n "$CSC_LINK" ]; then npm run dist:mac; else unset CSC_LINK CSC_KEY_PASSWORD; CSC_IDENTITY_AUTO_DISCOVERY=false npm run bundle && npx electron-builder --mac dmg zip --x64 --arm64 -c.mac.identity=null; fi
       - name: Check the macOS apps and start the Apple silicon one
         if: runner.os == 'macOS'
         shell: bash

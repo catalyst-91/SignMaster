@@ -304,13 +304,16 @@ def build_manifest(db: Session, player: Player) -> dict[str, Any]:
         else:
             col.warnings.append("show-now content unavailable")
 
+    from .cast import manifest_entry as _cast_entry
+    cast = _cast_entry(player)
+
     body = {
         "protocol": PROTOCOL_VERSION,
         "player": {
             "id": player.id, "name": player.name, "timezone": tz, "orientation": player.orientation,
             "resolution_override": player.resolution_override, "volume": player.volume,
             "default_playlist_id": player.default_playlist_id, "sync": sync, "manual_display": manual,
-            "takeover": takeover,
+            "takeover": takeover, "cast": cast,
             "heartbeat_interval": get_settings().heartbeat_interval, "maintenance": player.maintenance or {},
             "wall": player.wall or {},
             "idle_message": get_setting(db, "idle_message"),

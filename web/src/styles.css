@@ -1100,3 +1100,47 @@ body.phone-body { background: var(--ink); }
 .wn code { font-size: .92em; padding: 1px 4px; border-radius: 4px; background: var(--hover); }
 .wn-update.boxed { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--rule); }
 .wn details summary { cursor: pointer; margin: 6px 0; }
+
+/* Guest screen sharing page (public, opened from the code on a screen) */
+.cg-page { min-height: 100vh; background: var(--ink); color: var(--text); display: flex; align-items: center; justify-content: center; padding: 24px 16px; box-sizing: border-box; }
+.cg-card { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--rule); border-radius: 16px; padding: 28px 26px; box-shadow: 0 24px 60px -36px rgba(36,32,74,.45); }
+.cg-card h1 { margin: 0 0 6px; font-size: 24px; }
+.cg-sub { margin: 0 0 20px; color: var(--muted); line-height: 1.45; }
+.cg-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-weight: 600; font-size: 14px; }
+.cg-opt { font-weight: 400; color: var(--muted); }
+.cg-field input { font: inherit; font-weight: 400; color: var(--text); background: var(--field); border: 1px solid var(--rule-strong); border-radius: 10px; padding: 11px 12px; }
+.cg-field input[inputmode="numeric"] { font-size: 26px; letter-spacing: .14em; font-variant-numeric: tabular-nums; font-weight: 700; }
+.cg-btn { width: 100%; font: inherit; font-weight: 700; padding: 13px 18px; border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-ink); cursor: pointer; margin-top: 4px; }
+.cg-btn:disabled { opacity: .65; cursor: default; }
+.cg-stop { background: var(--fault); color: #fff; }
+.cg-btn:focus-visible, .cg-field input:focus-visible { outline: 2px solid var(--berry); outline-offset: 2px; }
+.cg-msg { margin: 0 0 12px; color: var(--fault-text); line-height: 1.4; }
+.cg-foot { margin: 16px 0 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.cg-live { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.cg-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 4px rgba(31,157,97,.18); }
+@media (prefers-reduced-motion: no-preference) { .cg-dot { animation: cg-pulse 1.6s ease-in-out infinite; } }
+@keyframes cg-pulse { 50% { box-shadow: 0 0 0 8px rgba(31,157,97,.05); } }
+
+/* Guest screen sharing controls (Players page and phone view) */
+.cast-panel { display: flex; flex-direction: column; gap: 12px; margin: 8px 0 4px; max-width: 560px; }
+.cast-panel .muted { margin: 0; }
+.cast-field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
+.cast-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.cast-chips button { font: inherit; font-weight: 500; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--rule-strong); background: var(--panel); color: var(--text); cursor: pointer; }
+.cast-chips button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.cast-check { display: flex; gap: 8px; align-items: flex-start; line-height: 1.35; }
+.cast-check input { margin-top: 3px; }
+.cast-panel > .btn { align-self: flex-start; }
+.cast-state { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.cast-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--live); align-self: center; }
+.cast-dot.live { box-shadow: 0 0 0 4px rgba(31,157,97,.2); }
+.cast-code-row { display: flex; gap: 16px; align-items: center; background: var(--panel-2); border-radius: 12px; padding: 12px; }
+.cast-qr { width: 112px; height: 112px; border-radius: 6px; background: #fff; flex: none; }
+.cast-code-row > div { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; min-width: 0; }
+.cast-code { font-size: 30px; font-weight: 800; letter-spacing: .12em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.cast-url { color: var(--muted); font-size: 13px; word-break: break-all; margin-bottom: 4px; }
+.cast-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.cast-warn { margin: 0; color: var(--warn-text); }
+.cast-panel.compact .btn { min-height: 44px; }
+.ph-dot.on { background: var(--live); }
+.ph-dot.live { background: var(--live); box-shadow: 0 0 0 4px rgba(31,157,97,.22); }

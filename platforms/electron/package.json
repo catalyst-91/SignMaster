@@ -25,6 +25,7 @@
   },
   "build": {
     "appId": "io.signmaster.player",
+    "afterPack": "./adhoc-sign.cjs",
     "files": [
       "main.js",
       "preload.js",
