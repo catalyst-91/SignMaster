@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- New guide: [Run SIGNMASTER in the cloud](install/cloud-docker.md), with a ready-made Compose file
+  and Caddyfile (`packaging/docker/cloud/`) that give the server automatic HTTPS for players at
+  other sites.
+- `SIGNMASTER_TRUSTED_PROXIES`: behind a reverse proxy, rate limits and the audit log now use each
+  visitor's real address. Before, every player behind the proxy shared one pairing rate limit.
+
 ## 1.0.0 (8 December 2026)
 
 First major release.

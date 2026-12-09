@@ -5,7 +5,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **126 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **128 passed**, 0 failed |
 | Player unit tests | `cd player && npm test` | **18 passed**, 0 failed |
 | Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
@@ -16,7 +16,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 
 ## What the suites cover
 
-**Server, 126 tests**
+**Server, 128 tests**
 
 | File | Tests | Covers |
 |---|---|---|
@@ -33,7 +33,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_recommend.py` | 9 | Template library validity (243 templates), recommendations, reasons that don't repeat the chosen filters, text size rule, design check, contrast, QR tool, device CORS |
 | `test_schedule_engine.py` | 10 | Priorities, dayparts, overnight windows, holidays, time zones |
 | `test_secrets.py` | 5 | Credentials encrypted at rest (AES-256-GCM), key file permissions, wrong-key handling, migration of existing rows |
-| `test_security.py` | 5 | Argon2id, pairing code alphabet and normalisation, password policy, roles |
+| `test_security.py` | 7 | Argon2id, pairing code alphabet and normalisation, password policy, roles, client address behind trusted proxies |
 | `test_token_renewal.py` | 5 | Instagram and LinkedIn token renewal timing, retries and error reporting (recorded responses) |
 | `test_updates.py` | 18 | Release check, SHA-256 verified downloads, refusing releases without checksums, Windows scheduled-task install, Ubuntu updater switch-over and rollback (code and database), player update commands, update window, the Updates API |
 

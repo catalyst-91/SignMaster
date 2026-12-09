@@ -14,6 +14,8 @@ on this repository, not as public issues.
 - Repeated failed logins lock the account for 15 minutes (5 attempts in 5 minutes by default).
 - Sessions use an `HttpOnly`, `SameSite=Strict` cookie, valid for 12 hours. Set
   `SIGNMASTER_SECURE_COOKIES=true` when the dashboard is served over HTTPS.
+- `X-Forwarded-For` is ignored unless the connection comes from an address listed in
+  `SIGNMASTER_TRUSTED_PROXIES`, so clients can't fake their address to dodge rate limits.
 - Roles: **Admin** (everything), **Editor** (content, schedules, publishing, display control),
   **Viewer** (read only). Users can be limited to particular sites.
 - Every change is written to the audit log (**System → Audit log**).

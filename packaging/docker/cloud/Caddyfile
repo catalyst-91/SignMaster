@@ -1,0 +1,5 @@
+{$SIGNMASTER_DOMAIN} {
+	encode zstd gzip
+	# Caddy forwards websockets (/api/v1/ws and /api/v1/device/ws) automatically.
+	reverse_proxy signmaster:8080
+}

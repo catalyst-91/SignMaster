@@ -16,6 +16,7 @@ Every release publishes these files. The links always point to the newest releas
 | Server for Windows 10/11 and Server 2019+ | [SIGNMASTER-Server-Setup.exe](https://github.com/catalyst-91/SignMaster/releases/latest/download/SIGNMASTER-Server-Setup.exe) | [Windows server](docs/install/windows-server.md) |
 | Server for Ubuntu 22.04/24.04 | [signmaster-server-linux.tar.gz](https://github.com/catalyst-91/SignMaster/releases/latest/download/signmaster-server-linux.tar.gz) | [Ubuntu server](docs/install/ubuntu-server.md) |
 | Server as a Docker image | `docker pull ghcr.io/catalyst-91/signmaster:latest` | [Docker](docs/install/docker.md) |
+| Server in the cloud, screens at other sites | Docker + Caddy for HTTPS | [Cloud server](docs/install/cloud-docker.md) |
 | Player for Windows | [SignmasterPlayer-Setup.exe](https://github.com/catalyst-91/SignMaster/releases/latest/download/SignmasterPlayer-Setup.exe) | [Windows player](docs/install/windows-player.md) |
 | Player for Linux PCs and Raspberry Pi 4/5 | PC: [AppImage](https://github.com/catalyst-91/SignMaster/releases/latest/download/signmaster-player-linux-x86_64.AppImage), [.deb](https://github.com/catalyst-91/SignMaster/releases/latest/download/signmaster-player-linux-amd64.deb); Pi: [AppImage](https://github.com/catalyst-91/SignMaster/releases/latest/download/signmaster-player-linux-arm64.AppImage), [.deb](https://github.com/catalyst-91/SignMaster/releases/latest/download/signmaster-player-linux-arm64.deb) | [Linux player](docs/install/linux-player.md) |
 | Player for Android, Android TV and Philips | [signmaster-player.apk](https://github.com/catalyst-91/SignMaster/releases/latest/download/signmaster-player.apk) | [Android](docs/install/android.md) |
@@ -134,7 +135,7 @@ Full detail: [COMPATIBILITY](docs/COMPATIBILITY.md).
 ## Documentation
 
 - Install: [Windows server](docs/install/windows-server.md), [Ubuntu server](docs/install/ubuntu-server.md),
-  [Docker](docs/install/docker.md), [Windows player](docs/install/windows-player.md),
+  [Docker](docs/install/docker.md), [Cloud server](docs/install/cloud-docker.md), [Windows player](docs/install/windows-player.md),
   [Linux player](docs/install/linux-player.md), [Android](docs/install/android.md),
   [Samsung Tizen](docs/install/samsung-tizen.md), [LG webOS](docs/install/lg-webos.md),
   [BrightSign](docs/install/brightsign.md), [Browser](docs/install/browser-player.md)
