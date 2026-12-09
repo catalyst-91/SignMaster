@@ -33,3 +33,11 @@ signing-keys/
 *.jks
 *.keystore
 e2e/last-updates-tab.png
+
+# Training video build outputs (sources are committed; see training-videos/README.md)
+training-videos/out/
+training-videos/deliverables/
+training-videos/shared/shots/
+training-videos/*/audio/
+training-videos/.skill
+training-videos/render.log
