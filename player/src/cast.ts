@@ -15,6 +15,8 @@ export class CastReceiver {
   layer: HTMLElement | null = null;
   badge: HTMLElement | null = null;
   pending: RTCIceCandidateInit[] = [];
+  /** Candidates that arrived before their session's offer (kept for the latest session only). */
+  early: { session: string; list: RTCIceCandidateInit[] } = { session: "", list: [] };
   name = "";
 
   private airplayOn = false;
@@ -74,11 +76,16 @@ export class CastReceiver {
       if (msg.type === "offer") {
         if (this.session && this.session !== session) this.stop("replaced");
         this.session = session;
+        if (this.early.session === session) this.pending.push(...this.early.list);
+        this.early = { session: "", list: [] };
         this.renderBadge(this.name);
         await this.open(msg.sdp);
       } else if (msg.type === "candidate" && session === this.session) {
         if (this.pc?.remoteDescription) await this.pc.addIceCandidate(msg.candidate);
         else this.pending.push(msg.candidate);
+      } else if (msg.type === "candidate") {
+        if (this.early.session !== session) this.early = { session, list: [] };
+        if (this.early.list.length < 50) this.early.list.push(msg.candidate);
       }
     } catch (e: any) {
       this.log("warn", `screen sharing failed: ${e?.message || e}`);
@@ -93,7 +100,14 @@ export class CastReceiver {
     // Same network only: host candidates are enough, so no STUN or TURN servers are contacted.
     const pc = new RTCPeerConnection({ iceServers: [] });
     this.pc = pc;
-    pc.onicecandidate = (e) => { if (e.candidate) this.send({ type: "candidate", candidate: e.candidate.toJSON() }); };
+    // Candidates go out after the answer, so the guest never gets one before it can use it.
+    let answered = false;
+    const held: RTCIceCandidateInit[] = [];
+    pc.onicecandidate = (e) => {
+      if (!e.candidate) return;
+      if (answered) this.send({ type: "candidate", candidate: e.candidate.toJSON() });
+      else held.push(e.candidate.toJSON());
+    };
     pc.ontrack = (e) => this.show(e.streams[0] || new MediaStream([e.track]));
     pc.onconnectionstatechange = () => {
       console.debug(`screen sharing: connection ${pc.connectionState}`);
@@ -107,6 +121,8 @@ export class CastReceiver {
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
     await this.send({ type: "answer", sdp: pc.localDescription?.sdp });
+    answered = true;
+    for (const c of held.splice(0)) this.send({ type: "candidate", candidate: c });
     console.debug("screen sharing: answer sent");
     this.log("info", "screen sharing: guest connecting");
   }
