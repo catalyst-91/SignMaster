@@ -15,6 +15,8 @@ export class CastReceiver {
   layer: HTMLElement | null = null;
   badge: HTMLElement | null = null;
   pending: RTCIceCandidateInit[] = [];
+  /** Candidates that arrived before their session's offer (kept for the latest session only). */
+  early: { session: string; list: RTCIceCandidateInit[] } = { session: "", list: [] };
   name = "";
 
   private airplayOn = false;
@@ -62,24 +64,32 @@ export class CastReceiver {
 
   private send(msg: any) {
     if (!this.session) return Promise.resolve();
-    return this.api().post(`/api/v1/device/cast/${this.session}/signal`, { msg }).catch(() => undefined);
+    return this.api().post(`/api/v1/device/cast/${this.session}/signal`, { msg })
+      .catch((e) => { console.debug(`screen sharing: sending ${msg.type} failed: ${e?.message || e}`); });
   }
 
   /** A setup message from the guest. */
   async signal(session: string, msg: any) {
+    console.debug(`screen sharing: ${msg?.type} for ${session}${this.cfg ? "" : " ignored (sharing is off here)"}`);
     if (!this.cfg) return;
     try {
       if (msg.type === "offer") {
         if (this.session && this.session !== session) this.stop("replaced");
         this.session = session;
+        if (this.early.session === session) this.pending.push(...this.early.list);
+        this.early = { session: "", list: [] };
         this.renderBadge(this.name);
         await this.open(msg.sdp);
       } else if (msg.type === "candidate" && session === this.session) {
         if (this.pc?.remoteDescription) await this.pc.addIceCandidate(msg.candidate);
         else this.pending.push(msg.candidate);
+      } else if (msg.type === "candidate") {
+        if (this.early.session !== session) this.early = { session, list: [] };
+        if (this.early.list.length < 50) this.early.list.push(msg.candidate);
       }
     } catch (e: any) {
       this.log("warn", `screen sharing failed: ${e?.message || e}`);
+      console.debug(`screen sharing: failed: ${e?.message || e}`);
       this.send({ type: "error", message: "The screen couldn't start showing your screen." });
       this.stop("error");
     }
@@ -90,18 +100,30 @@ export class CastReceiver {
     // Same network only: host candidates are enough, so no STUN or TURN servers are contacted.
     const pc = new RTCPeerConnection({ iceServers: [] });
     this.pc = pc;
-    pc.onicecandidate = (e) => { if (e.candidate) this.send({ type: "candidate", candidate: e.candidate.toJSON() }); };
+    // Candidates go out after the answer, so the guest never gets one before it can use it.
+    let answered = false;
+    const held: RTCIceCandidateInit[] = [];
+    pc.onicecandidate = (e) => {
+      if (!e.candidate) return;
+      if (answered) this.send({ type: "candidate", candidate: e.candidate.toJSON() });
+      else held.push(e.candidate.toJSON());
+    };
     pc.ontrack = (e) => this.show(e.streams[0] || new MediaStream([e.track]));
     pc.onconnectionstatechange = () => {
+      console.debug(`screen sharing: connection ${pc.connectionState}`);
       if (pc !== this.pc) return;
       if (pc.connectionState === "connected") this.send({ type: "playing" });
       if (pc.connectionState === "failed" || pc.connectionState === "closed") this.stop("connection " + pc.connectionState);
     };
+    console.debug("screen sharing: answering");
     await pc.setRemoteDescription({ type: "offer", sdp });
     for (const c of this.pending.splice(0)) await pc.addIceCandidate(c).catch(() => undefined);
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
     await this.send({ type: "answer", sdp: pc.localDescription?.sdp });
+    answered = true;
+    for (const c of held.splice(0)) this.send({ type: "candidate", candidate: c });
+    console.debug("screen sharing: answer sent");
     this.log("info", "screen sharing: guest connecting");
   }
 

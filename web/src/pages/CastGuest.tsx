@@ -57,13 +57,23 @@ export default function CastGuest() {
       st.current.pc = pc;
       stream.getTracks().forEach((t) => pc.addTrack(t, stream));
       stream.getVideoTracks()[0]?.addEventListener("ended", () => void finish(true));
-      pc.onicecandidate = (e) => { if (e.candidate) void signal({ type: "candidate", candidate: e.candidate.toJSON() }); };
+      // Candidates go out after the offer, so the screen gets them in an order it can use.
+      let offered = false;
+      const held: RTCIceCandidateInit[] = [];
+      pc.onicecandidate = (e) => {
+        if (!e.candidate) return;
+        if (offered) void signal({ type: "candidate", candidate: e.candidate.toJSON() });
+        else held.push(e.candidate.toJSON());
+      };
       pc.onconnectionstatechange = () => {
+        console.debug(`screen sharing: connection ${pc.connectionState}`);
         if (pc.connectionState === "failed") void finish(true, "Your device couldn't reach the screen. Make sure you're on the same Wi-Fi as the screen, then try again.");
       };
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       await signal({ type: "offer", sdp: pc.localDescription?.sdp });
+      offered = true;
+      for (const c of held.splice(0)) void signal({ type: "candidate", candidate: c });
       void poll();
     } catch (e: any) { await finish(false, e.message); }
   };
@@ -73,15 +83,23 @@ export default function CastGuest() {
     const s = st.current;
     const deadline = Date.now() + 20000;
     let playing = false;
+    // A candidate can arrive before the answer; it can only be used once the answer is applied.
+    const early: RTCIceCandidateInit[] = [];
     while (!s.stop) {
       try {
         const r = await fetch(`/api/v1/cast/s/${s.sid}/poll?token=${encodeURIComponent(s.token)}&since=${since}`);
         const j = await r.json().catch(() => ({}));
         if (!r.ok || j.ended) { await finish(false, playing ? "" : "The screen stopped the share."); return; }
         for (const m of j.messages as any[]) {
+          console.debug(`screen sharing: got ${m.type} (${m.seq})`);
           since = Math.max(since, m.seq);
-          if (m.type === "answer" && s.pc) await s.pc.setRemoteDescription({ type: "answer", sdp: m.sdp });
-          else if (m.type === "candidate" && s.pc) await s.pc.addIceCandidate(m.candidate).catch(() => undefined);
+          if (m.type === "answer" && s.pc) {
+            await s.pc.setRemoteDescription({ type: "answer", sdp: m.sdp });
+            for (const c of early.splice(0)) await s.pc.addIceCandidate(c).catch(() => undefined);
+          } else if (m.type === "candidate" && s.pc) {
+            if (s.pc.remoteDescription) await s.pc.addIceCandidate(m.candidate).catch(() => undefined);
+            else early.push(m.candidate);
+          }
           else if (m.type === "playing") { playing = true; setPhase("sharing"); }
           else if (m.type === "error") { await finish(true, m.message || "The screen couldn't show your screen."); return; }
           else if (m.type === "bye") { await finish(false, ""); return; }

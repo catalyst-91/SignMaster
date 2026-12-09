@@ -814,6 +814,9 @@ class PlayerApp {
       if (r.sharing) this.applySharing(r.sharing);
       this.maybeReloadForNewPlayer(r.player_version);
       this.flushQueue();
+      // The server is answering again: open the push channel now rather than at the next retry
+      // (screen sharing and instant changes need it). Does nothing if it's already open.
+      this.connectWs();
     } catch (e) {
       if (e instanceof AuthError) this.onAuthError();
     }

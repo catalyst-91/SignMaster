@@ -12,7 +12,9 @@ const { AirPlayReceiver, findUxplay } = require("./airplay");
 
 protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, allowServiceWorkers: true, stream: true } }]);
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
-app.commandLine.appendSwitch("disable-features", "HardwareMediaKeyHandling");
+// WebRtcHideLocalIpsWithMdns off: for guest screen sharing the player offers its real LAN address
+// rather than a random .local name, so a guest's browser can reach it even where multicast DNS doesn't work.
+app.commandLine.appendSwitch("disable-features", "HardwareMediaKeyHandling,WebRtcHideLocalIpsWithMdns");
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
