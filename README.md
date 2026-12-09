@@ -111,6 +111,8 @@ re-make them after the app changes.
 - **Conditional content**: play a schedule only while it's raining, stock is low, a switch is on
   or a sensor reads above a level. Switches and sensors can be driven by any system through a
   private link.
+- **Sharing downloads at a site**: Windows and Linux players pass new content to each other over
+  the local network, so each file comes over the internet once.
 - **Screen walls and video walls**: join several screens into one picture, like fast-food menu
   boards. Pick an arrangement, choose which player is in each spot, and design one layout in the
   Studio with each screen outlined. Screens change in step, with frame-gap compensation. One player

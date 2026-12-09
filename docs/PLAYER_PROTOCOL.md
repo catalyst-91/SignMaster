@@ -83,11 +83,36 @@ it to the server, so the dashboard only offers what a player can do.
 | `setAudioOutput(output)` | `output` is `auto`, `hdmi`, `analog`, `spdif`, `usb` or `none` |
 | `setVolume(v)` | `v` from 0 to 1 |
 | `discover(timeoutMs)` | Promise of server replies (see Discovery) |
+| `peerShare(enabled, key)` | Start or stop serving the cache to other players at the site. Promise of `{ port, addresses }` or `null` |
+| `peerFetch(url, key, start, end)` | Promise of `{ status, data }`: a byte range of a file from another player |
+| `onPeerRead(handler)` | Registers `handler(sha256, start, end)`, which resolves to `{ size, data }` or `null`, for serving files |
 | `serverUrl()`, `enrollmentKey()` | Provisioned values |
 
 Packaged builds embed provisioning at the top of the bridge as
 `window.SIGNMASTER_CONFIG = { "server": "…", "enrollment_key": "…" }` (written by
 `platforms/package.mjs --server … --key …`).
+
+## Site-local sharing
+
+When a site has **Players here share downloads with each other** turned on, players that can serve
+their cache (the Windows and Linux players) report `peer: { port, addresses, files }` in each
+heartbeat, listing only their RFC 1918 LAN addresses. Each heartbeat reply then carries
+`sharing: { enabled, key, peers: [{ id, name, urls, files }] }` with up to six online players at the
+same site. The key is derived from the server's secret key and the site, so it differs by site.
+
+A player downloading a deployment asks peers for each 4 MB chunk first:
+
+```
+GET http://192.168.1.20:8788/sm-peer/v1/blob/<sha256>
+X-SM-Peer: <site key>
+Range: bytes=0-4194303
+```
+
+Peers answer `206` with the bytes, `404` if they don't have the file, `403` for a wrong key and
+`503` when busy (at most four requests at once). The player stops asking a peer that is unreachable
+or refuses the key, checks every finished file against its SHA-256 as usual, and gets anything a
+peer can't provide from the server. It reports the bytes it got from peers as
+`download.peer_bytes`. Players without `peerFetch` download from the server as before.
 
 ## Offline behaviour
 

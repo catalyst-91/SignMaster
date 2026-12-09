@@ -5,6 +5,8 @@ const os = require("os");
 const fs = require("fs");
 const path = require("path");
 const dgram = require("dgram");
+const http = require("http");
+const crypto = require("crypto");
 const { execFile } = require("child_process");
 
 function run(cmd, args, timeout = 8000) {
@@ -152,6 +154,82 @@ function discover(timeoutMs = 3000, port = 8089, address = "255.255.255.255") {
   });
 }
 
+// ------------------------------------------------------------------ site-local sharing
+const SHA_RE = /^\/sm-peer\/v1\/blob\/([0-9a-f]{64})$/;
+const MAX_SLICE = 8 * 1024 * 1024;
+
+/** Private IPv4 addresses of this machine, for other players at the site to reach it on. */
+function lanAddresses(ifaces = os.networkInterfaces()) {
+  const out = [];
+  for (const list of Object.values(ifaces)) for (const a of list || []) {
+    if (a.internal || (a.family !== "IPv4" && a.family !== 4)) continue;
+    const [x, y] = a.address.split(".").map(Number);
+    if (x === 10 || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168)) out.push(a.address);
+  }
+  return out;
+}
+
+/**
+ * Serves cached files to other players at the site. Read-only: GET /sm-peer/v1/blob/<sha256> with
+ * an X-SM-Peer header holding the site key, and a Range of at most 8 MB. `read(sha, start, end)`
+ * resolves to { size, data } (data is the requested bytes) or null when the file isn't cached.
+ */
+function createPeerServer({ port = 8788, key, read, maxConcurrent = 4, host = "0.0.0.0" }) {
+  let active = 0;
+  let currentKey = key;
+  const server = http.createServer(async (req, res) => {
+    const send = (code, body = "", headers = {}) => { res.writeHead(code, { "Content-Type": "text/plain", ...headers }); res.end(body); };
+    const m = SHA_RE.exec(req.url.split("?")[0]);
+    if (req.method !== "GET" || !m) return send(404, "not found");
+    const given = String(req.headers["x-sm-peer"] || "");
+    if (!currentKey || given.length !== currentKey.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(currentKey))) return send(403, "forbidden");
+    if (active >= maxConcurrent) return send(503, "busy", { "Retry-After": "2" });
+    const range = /^bytes=(\d+)-(\d+)?$/.exec(String(req.headers.range || ""));
+    active++;
+    try {
+      const start = range ? Number(range[1]) : 0;
+      const wanted = range && range[2] !== undefined ? Number(range[2]) : start + MAX_SLICE - 1;
+      const end = Math.min(wanted, start + MAX_SLICE - 1);
+      if (end < start) return send(416, "bad range");
+      const got = await read(m[1], start, end);
+      if (!got) return send(404, "not cached");
+      if (start >= got.size) return send(416, "bad range", { "Content-Range": `bytes */${got.size}` });
+      const data = Buffer.from(got.data);
+      const last = start + data.length - 1;
+      const whole = !range && data.length === got.size;
+      res.writeHead(whole ? 200 : 206, { "Content-Type": "application/octet-stream", "Content-Length": data.length,
+        ...(whole ? {} : { "Content-Range": `bytes ${start}-${last}/${got.size}` }), "Cache-Control": "no-store" });
+      res.end(data);
+    } catch (e) {
+      send(500, "error");
+    } finally {
+      active--;
+    }
+  });
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, host, () => {
+      server.removeListener("error", reject);
+      resolve({ port: server.address().port, setKey: (k) => { currentKey = k; }, close: () => new Promise((r) => server.close(() => r())) });
+    });
+  });
+}
+
+/** Fetch a byte range of a file from another player. Resolves to { status, data } or rejects on network errors. */
+function peerFetch(url, key, start, end, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    const req = http.get(url, { headers: { "X-SM-Peer": key, Range: `bytes=${start}-${end}` }, timeout: timeoutMs }, (res) => {
+      const parts = [];
+      let n = 0;
+      res.on("data", (c) => { n += c.length; if (n > MAX_SLICE + 1024) req.destroy(new Error("too large")); else parts.push(c); });
+      res.on("end", () => { const b = Buffer.concat(parts); resolve({ status: res.statusCode, data: b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }); });
+      res.on("error", reject);
+    });
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", reject);
+  });
+}
+
 /** Provisioning file: {"server": "https://...", "enrollment_key": "sme_..."}; also SIGNMASTER_SERVER / SIGNMASTER_ENROLLMENT_KEY. */
 function loadConfig(userData) {
   const places = [path.join(userData, "signmaster.json"),
@@ -165,4 +243,4 @@ function loadConfig(userData) {
   return cfg;
 }
 
-module.exports = { machineId, storage, parsePactlSinks, pickSink, linuxAudioOutputs, setAudioOutput, setDisplayPower, reboot, discover, loadConfig, run };
+module.exports = { lanAddresses, createPeerServer, peerFetch, machineId, storage, parsePactlSinks, pickSink, linuxAudioOutputs, setAudioOutput, setDisplayPower, reboot, discover, loadConfig, run };

@@ -37,8 +37,9 @@ def _tz(tz: str) -> None:
 
 @router.get("/sites")
 def list_sites(actor: Actor = Depends(require("players.read")), db: Session = Depends(get_db)):
+    from ..peers import site_summary
     return [{"id": s.id, "name": s.name, "timezone": s.timezone, "address": s.address, "notes": s.notes,
-             "options": s.options or {}}
+             "options": s.options or {}, "sharing": site_summary(db, s)}
             for s in db.scalars(select(Site).order_by(Site.name)) if actor.can_site(s.id)]
 
 

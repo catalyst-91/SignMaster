@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { del, post, put, useApi } from "../api";
+import { del, fmtBytes, post, put, useApi } from "../api";
 import { useAuth } from "../auth";
 import { SiteOptionsModal } from "./SiteWayfinding";
 import { Confirm, Empty, Field, Modal, PageHead, useAction } from "../ui";
@@ -26,7 +26,8 @@ export default function Sites() {
         <section className="panel">
           <div className="panel-head"><h2>Sites</h2>{manage && <button className="btn small" onClick={() => setEdit({ kind: "site", item: { name: "", timezone: "Australia/Brisbane" } })}>Add site</button>}</div>
           {sites.data?.length ? sites.data.map((s) => (
-            <div key={s.id} className="list-row"><div><b>{s.name}</b><div className="muted">{s.timezone}{s.address ? `, ${s.address}` : ""}</div></div>
+            <div key={s.id} className="list-row"><div><b>{s.name}</b><div className="muted">{s.timezone}{s.address ? `, ${s.address}` : ""}</div>
+              {s.sharing?.enabled && <div className="muted small">Sharing downloads: {s.sharing.sharing_players === 1 ? "1 player is" : `${s.sharing.sharing_players} players are`} sharing{s.sharing.peer_bytes ? `, ${fmtBytes(s.sharing.peer_bytes)} fetched locally` : ""}</div>}</div>
               <span className="muted">{(players || []).filter((p) => p.site_id === s.id).length} players</span>
               {manage && <><button className="btn small ghost" onClick={() => setSiteOpts(s)}>Directions</button><button className="btn small ghost" onClick={() => setEdit({ kind: "site", item: s })}>Edit</button><button className="btn small ghost" onClick={() => setDelq({ kind: "site", item: s })}>Delete</button></>}</div>
           )) : <Empty title="No sites">Add a site for each building or location.</Empty>}
@@ -57,7 +58,8 @@ export default function Sites() {
 function EditModal({ kind, item, players, sites, onClose, onSave }: { kind: string; item: any; players: any[]; sites: any[]; onClose: () => void; onSave: (b: any) => void }) {
   const [f, setF] = useState<any>({ ...item });
   const title = `${item.id ? "Edit" : "Add"} ${kind === "site" ? "site" : kind === "group" ? "group" : "sync group"}`;
-  const body = kind === "site" ? { name: f.name, timezone: f.timezone, address: f.address || null, notes: f.notes || null }
+  const body = kind === "site" ? { name: f.name, timezone: f.timezone, address: f.address || null, notes: f.notes || null,
+    options: { ...(f.options || {}), local_sharing: !!f.options?.local_sharing } }
     : kind === "group" ? { name: f.name, site_id: f.site_id || null, description: f.description || null, player_ids: f.player_ids } : { name: f.name, player_ids: f.player_ids };
   return (
     <Modal title={title} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!f.name} onClick={() => onSave(body)}>Save</button></>}>
@@ -66,6 +68,9 @@ function EditModal({ kind, item, players, sites, onClose, onSave }: { kind: stri
         <Field label="Timezone" hint="IANA name, for example Australia/Brisbane or Australia/Sydney."><input className="input" value={f.timezone} onChange={(e) => setF({ ...f, timezone: e.target.value })} list="tz-list" /></Field>
         <datalist id="tz-list">{(Intl as any).supportedValuesOf?.("timeZone").map((z: string) => <option key={z} value={z} />)}</datalist>
         <Field label="Address"><input className="input" value={f.address || ""} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field>
+        <label className="check"><input type="checkbox" checked={!!f.options?.local_sharing} onChange={(e) => setF({ ...f, options: { ...(f.options || {}), local_sharing: e.target.checked } })} />
+          Players here share downloads with each other</label>
+        <p className="muted small" style={{ margin: "-4px 0 0" }}>Windows and Linux players at this site pass new content to each other over the local network, so each file comes over the internet once. Every file is still checked, and anything a player can't get locally comes from the server.</p>
       </>}
       {kind === "group" && <Field label="Site"><select className="input" value={f.site_id ?? ""} onChange={(e) => setF({ ...f, site_id: e.target.value ? Number(e.target.value) : null })}><option value="">Any</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>}
       {kind !== "site" && <Field label="Players">

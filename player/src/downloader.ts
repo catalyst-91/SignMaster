@@ -10,6 +10,10 @@ const CHUNK = 4 * 1024 * 1024;
 
 export interface Progress { total: number; done: number; files: number; filesDone: number; current?: string; }
 
+/** Somewhere else to get file chunks from first, such as other players at the site. Returns null
+ *  when it can't help; the chunk then comes from the server. */
+export interface ChunkSource { fetch(sha256: string, start: number, end: number): Promise<Blob | null>; }
+
 export async function hasBlob(sha: string): Promise<boolean> {
   return !!(await store.get("blobs", sha));
 }
@@ -27,7 +31,7 @@ async function verify(chunks: Blob[], expected: string): Promise<boolean> {
   return h.hex() === expected;
 }
 
-async function downloadOne(api: Api, m: MediaEntry, onBytes: (n: number) => void): Promise<void> {
+async function downloadOne(api: Api, m: MediaEntry, onBytes: (n: number) => void, source?: ChunkSource): Promise<void> {
   if (await hasBlob(m.sha256)) { onBytes(m.size); return; }
   const n = Math.max(1, Math.ceil(m.size / CHUNK));
   const chunks: Blob[] = [];
@@ -37,11 +41,17 @@ async function downloadOne(api: Api, m: MediaEntry, onBytes: (n: number) => void
     if (!part) {
       const start = i * CHUNK;
       const end = Math.min(m.size, start + CHUNK) - 1;
-      const headers: Record<string, string> = m.size > CHUNK ? { Range: `bytes=${start}-${end}` } : {};
-      const r = await api.request(m.url, { headers }, 120000);
-      if (!(r.ok || r.status === 206)) throw new Error(`download ${m.name}: HTTP ${r.status}`);
-      part = await r.blob();
-      if (m.size > CHUNK && r.status !== 206) throw new Error(`server ignored range request for ${m.name}`);
+      if (source && m.size > 0) {
+        const got = await source.fetch(m.sha256, start, end).catch(() => null);
+        if (got && got.size === end - start + 1) part = got; // a bad peer chunk fails the checksum below
+      }
+      if (!part) {
+        const headers: Record<string, string> = m.size > CHUNK ? { Range: `bytes=${start}-${end}` } : {};
+        const r = await api.request(m.url, { headers }, 120000);
+        if (!(r.ok || r.status === 206)) throw new Error(`download ${m.name}: HTTP ${r.status}`);
+        part = await r.blob();
+        if (m.size > CHUNK && r.status !== 206) throw new Error(`server ignored range request for ${m.name}`);
+      }
       await store.put("chunks", key, part);
     }
     chunks.push(part);
@@ -55,7 +65,7 @@ async function downloadOne(api: Api, m: MediaEntry, onBytes: (n: number) => void
   for (let i = 0; i < n; i++) await store.del("chunks", `${m.sha256}:${i}`);
 }
 
-export async function downloadManifest(api: Api, man: Manifest, onProgress: (p: Progress) => void): Promise<void> {
+export async function downloadManifest(api: Api, man: Manifest, onProgress: (p: Progress) => void, source?: ChunkSource): Promise<void> {
   const files = Object.values(man.media);
   const p: Progress = { total: files.reduce((s, f) => s + f.size, 0), done: 0, files: files.length, filesDone: 0 };
   onProgress(p);
@@ -65,7 +75,7 @@ export async function downloadManifest(api: Api, man: Manifest, onProgress: (p: 
     for (;;) {
       try {
         const before = p.done;
-        await downloadOne(api, f, (b) => { p.done += b; onProgress(p); });
+        await downloadOne(api, f, (b) => { p.done += b; onProgress(p); }, source);
         if (p.done < before + f.size) p.done = before + f.size;
         break;
       } catch (e) {

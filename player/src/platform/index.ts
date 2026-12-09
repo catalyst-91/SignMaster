@@ -24,6 +24,13 @@ export interface NativeBridge {
   /** Download the installer/APK from url, check its SHA-256, install and restart. Resolves before
    *  the restart (so the command can be acknowledged), or with { error } when it cannot. */
   updateApp?(url?: string, sha256?: string, version?: string): Promise<any>;
+  /** Site-local sharing (Windows and Linux players): start or stop serving this player's cache to
+   *  other players at the site. Resolves to the port and LAN addresses it listens on, or null. */
+  peerShare?(enabled: boolean, key: string): Promise<{ port: number; addresses: string[]; error?: string } | null>;
+  /** Fetch a byte range of a file from another player. */
+  peerFetch?(url: string, key: string, start: number, end: number): Promise<{ status: number; data: ArrayBuffer | null }>;
+  /** Register the function that reads cached file slices for other players. */
+  onPeerRead?(handler: (sha: string, start: number, end: number) => Promise<{ size: number; data: ArrayBuffer } | null>): void;
   serverUrl?(): string | null; // pre-provisioned server URL
   enrollmentKey?(): string | null; // pre-provisioned bulk enrolment key
 }

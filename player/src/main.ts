@@ -1,6 +1,6 @@
 // SIGNMASTER universal player runtime.
 import { Api, AuthError } from "./api";
-import { cacheBytes, downloadManifest, garbageCollect, Progress } from "./downloader";
+import { cacheBytes, type ChunkSource, downloadManifest, garbageCollect, Progress } from "./downloader";
 import { Platform } from "./platform/index";
 import { present, renderItem, renderLayout, renderMedia, RenderContext, Slide } from "./renderer";
 import { localTimeIn, resolve, Resolution, Rule } from "./schedule";
@@ -56,6 +56,11 @@ class PlayerApp {
   emergency: EmergencyBroadcast[] = [];
   /** last condition states from the server, by condition id (kept across restarts for offline use) */
   conditions: Record<string, boolean> = {};
+  /** site-local sharing: other players at the site to fetch from, the site key, and what we serve on */
+  sharing: { key: string; peers: { name: string; urls: string[] }[] } | null = null;
+  peerServing: { port: number; addresses: string[] } | null = null;
+  peerBytes = 0;
+  deadPeers = new Set<string>();
   emergencyKey = "";
 
   // ------------------------------------------------------------------ boot
@@ -189,6 +194,8 @@ class PlayerApp {
     });
     this.emergency = (await store.get("kv", "emergency").catch(() => undefined)) || [];
     this.conditions = (await store.get("kv", "conditions").catch(() => undefined)) || {};
+    const sharing = await store.get("kv", "sharing").catch(() => undefined);
+    if (sharing) this.applySharing(sharing);
     setInterval(() => this.tick(), 500);
     this.scheduleHeartbeat(5000);
     setInterval(() => this.flushQueue(), 30000);
@@ -231,7 +238,8 @@ class PlayerApp {
       this.deployment = { status: "downloading" };
       await store.put("kv", "manifest:pending", man);
       try {
-        await downloadManifest(this.api, man, (p) => { this.deployment.progress = p; });
+        this.deadPeers.clear();
+        await downloadManifest(this.api, man, (p) => { this.deployment.progress = p; }, this.peerSource());
       } catch (e) {
         this.deployment = { status: "failed", failed: man.version, reason: String(e) };
         this.health.downloadFailures++;
@@ -605,6 +613,55 @@ class PlayerApp {
     this.show({ el, tick, dispose: () => timers.forEach(clearInterval) }, "fade");
   }
 
+  // ------------------------------------------------------------ site-local sharing
+  /** Fetch chunks from other players at the site first. Every file is still checked against its
+   *  SHA-256, and anything a peer can't provide comes from the server. */
+  peerSource(): ChunkSource | undefined {
+    const fetchPeer = this.platform.native?.peerFetch;
+    if (!fetchPeer || !this.sharing?.peers.length) return undefined;
+    return {
+      fetch: async (sha, start, end) => {
+        const s = this.sharing;
+        if (!s) return null;
+        for (const peer of s.peers) {
+          for (const base of peer.urls) {
+            if (this.deadPeers.has(base)) continue;
+            const r = await fetchPeer(`${base}/sm-peer/v1/blob/${sha}`, s.key, start, end).catch(() => ({ status: 0, data: null }));
+            if ((r.status === 206 || r.status === 200) && r.data && r.data.byteLength === end - start + 1) {
+              this.peerBytes += r.data.byteLength;
+              return new Blob([r.data]);
+            }
+            if (r.status !== 404 && r.status !== 503) this.deadPeers.add(base); // unreachable or wrong key: stop asking
+            else if (r.status === 404) break; // this peer doesn't have the file; try the next peer
+          }
+        }
+        return null;
+      },
+    };
+  }
+
+  async applySharing(sh: any) {
+    const n = this.platform.native;
+    const on = !!(sh && sh.enabled && sh.key);
+    store.put("kv", "sharing", on ? sh : { enabled: false }).catch(() => undefined);
+    this.sharing = on ? { key: String(sh.key), peers: Array.isArray(sh.peers) ? sh.peers.filter((p: any) => Array.isArray(p?.urls)) : [] } : null;
+    if (!n?.peerShare) return;
+    if (on && n.onPeerRead && !this.peerServing) {
+      n.onPeerRead(async (sha, start, end) => {
+        const blob: Blob | undefined = await store.get("blobs", sha);
+        if (!blob) return null;
+        return { size: blob.size, data: await blob.slice(start, end + 1).arrayBuffer() };
+      });
+    }
+    if (on || this.peerServing) {
+      const r = await n.peerShare(on, on ? String(sh.key) : "").catch(() => null);
+      const was = !!this.peerServing;
+      this.peerServing = r && !r.error && r.addresses?.length ? { port: r.port, addresses: r.addresses } : null;
+      if (r?.error) this.log("warn", `can't share files with other players: ${r.error}`);
+      else if (!was && this.peerServing) this.log("info", `sharing files with other players on port ${this.peerServing.port}`);
+    }
+  }
+
   // ------------------------------------------------------------ conditions
   setConditions(states: Record<string, boolean>) {
     const next: Record<string, boolean> = {};
@@ -712,7 +769,9 @@ class PlayerApp {
       storage_total: st.total ?? null, storage_free: st.free ?? null, cache_bytes: await cacheBytes().catch(() => null),
       uptime_s: Math.round((Date.now() - BOOT) / 1000), app_version: VERSION,
       network: { online: navigator.onLine, ws: this.ws?.readyState === 1 },
+      peer: this.peerServing ? { ...this.peerServing, files: (await store.keys("blobs").catch(() => [])).length } : null,
       download: { ...(this.deployment.progress ? { done: this.deployment.progress.done, total: this.deployment.progress.total } : {}),
+        peer_bytes: this.peerBytes,
         failures: this.health.downloadFailures, last_error: this.health.lastDownloadError },
       health: this.health.report(),
       audio: { requested: this.audioOutput || "auto", applied: this.audioResult || "auto", method: this.platform.audioMethod },
@@ -726,6 +785,7 @@ class PlayerApp {
       for (const c of r.commands || []) this.command(c);
       if (Array.isArray(r.emergency)) this.setEmergency(r.emergency);
       if (r.conditions && typeof r.conditions === "object") this.setConditions(r.conditions);
+      if (r.sharing) this.applySharing(r.sharing);
       this.maybeReloadForNewPlayer(r.player_version);
       this.flushQueue();
     } catch (e) {

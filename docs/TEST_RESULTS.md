@@ -1,22 +1,22 @@
 # Test results
 
-Last full run: 8 December 2026 (server, player, dashboard and dashboard end-to-end suites re-run 9 December 2026), on Linux (Python 3.13, Node.js 22, Chromium from Playwright), from
+Last full run: 8 December 2026 (server, player, Electron, dashboard, player end-to-end and dashboard end-to-end suites re-run 9 December 2026), on Linux (Python 3.13, Node.js 22, Chromium from Playwright), from
 a source checkout. Every number below comes from a run; nothing here was estimated.
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **166 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **168 passed**, 0 failed |
 | Player unit tests | `cd player && npm test` | **20 passed**, 0 failed |
 | Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
-| Electron native helpers and updater | `cd platforms/electron && npm test` | **10 passed**, 0 failed |
+| Electron native helpers and updater | `cd platforms/electron && npm test` | **12 passed**, 0 failed |
 | Player end to end | `node e2e/player.e2e.mjs` | **7 of 7 checks passed** |
 | Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **15 of 15 checks passed** |
 | Template text fit | `node tools/fit_template_text.mjs --check` | 1008 text elements in 243 templates, 0 overflowing |
 
 ## What the suites cover
 
-**Server, 166 tests**
+**Server, 168 tests**
 
 | File | Tests | Covers |
 |---|---|---|
@@ -33,6 +33,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_notify.py` | 8 | Channel validation and secret masking, Slack, Teams card, Twilio SMS and SMTP email payloads, failures logged rather than raised, offline after N minutes once per outage and back-online notices, site filtering, daily summary timing, disabled channels and permissions |
 | `test_options_health_emergency.py` | 6 | Fallback, screensaver, health alerts, emergency broadcasts, new widget types, touch action validation |
 | `test_pairing.py` | 7 | Pairing codes, claim, polling secret, enrolment keys, rate limits |
+| `test_peers.py` | 2 | Site-local sharing: players at a sharing site learn which other players share and get the site key, players elsewhere get nothing, only LAN addresses and unprivileged ports are passed on, keys differ by site, turning sharing off |
 | `test_pos.py` | 5 | Square catalogue (categories, variations, per-location sold out and availability, pagination), Shopify GraphQL (inventory policy, store address validation), Lightspeed Retail (tax-inclusive prices, outlet stock, paging), POS data sources through the API with masked tokens |
 | `test_recommend.py` | 9 | Template library validity (243 templates), recommendations, reasons that don't repeat the chosen filters, text size rule, design check, contrast, QR tool, device CORS |
 | `test_schedule_engine.py` | 11 | Priorities, dayparts, overnight windows, holidays, time zones, conditional schedules |
@@ -48,7 +49,7 @@ SHA-256 against Node's crypto, widget rendering, menu prices matched from a till
 
 **Dashboard, 5 tests:** QR code payloads for links, Wi-Fi, contacts, email, phone and SMS.
 
-**Electron, 10 tests:** audio output selection, and the self-updater: which installs can update,
+**Electron, 12 tests:** audio output selection, sharing downloads (only LAN addresses offered; the peer server answers only with the site key, in ranges, refuses unknown files and paths, and follows a key change), and the self-updater: which installs can update,
 checksum verification, the silent Windows installer, AppImage replacement and relaunch, and
 leaving the installed copy alone when a download is tampered with.
 
@@ -59,7 +60,7 @@ Updates tab, a saved integration secret never reaching the browser, adding an em
 
 **Not tested here:** automatic updates against a real published release (none exists yet), the
 Windows installer path on Windows, the Ubuntu updater on a real Ubuntu host with systemd, and
-Android self-update on a device. The logic is covered by the tests above with simulated releases.
+Android self-update on a device. Sharing downloads between two real players on a LAN is also untested: the server side, the peer server and the peer fetch are tested separately, but not two Electron players together. The logic is covered by the tests above with simulated releases.
 
 **Electron, 4 tests:** PulseAudio sink parsing and choice, storage, LAN discovery against a local
 responder.

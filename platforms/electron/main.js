@@ -16,6 +16,21 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
 let cfg = {};
+let peer = null; // site-local sharing server, while the site has sharing turned on
+const peerWaits = new Map();
+let peerSeq = 0;
+
+/** Ask the player page for a slice of a cached file (the cache lives in the page's IndexedDB). */
+function readFromPage(sha, start, end) {
+  if (!win) return Promise.resolve(null);
+  const id = ++peerSeq;
+  return new Promise((resolve) => {
+    const t = setTimeout(() => { peerWaits.delete(id); resolve(null); }, 20000);
+    peerWaits.set(id, (r) => { clearTimeout(t); peerWaits.delete(id); resolve(r); });
+    win.webContents.send("sm:peerRead", id, sha, start, end);
+  });
+}
+const PEER_URL = /^http:\/\/(10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|192\.168\.\d+\.\d+):\d{4,5}\/sm-peer\/v1\/blob\/[0-9a-f]{64}$/;
 const kiosk = !process.argv.includes("--windowed");
 
 function createWindow() {
@@ -61,7 +76,7 @@ app.whenReady().then(async () => {
     e.returnValue = {
       platform: process.platform === "win32" ? "windows" : "linux", server: cfg.server, enrollment_key: cfg.enrollment_key,
       capabilities: { native_wrapper: "electron", electron: process.versions.electron, os: `${os.type()} ${os.release()}`,
-        audio_output_control: audioNative ? "native" : "sink", display_power_control: true, screenshot: true, reboot: true, discovery: true,
+        audio_output_control: audioNative ? "native" : "sink", display_power_control: true, screenshot: true, reboot: true, discovery: true, peer_sharing: cfg.peer_sharing !== false,
         shell_version: app.getVersion(), arch: process.arch, updater: updaterKind },
     };
   });
@@ -78,6 +93,21 @@ app.whenReady().then(async () => {
       return await updater.applyUpdate({ url: String(url || ""), sha256: String(sha256 || ""), version: String(version || ""),
         kind: updaterKind, quit: () => app.quit(), relaunch: (o) => app.relaunch(o) });
     } catch (e) { return { error: String(e && e.message || e) }; }
+  });
+  ipcMain.on("sm:peerReply", (_e, id, r) => { const w = peerWaits.get(id); if (w) w(r && r.data ? r : null); });
+  ipcMain.handle("sm:peerShare", async (_e, enabled, key) => {
+    if (cfg.peer_sharing === false) return null;
+    try {
+      if (!enabled || !key) { if (peer) { await peer.close(); peer = null; } return null; }
+      if (peer) peer.setKey(String(key));
+      else peer = await native.createPeerServer({ port: Number(cfg.peer_port) || 8788, key: String(key), read: readFromPage });
+      return { port: peer.port, addresses: native.lanAddresses() };
+    } catch (e) { return { error: String(e && e.message || e) }; }
+  });
+  ipcMain.handle("sm:peerFetch", async (_e, url, key, start, end) => {
+    if (!PEER_URL.test(String(url))) return { status: 400, data: null };
+    try { return await native.peerFetch(String(url), String(key), Number(start), Number(end)); }
+    catch (e) { return { status: 0, data: null, error: String(e && e.message || e) }; }
   });
   ipcMain.handle("sm:audioOutputs", () => (process.platform === "linux" ? native.linuxAudioOutputs() : []));
   createWindow();
