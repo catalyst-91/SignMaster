@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     backup_retention: int = 14
 
     cors_origins: list[str] = []
+    # Reverse proxies whose X-Forwarded-For header is believed, as comma-separated IPs or CIDR ranges
+    # (for example "172.16.0.0/12"). Empty: the connecting address is always the client's address.
+    trusted_proxies: str = ""
     mqtt_url: str | None = None  # e.g. mqtt://broker:1883/signmaster
     enable_background: bool = True
 

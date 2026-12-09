@@ -1,6 +1,7 @@
 """FastAPI dependencies: authentication of users, API keys and devices."""
 from __future__ import annotations
 
+import ipaddress
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -9,6 +10,7 @@ from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .config import get_settings
 from .db import get_db
 from .models import ApiKey, Player, User, UserSession
 from .security import ROLE_PERMISSIONS, token_hash
@@ -36,8 +38,42 @@ class Actor:
         return site_id in self.site_ids
 
 
+def _networks(spec: str) -> list[ipaddress._BaseNetwork]:
+    nets = []
+    for part in spec.split(","):
+        part = part.strip()
+        if part:
+            try:
+                nets.append(ipaddress.ip_network(part, strict=False))
+            except ValueError:
+                pass
+    return nets
+
+
+def _trusted(ip: str, nets: list[ipaddress._BaseNetwork]) -> bool:
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return any(addr in n for n in nets)
+
+
 def client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    """The client's address. X-Forwarded-For is only believed when the connection comes from a
+    trusted proxy; the rightmost address in it that isn't itself a trusted proxy is the client."""
+    peer = request.client.host if request.client else "unknown"
+    nets = _networks(get_settings().trusted_proxies)
+    if not nets or not _trusted(peer, nets):
+        return peer
+    hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+    for hop in reversed(hops):
+        try:
+            ipaddress.ip_address(hop)
+        except ValueError:
+            return peer
+        if not _trusted(hop, nets):
+            return hop
+    return hops[0] if hops else peer
 
 
 def _bearer(request: Request) -> str | None:

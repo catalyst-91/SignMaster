@@ -1,0 +1,36 @@
+# SIGNMASTER in the cloud, behind Caddy for automatic HTTPS.
+# 1. Point a DNS name (for example signage.example.com) at this server.
+# 2. Copy .env.example to .env and fill it in.
+# 3. docker compose up -d
+services:
+  signmaster:
+    image: ghcr.io/catalyst-91/signmaster:latest
+    restart: unless-stopped
+    environment:
+      SIGNMASTER_TIMEZONE: ${SIGNMASTER_TIMEZONE:-Australia/Brisbane}
+      SIGNMASTER_SECURE_COOKIES: "true"
+      # Believe the client address Caddy passes on. Safe because port 8080 is not published.
+      SIGNMASTER_TRUSTED_PROXIES: "172.16.0.0/12,192.168.0.0/16,10.0.0.0/8"
+    volumes:
+      - signmaster-data:/data
+    # No ports here: only Caddy is reachable from the internet.
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [signmaster]
+    environment:
+      SIGNMASTER_DOMAIN: ${SIGNMASTER_DOMAIN:?set SIGNMASTER_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  signmaster-data:
+  caddy-data:
+  caddy-config:

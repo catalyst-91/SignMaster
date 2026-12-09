@@ -65,7 +65,8 @@ SIGNMASTER_SECURE_COOKIES=true
 ```
 
 The files must be readable by the `signmaster` user. With a reverse proxy, forward WebSocket
-upgrades on `/api/v1/device/ws` and `/api/v1/ws`.
+upgrades on `/api/v1/device/ws` and `/api/v1/ws`, and set `SIGNMASTER_TRUSTED_PROXIES=127.0.0.1`
+(or the proxy's address) so SIGNMASTER sees each visitor's real address.
 
 ## Command line
 

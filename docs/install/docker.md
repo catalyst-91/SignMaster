@@ -78,4 +78,8 @@ Also `reset-password <user>`, `create-admin`, `verify-backup <file>`, `export-co
 
 Put a reverse proxy in front (Caddy, Traefik or nginx) and forward WebSocket upgrades for
 `/api/v1/ws` and `/api/v1/device/ws`. Set `SIGNMASTER_SECURE_COOKIES=true` once the dashboard is
-only reached over HTTPS.
+only reached over HTTPS, and set `SIGNMASTER_TRUSTED_PROXIES` to the proxy's address (or network)
+so rate limits and the audit log see each visitor's real address.
+
+Running it on a cloud server for screens at other sites? Follow
+[Run SIGNMASTER in the cloud](cloud-docker.md), which has a ready-made Compose file with Caddy.
