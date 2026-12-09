@@ -19,6 +19,7 @@ export interface RuleInput {
   is_emergency?: boolean;
   specificity?: number;
   seq?: number;
+  condition?: { id: number | string; negate?: boolean } | null;
 }
 
 export interface Resolution {
@@ -71,6 +72,8 @@ export class Rule {
   isEmergency: boolean;
   specificity: number;
   seq: number;
+  conditionId: string | null;
+  conditionNegate: boolean;
 
   constructor(d: RuleInput) {
     this.id = d.id;
@@ -88,6 +91,16 @@ export class Rule {
     this.isEmergency = !!d.is_emergency;
     this.specificity = d.specificity ?? 2;
     this.seq = d.seq ?? 0;
+    this.conditionId = d.condition && d.condition.id !== undefined && d.condition.id !== null ? String(d.condition.id) : null;
+    this.conditionNegate = !!d.condition?.negate;
+  }
+
+  /** Conditional schedules run only while their condition is known and true (false with negate). */
+  conditionMet(conditions?: Record<string, boolean>): boolean {
+    if (this.conditionId === null) return true;
+    const state = conditions?.[this.conditionId];
+    if (state === undefined || state === null) return false;
+    return !!state !== this.conditionNegate;
   }
 
   validOn(date: string, holidays: Set<string>): boolean {
@@ -123,10 +136,10 @@ function better(a: Rule, b: Rule): boolean {
   return false;
 }
 
-export function winningRule(rules: Rule[], t: LocalTime, holidays: Set<string>): Rule | null {
+export function winningRule(rules: Rule[], t: LocalTime, holidays: Set<string>, conditions?: Record<string, boolean>): Rule | null {
   let win: Rule | null = null;
   for (const r of rules) {
-    if (r.activeAt(t, holidays) && (win === null || better(r, win))) win = r;
+    if (r.activeAt(t, holidays) && r.conditionMet(conditions) && (win === null || better(r, win))) win = r;
   }
   return win;
 }
@@ -144,17 +157,19 @@ export interface ResolveOptions {
   fallbackPlaylistId?: number | string | null;
   /** fallback content of any type (playlist, layout or media); wins over fallbackPlaylistId */
   fallback?: { type: string; id: number | string } | null;
+  /** last known state of each condition, by id */
+  conditions?: Record<string, boolean>;
 }
 
 export function resolve(rules: Rule[], t: LocalTime, holidays: Set<string>, opts: ResolveOptions = {}): Resolution {
-  let win = winningRule(rules, t, holidays);
+  let win = winningRule(rules, t, holidays, opts.conditions);
   if (win && win.isEmergency) return fromRule(win, "emergency");
   if (opts.manualState && opts.manualActive !== false) {
     if (opts.manualState === "BLACKOUT" || opts.manualState === "DISPLAY_OFF") {
       return { state: opts.manualState as DisplayState, source: "manual", content_type: null, content_id: null, schedule_id: null };
     }
     if (opts.manualState === "ACTIVE" && win && STATE_FOR_TYPE[win.contentType]) {
-      win = winningRule(rules.filter((r) => !STATE_FOR_TYPE[r.contentType]), t, holidays);
+      win = winningRule(rules.filter((r) => !STATE_FOR_TYPE[r.contentType]), t, holidays, opts.conditions);
     }
   }
   if (win) return fromRule(win, "schedule");

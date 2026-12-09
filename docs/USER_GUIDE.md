@@ -95,6 +95,47 @@ When nothing is scheduled, a screen shows, in this order:
 
 The dashboard shows *Nothing scheduled* for a player in this state so you can spot gaps.
 
+## Conditional content: weather, data, switches and sensors
+
+A schedule can wait for a condition: show umbrellas when it rains, hot drinks below 15°C, a
+"sold out" board when stock hits zero, or a happy-hour menu while someone has it switched on.
+
+1. Open **Content → Conditions** and click **Add a condition**. Choose what decides it:
+   - **Weather**: needs a weather data source (**Integrations**). Check for rain, snow, storms,
+     clear or cloudy skies, or a temperature, feels-like, wind, humidity or rain-chance level.
+   - **A value in your data**: pick a data source and the value to check (the list shows what
+     each value is right now), then how to compare it, such as **is less than** 5.
+   - **A switch**: turn it on and off on the Conditions page, or have another system do it by
+     posting to its private link. It can turn itself off after a set number of minutes.
+   - **A sensor reading**: a device posts readings to its private link, and the condition is true
+     while the reading passes your test, such as **is more than** 5. It can count as not true when
+     readings stop.
+2. Open a schedule and, under **Only play when**, choose the condition. Choose **it's not true
+   that** to play only while the condition is false.
+3. Give the conditional schedule a higher priority than your everyday schedule so it wins while
+   the condition is true. Outside it, the everyday schedule plays.
+
+The server checks weather and data conditions every 15 seconds, after data sources refresh, and
+switches and sensors as soon as their link is used. Players get the new state straight away and
+keep the last state they were sent if they go offline. Until a condition has a state, its
+schedules don't play. Conditional schedules show with a striped bar on the schedule timeline;
+the timeline can't know future weather, so it shows the everyday schedule underneath.
+
+**Using a private link.** Switches and sensors get a private link when you create them. It's
+shown once; **New private link** makes another and stops the old one. Anyone with the link can
+change the condition, so keep it private.
+
+```bash
+curl -X POST "https://signage.example.com/api/v1/condition-hooks/smc_...?state=on&minutes=30"
+```
+
+```bash
+curl -X POST "https://signage.example.com/api/v1/condition-hooks/smc_..." -H "Content-Type: application/json" -d '{"value": 4.5}'
+```
+
+Switches take `state` (`on`, `off` or `toggle`) and optionally `minutes`; sensors take `value`.
+Home-automation hubs, tills, booking systems, Zapier and Power Automate can all send these.
+
 ## Emergency messages
 
 **Emergency messages → New message**, or start from a preset (evacuation, lockdown, shelter in

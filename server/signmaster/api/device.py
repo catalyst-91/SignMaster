@@ -30,6 +30,8 @@ from ..models import (
 from ..security import token_hash
 
 log = logging.getLogger("signmaster.device")
+from ..conditions import states as condition_states
+
 router = APIRouter(prefix="/device", tags=["device"])
 
 
@@ -176,7 +178,8 @@ def heartbeat(body: HeartbeatIn, request: Request, player: Player = Depends(curr
             "heartbeat_interval": get_settings().heartbeat_interval,
             "player_version": player_bundle_version(),
             "commands": [{"id": c.id, "command": c.command, "payload": c.payload} for c in pending],
-            "emergency": active_broadcasts_for(db, player)}
+            "emergency": active_broadcasts_for(db, player),
+            "conditions": condition_states(db)}
 
 
 class PlaybackEventIn(BaseModel):

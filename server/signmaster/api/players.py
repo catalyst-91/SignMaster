@@ -18,6 +18,7 @@ from ..deps import Actor, require
 from ..events import hub
 from ..manifest import build_manifest, content_changed, player_group_ids, player_timezone, publish_player
 from ..models import Deployment, DeviceCommand, Player, PlayerGroupMember, PlayerLog, Schedule
+from ..conditions import states as condition_states
 from ..schedule_engine import Rule, resolve, to_local
 from .common import get_or_404, iso, ser_player, with_current_name
 
@@ -318,7 +319,7 @@ def now_playing(player_id: str, at: datetime | None = None, actor: Actor = Depen
                   manual_state=manual["state"] if manual else None,
                   manual_until=to_local(datetime.fromtimestamp(manual["until_ms"] / 1000, timezone.utc), tz)
                   if manual and manual.get("until_ms") else None,
-                  fallback_playlist_id=p.default_playlist_id)
+                  fallback_playlist_id=p.default_playlist_id, conditions=condition_states(db))
     out = res.as_dict()
     out["local_time"] = local.isoformat()
     out["timezone"] = tz

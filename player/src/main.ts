@@ -54,6 +54,8 @@ class PlayerApp {
   audioOutput = "";
   audioResult = "";
   emergency: EmergencyBroadcast[] = [];
+  /** last condition states from the server, by condition id (kept across restarts for offline use) */
+  conditions: Record<string, boolean> = {};
   emergencyKey = "";
 
   // ------------------------------------------------------------------ boot
@@ -186,6 +188,7 @@ class PlayerApp {
       }
     });
     this.emergency = (await store.get("kv", "emergency").catch(() => undefined)) || [];
+    this.conditions = (await store.get("kv", "conditions").catch(() => undefined)) || {};
     setInterval(() => this.tick(), 500);
     this.scheduleHeartbeat(5000);
     setInterval(() => this.flushQueue(), 30000);
@@ -425,6 +428,7 @@ class PlayerApp {
     const manualActive = !!md && (md.until_ms === null || now < md.until_ms);
     const res = resolve(this.rules, local, this.holidays, {
       manualState: md ? md.state : null, manualActive, fallbackPlaylistId: p.default_playlist_id, fallback: p.fallback || null,
+      conditions: this.conditions,
     });
     this.renderEmergency(now);
     const key = `${res.state}|${res.content_type}|${res.content_id}|${res.schedule_id}`;
@@ -601,6 +605,16 @@ class PlayerApp {
     this.show({ el, tick, dispose: () => timers.forEach(clearInterval) }, "fade");
   }
 
+  // ------------------------------------------------------------ conditions
+  setConditions(states: Record<string, boolean>) {
+    const next: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(states)) next[k] = !!v;
+    if (JSON.stringify(next) === JSON.stringify(this.conditions)) return;
+    this.conditions = next;
+    store.put("kv", "conditions", next).catch(() => undefined);
+    this.log("info", `conditions: ${Object.entries(next).map(([k, v]) => `${k}=${v ? "on" : "off"}`).join(", ") || "none"}`);
+  }
+
   // ------------------------------------------------------------ emergency
   setEmergency(list: EmergencyBroadcast[]) {
     this.emergency = list;
@@ -711,6 +725,7 @@ class PlayerApp {
       if (r.manifest_version && r.manifest_version !== this.manifest?.version && this.deployment.status !== "downloading") this.sync();
       for (const c of r.commands || []) this.command(c);
       if (Array.isArray(r.emergency)) this.setEmergency(r.emergency);
+      if (r.conditions && typeof r.conditions === "object") this.setConditions(r.conditions);
       this.maybeReloadForNewPlayer(r.player_version);
       this.flushQueue();
     } catch (e) {
@@ -737,6 +752,7 @@ class PlayerApp {
       else if (m.type === "pong" && m.t0) this.api.learnClock(m.t0, Date.now(), m.server_time_ms);
       else if (m.type === "datasource_updated") this.startDataSources();
       else if (m.type === "emergency") this.setEmergency(m.broadcasts || []);
+      else if (m.type === "conditions" && m.states && typeof m.states === "object") this.setConditions(m.states);
     };
     ws.onclose = (ev) => {
       clearInterval(ping);

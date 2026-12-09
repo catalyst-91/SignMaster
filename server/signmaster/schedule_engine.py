@@ -16,6 +16,9 @@ Rules
 * ``start_time >= end_time`` is an overnight window: ``[start, 24:00)`` on a
   valid day ``d`` and ``[00:00, end)`` on ``d+1`` (the occurrence belongs to
   the day it started). ``start == end`` means a full 24h window.
+* A schedule with a ``condition`` (``{"id": N, "negate": bool}``) is active only while that
+  condition's last known state is true (false with ``negate``). A condition whose state is not
+  known yet keeps the schedule inactive either way, so conditional content never shows by accident.
 * Winner among active schedules: emergency first, then higher ``priority``,
   then higher specificity (player-targeted=2 beats group-targeted=1), then
   most recently created (higher ``seq``).
@@ -66,6 +69,8 @@ class Rule:
     is_emergency: bool = False
     specificity: int = 2
     seq: int = 0
+    condition_id: Any = None
+    condition_negate: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
@@ -90,6 +95,8 @@ class Rule:
             is_emergency=bool(d.get("is_emergency")),
             specificity=int(d.get("specificity", 2)),
             seq=int(d.get("seq", 0)),
+            condition_id=(d.get("condition") or {}).get("id"),
+            condition_negate=bool((d.get("condition") or {}).get("negate")),
         )
 
     # ------------------------------------------------------------------
@@ -124,6 +131,14 @@ class Rule:
             return self.valid_on(d - timedelta(days=1), holidays)
         return False
 
+    def condition_met(self, conditions: dict[str, bool] | None) -> bool:
+        if self.condition_id is None:
+            return True
+        state = (conditions or {}).get(str(self.condition_id))
+        if state is None:
+            return False
+        return bool(state) != self.condition_negate
+
     def sort_key(self) -> tuple:
         return (1 if self.is_emergency else 0, self.priority, self.specificity, self.seq)
 
@@ -141,8 +156,9 @@ class Resolution:
                 "content_id": self.content_id, "schedule_id": self.schedule_id}
 
 
-def winning_rule(rules: Iterable[Rule], local: datetime, holidays: set[date]) -> Rule | None:
-    active = [r for r in rules if r.active_at(local, holidays)]
+def winning_rule(rules: Iterable[Rule], local: datetime, holidays: set[date],
+                 conditions: dict[str, bool] | None = None) -> Rule | None:
+    active = [r for r in rules if r.active_at(local, holidays) and r.condition_met(conditions)]
     if not active:
         return None
     return max(active, key=Rule.sort_key)
@@ -150,11 +166,11 @@ def winning_rule(rules: Iterable[Rule], local: datetime, holidays: set[date]) ->
 
 def resolve(rules: Iterable[Rule], local: datetime, holidays: set[date] | None = None, *,
             manual_state: str | None = None, manual_until: datetime | None = None,
-            fallback_playlist_id: Any = None) -> Resolution:
+            fallback_playlist_id: Any = None, conditions: dict[str, bool] | None = None) -> Resolution:
     """Resolve what a player should display at ``local`` (a naive local datetime)."""
     holidays = holidays or set()
     rules = list(rules)
-    win = winning_rule(rules, local, holidays)
+    win = winning_rule(rules, local, holidays, conditions)
     if win is not None and win.is_emergency:
         return _from_rule(win, "emergency")
     if manual_state and (manual_until is None or local < manual_until):
@@ -162,7 +178,7 @@ def resolve(rules: Iterable[Rule], local: datetime, holidays: set[date] | None =
             return Resolution(manual_state, "manual")
         if manual_state == ACTIVE and win is not None and win.content_type in STATE_FOR_TYPE:
             # manual "force on" overrides scheduled blackout -> show fallback/idle content
-            win = winning_rule([r for r in rules if r.content_type not in STATE_FOR_TYPE], local, holidays)
+            win = winning_rule([r for r in rules if r.content_type not in STATE_FOR_TYPE], local, holidays, conditions)
     if win is not None:
         return _from_rule(win, "schedule")
     if fallback_playlist_id is not None:

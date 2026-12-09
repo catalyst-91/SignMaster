@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Conditional content.** Schedules can play only while a condition is true (or false): the
+  weather (rain, snow, storms, sunshine, temperature, wind, humidity, chance of rain), a value in
+  any data source, a switch turned on from the dashboard or by a private link, or a sensor reading
+  posted to a private link. Switches can turn themselves off, and sensors can count as not true when
+  readings stop. Players get changes straight away and keep the last states offline. Set them up
+  under **Content → Conditions**, then pick one under **Only play when** in a schedule.
 - **Screen walls.** Join several screens into one picture, like fast-food menu boards. Pick an
   arrangement (for example three portrait screens in a row), choose which player is in each spot
   and set the frame gaps. Saving sets every player's position, orientation and sync group, and

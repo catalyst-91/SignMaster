@@ -5,23 +5,24 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **158 passed**, 0 failed |
-| Player unit tests | `cd player && npm test` | **19 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **166 passed**, 0 failed |
+| Player unit tests | `cd player && npm test` | **20 passed**, 0 failed |
 | Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
 | Electron native helpers and updater | `cd platforms/electron && npm test` | **10 passed**, 0 failed |
 | Player end to end | `node e2e/player.e2e.mjs` | **7 of 7 checks passed** |
-| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **14 of 14 checks passed** |
+| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **15 of 15 checks passed** |
 | Template text fit | `node tools/fit_template_text.mjs --check` | 1008 text elements in 243 templates, 0 overflowing |
 
 ## What the suites cover
 
-**Server, 158 tests**
+**Server, 166 tests**
 
 | File | Tests | Covers |
 |---|---|---|
 | `test_auth.py` | 12 | First-run setup, login, lockout, sessions, roles, password rules |
 | `test_backup.py` | 5 | Backup and verify, encrypted backups, tamper detection, restore, config export |
+| `test_conditions.py` | 7 | Comparing numbers and text, picking values from data, weather conditions switching a schedule (manifest rule, heartbeat states, now playing), changes sent only when something changed, history, conditions in use can't be deleted, data conditions from pushed values, switches by private link and dashboard with auto-off, new links stopping old ones, viewers can't flip switches, sensor readings and missing readings, emergency schedules can't be conditional |
 | `test_content_and_device.py` | 19 | Layouts, playlists, schedules, manifests, ETags, device API, media download with ranges |
 | `test_datasources.py` | 5 | RSS and CSV parsing, Google Sheets links, validation, keeping the last good data when a refresh fails |
 | `test_deployments.py` | 3 | Preflight checks, staged rollout and rollback, cancelling a rollout |
@@ -34,15 +35,15 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_pairing.py` | 7 | Pairing codes, claim, polling secret, enrolment keys, rate limits |
 | `test_pos.py` | 5 | Square catalogue (categories, variations, per-location sold out and availability, pagination), Shopify GraphQL (inventory policy, store address validation), Lightspeed Retail (tax-inclusive prices, outlet stock, paging), POS data sources through the API with masked tokens |
 | `test_recommend.py` | 9 | Template library validity (243 templates), recommendations, reasons that don't repeat the chosen filters, text size rule, design check, contrast, QR tool, device CORS |
-| `test_schedule_engine.py` | 10 | Priorities, dayparts, overnight windows, holidays, time zones |
+| `test_schedule_engine.py` | 11 | Priorities, dayparts, overnight windows, holidays, time zones, conditional schedules |
 | `test_secrets.py` | 5 | Credentials encrypted at rest (AES-256-GCM), key file permissions, wrong-key handling, migration of existing rows |
 | `test_security.py` | 7 | Argon2id, pairing code alphabet and normalisation, password policy, roles, client address behind trusted proxies |
 | `test_token_renewal.py` | 5 | Instagram and LinkedIn token renewal timing, retries and error reporting (recorded responses) |
 | `test_walls.py` | 3 | Screen walls: each player's tile, orientation and sync group in its manifest, the wall's player group, wall-sized layout with screen guides, screen numbers sent to each player, removing a screen and deleting the wall clear the settings, positions outside the wall, a player used twice or already in another wall |
 | `test_updates.py` | 18 | Release check, SHA-256 verified downloads, refusing releases without checksums, Windows scheduled-task install, Ubuntu updater switch-over and rollback (code and database), player update commands, update window, the Updates API |
 
-**Player, 19 tests:** fallback and screensaver choice, quote rotation, shared schedule test
-vectors (also run by the server, so both sides agree), Brisbane local time, sync position,
+**Player, 20 tests:** fallback and screensaver choice, quote rotation, shared schedule test
+vectors (also run by the server, so both sides agree, including conditional schedules), Brisbane local time, sync position,
 SHA-256 against Node's crypto, widget rendering, menu prices matched from a till.
 
 **Dashboard, 5 tests:** QR code payloads for links, Wi-Fi, contacts, email, phone and SMS.
@@ -51,10 +52,10 @@ SHA-256 against Node's crypto, widget rendering, menu prices matched from a till
 checksum verification, the silent Windows installer, AppImage replacement and relaunch, and
 leaving the installed copy alone when a download is tampered with.
 
-**Dashboard end to end, 14 checks** (a real server and Chromium): first-run setup, every page
+**Dashboard end to end, 15 checks** (a real server and Chromium): first-run setup, every page
 opens without errors, sign out and in, pairing a screen, media upload, template to Studio,
 scheduling to a screen, an emergency message reaching the screen and clearing, the QR tool, the
-Updates tab, a saved integration secret never reaching the browser, adding an email alert channel (and the test explaining that no email server is set up), setting up a screen wall and opening its wall-sized layout with screen guides in the Studio, and turning on two-factor sign-in then signing in with a code.
+Updates tab, a saved integration secret never reaching the browser, adding an email alert channel (and the test explaining that no email server is set up), adding a switch condition (its private link shown once and working without signing in), setting up a screen wall and opening its wall-sized layout with screen guides in the Studio, and turning on two-factor sign-in then signing in with a code.
 
 **Not tested here:** automatic updates against a real published release (none exists yet), the
 Windows installer path on Windows, the Ubuntu updater on a real Ubuntu host with systemd, and

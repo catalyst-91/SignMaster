@@ -67,6 +67,7 @@ def schedule_rule_dict(s: Schedule, specificity: int) -> dict[str, Any]:
         "start_time": s.start_time, "end_time": s.end_time, "days": s.days_of_week,
         "exclude_holidays": s.exclude_holidays, "holidays_only": s.holidays_only,
         "priority": s.priority, "is_emergency": s.is_emergency, "specificity": specificity, "seq": s.id,
+        **({"condition": {"id": s.condition_id, "negate": bool(s.condition_negate)}} if s.condition_id else {}),
     }
 
 

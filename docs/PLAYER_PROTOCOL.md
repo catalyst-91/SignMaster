@@ -42,14 +42,19 @@ Header: `Authorization: Device <token>`. The server stores only a SHA-256 hash o
 | `GET /device/manifest` | Everything the player should play: schedules, playlists, layouts, assets with SHA-256, settings, fallback, emergency state. Supports `If-None-Match` and returns `304` when unchanged |
 | `GET /device/media/{asset_id}` | Asset download with `Range` support; `ETag` and `X-Content-SHA256` headers. The player verifies the hash before using a file |
 | `GET /device/datasources/{id}` | Cached data for widgets (feeds, weather, calendars, social, Salesforce…) |
-| `POST /device/heartbeat` | Status every 30 s: current item, display state, storage, memory, dropped frames, errors, versions. The reply carries pending commands |
+| `POST /device/heartbeat` | Status every 30 s: current item, display state, storage, memory, dropped frames, errors, versions. The reply carries pending commands, active emergency messages and `conditions`: the current state of every condition (`{"3": true, "5": false}`) |
 | `POST /device/events` | Proof-of-play and health events, batched, kept while offline |
 | `POST /device/logs` | Diagnostics on request |
 | `POST /device/screenshot` | JPEG screenshot in answer to a command |
 | `POST /device/commands/{id}/ack` | Command result |
-| `WS /device/ws` | Push channel: manifest changed, commands, emergency messages. Optional; the player falls back to heartbeat polling |
+| `WS /device/ws` | Push channel: manifest changed, commands, emergency messages, condition changes (`{"type": "conditions", "states": {...}}`). Optional; the player falls back to heartbeat polling |
 
-Commands: `reboot`, `reload`, `screenshot`, `identify`, `clear_cache`, `collect_diagnostics`,
+A schedule rule can carry `"condition": {"id": 3, "negate": false}`. It is active only while the
+player's last known state for condition 3 is `true` (`false` with `negate`). A condition the player
+has no state for keeps the rule inactive. Players store the last states they were sent, so
+conditional schedules keep working offline with the last known values.
+
+Commands: `reboot`, `reload`, `screenshot`, `identify` (optional `payload.text` to show instead of the player's name), `clear_cache`, `collect_diagnostics`,
 `update_app`, `sync_now`, `set_volume`, plus display power and audio output.
 
 ## Cross-origin access

@@ -108,6 +108,9 @@ re-make them after the app changes.
 
 - **Wayfinding**: enter destinations once per site and each screen's position and facing. Arrows
   point the right way on every screen automatically.
+- **Conditional content**: play a schedule only while it's raining, stock is low, a switch is on
+  or a sensor reads above a level. Switches and sensors can be driven by any system through a
+  private link.
 - **Screen walls and video walls**: join several screens into one picture, like fast-food menu
   boards. Pick an arrangement, choose which player is in each spot, and design one layout in the
   Studio with each screen outlined. Screens change in step, with frame-gap compensation. One player

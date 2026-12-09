@@ -61,7 +61,7 @@ function totp(secret, at = Date.now() / 1000) {
 }
 
 const NAV = ["/", "/monitoring", "/players", "/displays", "/sites", "/media", "/studio", "/playlists", "/schedule",
-  "/campaigns", "/qr", "/emergency", "/deployments", "/reports", "/users", "/notifications", "/walls", "/integrations", "/settings", "/system"];
+  "/campaigns", "/qr", "/emergency", "/deployments", "/reports", "/users", "/notifications", "/walls", "/conditions", "/integrations", "/settings", "/system"];
 
 try {
   await startServer();
@@ -226,6 +226,26 @@ try {
     await dash.waitForURL(/\/studio\/\d+/);
     await dash.locator(".wall-guide").first().waitFor();
     assert.equal(await dash.locator(".wall-guide").count(), 3);
+  });
+
+  await check("a switch condition is added, its private link shown once, and it turns on", async () => {
+    await dash.goto(BASE + "/conditions");
+    await dash.getByRole("button", { name: "Add a condition" }).first().click();
+    await dash.locator(".kind-pick button", { hasText: "A switch" }).click();
+    await dash.locator(".modal").getByRole("textbox", { name: /^Name/ }).fill("Happy hour");
+    await dash.getByRole("button", { name: "Save condition" }).click();
+    const linkModal = dash.locator(".modal", { hasText: "Private link for Happy hour" });
+    await linkModal.waitFor();
+    const url = (await linkModal.locator(".code-box").first().textContent()).trim();
+    assert.match(url, /\/api\/v1\/condition-hooks\/smc_/);
+    await linkModal.getByRole("button", { name: "Done" }).click();
+    const card = dash.locator(".cond-card", { hasText: "Happy hour" });
+    await card.locator(".cond-state", { hasText: "Off" }).waitFor();
+    await card.getByRole("button", { name: "Turn on" }).click();
+    await card.locator(".cond-state", { hasText: "On" }).waitFor();
+    // the private link works without signing in
+    const r = await fetch(url + "?state=off", { method: "POST" });
+    assert.equal((await r.json()).state, false);
   });
 
   await check("two-factor sign-in is set up from Settings and asked for at the next sign-in", async () => {
