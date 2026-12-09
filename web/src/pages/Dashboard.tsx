@@ -1,10 +1,24 @@
 import { Link } from "react-router-dom";
 import { ago, fmtBytes, useApi, useEvents } from "../api";
+import { useAuth } from "../auth";
 import { Empty, PageHead, StatusDot } from "../ui";
+
+function greeting(name: string) {
+  const h = new Date().getHours();
+  const part = h < 5 ? "Hello" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  return `${part}, ${name}`;
+}
+
+function summary(ov: any) {
+  if (!ov.players_total) return "Let's get your first screen connected.";
+  if (!ov.players_offline) return ov.players_total === 1 ? "Your screen is online." : `All ${ov.players_total} screens are online.`;
+  return ov.players_offline === 1 ? "One screen is offline and could use a look." : `${ov.players_offline} screens are offline and could use a look.`;
+}
 
 const DISPLAY_LABEL: Record<string, string> = { ACTIVE: "Playing", BLACKOUT: "Blacked out", DISPLAY_OFF: "Display off", IDLE: "Nothing scheduled" };
 
 export default function Dashboard() {
+  const { me } = useAuth();
   const { data: ov, reload } = useApi<any>("/monitoring/overview");
   const { data: players, reload: rp } = useApi<any[]>("/players");
   const { data: alerts, reload: ra } = useApi<any[]>("/alerts");
@@ -13,12 +27,12 @@ export default function Dashboard() {
   if (!ov) return null;
   return (
     <>
-      <PageHead title="Dashboard" sub="What your screens are doing right now." actions={<Link className="btn primary" to="/players">Pair a player</Link>} />
+      <PageHead title={greeting(me?.user.display_name || me?.user.username || "there")} sub={summary(ov)} actions={<Link className="btn primary" to="/players">Pair a player</Link>} />
       <div className="stats">
         <div className={`stat ${ov.players_offline ? "bad" : "good"}`}><b>{ov.players_online}/{ov.players_total}</b><span>Players online</span></div>
         <div className="stat"><b>{ov.display_states.BLACKOUT + ov.display_states.DISPLAY_OFF}</b><span>Screens blacked out or off</span></div>
         <div className={`stat ${ov.out_of_date ? "warn" : ""}`}><b>{ov.out_of_date}</b><span>Waiting for new content</span></div>
-        <div className="stat"><b>{ov.plays_24h}</b><span>Confirmed plays in 24 h</span></div>
+        <div className="stat"><b>{ov.plays_24h}</b><span>Confirmed plays in 24&nbsp;h</span></div>
         <div className="stat"><b>{fmtBytes(ov.media_bytes)}</b><span>{ov.media_count} media files</span></div>
         <div className={`stat ${ov.disk_free < 5e9 ? "warn" : ""}`}><b>{fmtBytes(ov.disk_free)}</b><span>Free server disk</span></div>
       </div>

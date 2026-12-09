@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A friendlier dashboard.** New light look by default: a blueberry menu, sunflower buttons,
+  rounder shapes, the Bricolage Grotesque and Figtree typefaces, and a greeting on the Dashboard
+  that says how your screens are doing. The dark theme (moon button, top right) uses the same
+  colours at night.
 - **Two-factor sign-in.** Anyone can turn it on under **Settings → Your account** with an
   authenticator app (Microsoft Authenticator, Google Authenticator, 1Password and others). Ten
   single-use recovery codes cover a lost phone, and an administrator can reset it from **Users**.

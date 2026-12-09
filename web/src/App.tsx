@@ -48,8 +48,8 @@ const ICON: Record<string, string> = {
 export const Icon = ({ path }: { path: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[path] || ""} /></svg>;
 
 function useTheme(): [string, () => void] {
-  const [theme, setTheme] = useState(() => localStorage.getItem("sm-theme") || "dark");
-  useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem("sm-theme", theme); }, [theme]);
+  const [theme, setTheme] = useState(() => localStorage.getItem("sm-look") || "light");
+  useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem("sm-look", theme); }, [theme]);
   return [theme, () => setTheme((t) => (t === "dark" ? "light" : "dark"))];
 }
 
