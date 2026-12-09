@@ -5,10 +5,10 @@ kiosk mode, starts when you sign in, and keeps playing from its own storage when
 There are separate downloads for Apple silicon (M1 and later) and Intel Macs. macOS 11 Big Sur or
 later is needed.
 
-> **Status:** the macOS player is built and checked automatically on GitHub's Mac machines (it is
-> built for both chips, its signature is checked, and the Apple silicon build is started to make
-> sure it runs). It hasn't yet been tried on a real Mac driving a screen, so please report anything
-> that doesn't work.
+> **Status:** on every change, the Apple silicon build is made on GitHub's Mac machines, its
+> signature is checked and it's started to make sure it keeps running. The Intel build is made by
+> the release workflow but hasn't been started yet. Neither has been tried on a real Mac driving a
+> screen, so please report anything that doesn't work.
 
 ## Install
 

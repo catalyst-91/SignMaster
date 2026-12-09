@@ -66,7 +66,8 @@ app.whenReady().then(async () => {
     const rel = decodeURIComponent(u.pathname).replace(/^\/+/, "") || "index.html";
     const file = path.normalize(path.join(root, rel));
     if (!file.startsWith(root)) return new Response("forbidden", { status: 403 });
-    return net.fetch(pathToFileURL(file).toString());
+    // A missing file (a font that wasn't bundled, say) is a 404, not an error in the log.
+    return net.fetch(pathToFileURL(file).toString()).catch(() => new Response("not found", { status: 404 }));
   });
   powerSaveBlocker.start("prevent-display-sleep");
   if (cfg.autostart !== false && process.platform !== "linux") app.setLoginItemSettings({ openAtLogin: true });

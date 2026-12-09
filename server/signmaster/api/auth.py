@@ -16,7 +16,7 @@ from ..audit import audit
 from ..config import get_settings
 from ..db import get_db
 from ..deps import SESSION_COOKIE, Actor, client_ip, current_actor, mfa_enrolment_required, require
-from ..models import Organization, PasswordReset, Site, User, UserSession
+from ..models import Organization, Passkey, PasswordReset, Site, User, UserIdentity, UserSession
 from ..ratelimit import limiter
 from ..security import (
     ROLE_PERMISSIONS, hash_password, needs_rehash, new_token, token_hash, validate_password_strength,
@@ -293,9 +293,9 @@ class SsoConfigIn(BaseModel):
 
 @router.get("/sso")
 def sso_public(db: Session = Depends(get_db)):
-    """What the sign-in page needs to show the single sign-on button."""
-    cfg = sso.load_config(db)
-    return {"enabled": bool(cfg["enabled"]), "button_label": cfg["button_label"]}
+    """What the sign-in page needs to show the single sign-on buttons."""
+    provs = [{"id": p["id"], "kind": p["kind"], "label": p["button_label"]} for p in sso.load_all(db)["providers"] if p["enabled"]]
+    return {"enabled": bool(provs), "button_label": provs[0]["label"] if provs else "", "providers": provs}
 
 
 @router.get("/sso/config")
@@ -307,6 +307,7 @@ def sso_config(request: Request, actor: Actor = Depends(require("system.manage")
 @router.put("/sso/config")
 def sso_config_put(body: SsoConfigIn, request: Request, actor: Actor = Depends(require("system.manage")),
                    db: Session = Depends(get_db)):
+    """The original single-provider setup; it edits the provider with the id "work"."""
     try:
         out = sso.save_config(db, body.model_dump(exclude_none=True))
     except sso.SSOError as exc:
@@ -315,6 +316,70 @@ def sso_config_put(body: SsoConfigIn, request: Request, actor: Actor = Depends(r
           {k: v for k, v in body.model_dump(exclude_none=True).items() if k != "client_secret"})
     db.commit()
     return {**out, "redirect_uri": _redirect_uri(request, out)}
+
+
+class SsoProviderIn(BaseModel):
+    kind: str | None = Field(default=None, pattern="^(oidc|apple)$")
+    enabled: bool | None = None
+    button_label: str | None = Field(default=None, max_length=80)
+    issuer: str | None = Field(default=None, max_length=500)
+    client_id: str | None = Field(default=None, max_length=300)
+    client_secret: str | None = Field(default=None, max_length=2000)
+    team_id: str | None = Field(default=None, max_length=20)
+    key_id: str | None = Field(default=None, max_length=20)
+    private_key: str | None = Field(default=None, max_length=4000)
+    allowed_domains: list[str] | None = None
+    auto_create: bool | None = None
+    default_role: str | None = None
+    public_url: str | None = Field(default=None, max_length=500)
+
+
+def _providers_out(request: Request, db: Session) -> dict[str, Any]:
+    data = sso.load_all(db)
+    return {"public_url": data["public_url"], "redirect_uri": _redirect_uri(request, data),
+            "providers": [sso.public_provider(p) for p in data["providers"]]}
+
+
+@router.get("/sso/providers")
+def sso_providers(request: Request, actor: Actor = Depends(require("system.manage")), db: Session = Depends(get_db)):
+    return _providers_out(request, db)
+
+
+@router.post("/sso/providers")
+def sso_provider_add(body: SsoProviderIn, request: Request, actor: Actor = Depends(require("system.manage")),
+                     db: Session = Depends(get_db)):
+    try:
+        p = sso.save_provider(db, None, body.model_dump(exclude_none=True))
+    except sso.SSOError as exc:
+        raise HTTPException(422, str(exc))
+    audit(db, actor, "settings.sso_provider_add", "settings", None, {"id": p["id"], "kind": p["kind"]})
+    db.commit()
+    return {**_providers_out(request, db), "provider": p}
+
+
+@router.put("/sso/providers/{pid}")
+def sso_provider_put(pid: str, body: SsoProviderIn, request: Request, actor: Actor = Depends(require("system.manage")),
+                     db: Session = Depends(get_db)):
+    try:
+        p = sso.save_provider(db, pid, body.model_dump(exclude_none=True))
+    except KeyError:
+        raise HTTPException(404, "No such provider")
+    except sso.SSOError as exc:
+        raise HTTPException(422, str(exc))
+    audit(db, actor, "settings.sso_provider", "settings", None,
+          {"id": pid, **{k: v for k, v in body.model_dump(exclude_none=True).items() if k not in sso.SECRET_FIELDS}})
+    db.commit()
+    return {**_providers_out(request, db), "provider": p}
+
+
+@router.delete("/sso/providers/{pid}")
+def sso_provider_delete(pid: str, request: Request, actor: Actor = Depends(require("system.manage")),
+                        db: Session = Depends(get_db)):
+    if not sso.delete_provider(db, pid):
+        raise HTTPException(404, "No such provider")
+    audit(db, actor, "settings.sso_provider_delete", "settings", None, {"id": pid})
+    db.commit()
+    return _providers_out(request, db)
 
 
 def _redirect_uri(request: Request, cfg: dict) -> str:
@@ -330,20 +395,27 @@ def _sso_fail(message: str) -> RedirectResponse:
 
 
 @router.get("/sso/start")
-def sso_start(request: Request, db: Session = Depends(get_db)):
-    cfg = sso.load_config(db)
-    if not cfg["enabled"]:
+def sso_start(request: Request, provider: str | None = None, db: Session = Depends(get_db)):
+    cfg = sso.get_provider(db, provider)
+    if cfg is None:
         raise HTTPException(404, "Single sign-on is not turned on")
     if not limiter.hit(f"sso:{client_ip(request)}", 30, 300):
         raise HTTPException(429, "Too many attempts")
+    data = sso.load_all(db)
     try:
-        url, state = sso.start(cfg, _redirect_uri(request, cfg))
+        url, state = sso.start(cfg, _redirect_uri(request, data))
     except (sso.SSOError, httpx.HTTPError) as exc:
         return _sso_fail(f"Couldn't reach the identity provider: {exc}")
     r = RedirectResponse(url, status_code=303)
-    # Lax so the cookie comes back on the provider's top-level redirect to the callback.
-    r.set_cookie(sso.STATE_COOKIE, state, httponly=True, samesite="lax", secure=get_settings().secure_cookies,
-                 max_age=sso.STATE_TTL, path="/api/v1/auth/sso")
+    if cfg["kind"] == "apple":
+        # Apple posts the reply back from its own site, so the cookie must be allowed on a cross-site
+        # POST: SameSite=None, which browsers only accept with Secure (Apple requires https anyway).
+        r.set_cookie(sso.STATE_COOKIE, state, httponly=True, samesite="none", secure=True,
+                     max_age=sso.STATE_TTL, path="/api/v1/auth/sso")
+    else:
+        # Lax so the cookie comes back on the provider's top-level redirect to the callback.
+        r.set_cookie(sso.STATE_COOKIE, state, httponly=True, samesite="lax", secure=get_settings().secure_cookies,
+                     max_age=sso.STATE_TTL, path="/api/v1/auth/sso")
     return r
 
 
@@ -356,45 +428,77 @@ def _sso_username(db: Session, email: str) -> str:
     return name
 
 
-@router.get("/sso/callback")
-def sso_callback(request: Request, state: str = "", code: str = "", error: str = "",
-                 error_description: str = "", db: Session = Depends(get_db)):
-    cfg = sso.load_config(db)
-    if not cfg["enabled"]:
-        return _sso_fail("Single sign-on is not turned on")
+def _apple_name(user_json: str) -> str | None:
+    """Apple sends the person's name once, on their first sign-in, as JSON in the form."""
+    import json as _json
+    try:
+        n = (_json.loads(user_json or "{}") or {}).get("name") or {}
+        full = " ".join(x for x in (n.get("firstName"), n.get("lastName")) if x).strip()
+        return full[:120] or None
+    except (ValueError, AttributeError):
+        return None
+
+
+def _sso_complete(request: Request, db: Session, state: str, code: str, error: str, error_description: str,
+                  apple_user: str = "") -> RedirectResponse:
     if error:
         return _sso_fail(error_description or error)
+    pid = sso.pending_provider(state)
+    cfg = sso.get_provider(db, pid) if pid else sso.get_provider(db, None)
+    if cfg is None:
+        return _sso_fail("Single sign-on is not turned on")
     ip = client_ip(request)
     try:
         claims = sso.finish(cfg, state, request.cookies.get(sso.STATE_COOKIE), code)
     except (sso.SSOError, httpx.HTTPError) as exc:
-        audit(db, None, "auth.sso_failed", "user", None, {"reason": str(exc)}, ip)
+        audit(db, None, "auth.sso_failed", "user", None, {"reason": str(exc), "provider": cfg["id"]}, ip)
         db.commit()
         return _sso_fail(str(exc))
     subject = f"{claims['iss'].rstrip('/')}|{claims['sub']}"
     email = sso.claim_email(claims)
     if cfg["allowed_domains"] and (not email or email.rsplit("@", 1)[1] not in cfg["allowed_domains"]):
         return _sso_fail("Your account's email domain isn't allowed to sign in here")
-    user = db.scalar(select(User).where(User.sso_subject == subject))
+    ident = db.scalar(select(UserIdentity).where(UserIdentity.subject == subject))
+    user = db.get(User, ident.user_id) if ident else db.scalar(select(User).where(User.sso_subject == subject))
     if user is None and email:
         user = db.scalar(select(User).where(func.lower(User.email) == email))
         if user is not None:
-            user.sso_subject = subject
-            audit(db, None, "auth.sso_linked", "user", user.id, {"username": user.username}, ip)
+            audit(db, None, "auth.sso_linked", "user", user.id, {"username": user.username, "provider": cfg["id"]}, ip)
     if user is None:
         if not cfg["auto_create"] or not email:
             return _sso_fail("There's no SIGNMASTER account for you yet. Ask an administrator to add one.")
-        user = User(username=_sso_username(db, email), display_name=claims.get("name") or email, email=email,
+        name = claims.get("name") or _apple_name(apple_user) or email
+        user = User(username=_sso_username(db, email), display_name=name, email=email,
                     password_hash=hash_password(new_token("sso_", 32)), role=cfg["default_role"], sso_subject=subject)
         db.add(user)
         db.flush()
-        audit(db, None, "user.create", "user", user.id, {"username": user.username, "via": "sso"}, ip)
+        audit(db, None, "user.create", "user", user.id, {"username": user.username, "via": "sso", "provider": cfg["id"]}, ip)
     if not user.is_active:
         return _sso_fail("Your account is deactivated")
+    now = datetime.now(timezone.utc)
+    if ident is None:
+        ident = UserIdentity(user_id=user.id, subject=subject, provider=cfg["id"], email=email)
+        db.add(ident)
+    ident.last_used_at = now
+    user.sso_subject = subject
     r = RedirectResponse("/", status_code=303)
     r.delete_cookie(sso.STATE_COOKIE, path="/api/v1/auth/sso")
-    _complete_login(db, user, request, r, "sso")
+    _complete_login(db, user, request, r, f"sso:{cfg['id']}" if cfg["id"] != sso.LEGACY_ID else "sso")
     return r
+
+
+@router.get("/sso/callback")
+def sso_callback(request: Request, state: str = "", code: str = "", error: str = "",
+                 error_description: str = "", db: Session = Depends(get_db)):
+    return _sso_complete(request, db, state, code, error, error_description)
+
+
+@router.post("/sso/callback")
+async def sso_callback_post(request: Request, db: Session = Depends(get_db)):
+    """Sign in with Apple replies with a form post (response_mode=form_post)."""
+    form = await request.form()
+    g = lambda k: str(form.get(k) or "")[:4000]  # noqa: E731
+    return _sso_complete(request, db, g("state"), g("code"), g("error"), g("error_description"), g("user"))
 
 
 @router.post("/logout")

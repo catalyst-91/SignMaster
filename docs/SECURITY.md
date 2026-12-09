@@ -22,7 +22,20 @@ on this repository, not as public issues.
   state bound to the browser by a cookie, and a nonce. The ID token's signature (RS256 or ES256)
   is checked against the provider's published keys, along with its issuer, audience and expiry.
   The client secret is encrypted and never sent back to the browser. Single sign-on users skip
-  SIGNMASTER's own two-factor step, because their provider is expected to do it.
+  SIGNMASTER's own two-factor step, because their provider is expected to do it. Several providers
+  can be set up; a sign-in is tied to the provider it started with, and each linked account is
+  remembered by its issuer and subject, not by email.
+- **Sign in with Apple** uses a client secret made fresh for each sign-in: a JWT signed (ES256)
+  with the team's private key and valid for 5 minutes. The private key is encrypted like other
+  secrets and never sent back to the browser. Apple replies with a form post, so its sign-in cookie
+  is `SameSite=None; Secure` (other providers use `Lax`); it still holds only the one-time state and
+  is limited to the sign-in path. Apple doesn't take PKCE; the state and nonce still apply.
+- **Passkeys** (WebAuthn) are made with user verification required (fingerprint, face or PIN) and
+  as discoverable credentials, so signing in needs no username. Only the public key, the credential
+  ID and the signature counter are stored. Each challenge is random, lasts 5 minutes and works once,
+  and the browser's origin must match the server's host name. A passkey sign-in counts as
+  two-factor and skips the code step; it is rate limited like password sign-in and refused for
+  deactivated or locked accounts.
 - Sessions use an `HttpOnly`, `SameSite=Strict` cookie, valid for 12 hours. Set
   `SIGNMASTER_SECURE_COOKIES=true` when the dashboard is served over HTTPS.
 - `X-Forwarded-For` is ignored unless the connection comes from an address listed in

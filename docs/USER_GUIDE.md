@@ -456,20 +456,46 @@ To make it compulsory, an administrator picks **Required for administrators** or
 everyone** under **Settings → Sign-in security**. People who haven't set it up are taken through
 it the next time they sign in.
 
-**Single sign-on.** To let people sign in with their Microsoft 365 or Google Workspace account:
+Authenticator apps that work include Microsoft Authenticator, Google Authenticator, Apple's
+Passwords app (iOS 18 and macOS 15 or later) and 1Password.
 
-1. Register SIGNMASTER as a web application with your provider, using the **redirect address**
-   shown under **Settings → Sign-in security**.
-   - Microsoft: Entra admin centre → App registrations → New registration, platform **Web**. Create
-     a client secret under Certificates & secrets. The issuer URL is
-     `https://login.microsoftonline.com/<your tenant ID>/v2.0`.
-   - Google: Google Cloud console → APIs & Services → Credentials → OAuth client ID, type **Web
-     application**. The issuer URL is `https://accounts.google.com`.
-2. Enter the issuer URL, client ID and client secret, tick **Show a single sign-on button** and
-   save.
-3. Optionally limit sign-in to your email domains, and let SIGNMASTER create an account (as a
-   viewer or editor) the first time someone signs in. Otherwise add people on the **Users** page
-   with the same email address their work account uses.
+**Passkeys.** Under **Settings → Your account → Passkeys**, choose **Add a passkey on this
+device**. Your device asks for your fingerprint, face or PIN (Touch ID, Face ID, Windows Hello, an
+Android phone, or a security key) and remembers the passkey; on Apple devices and with Google
+Password Manager it's synced to your other devices. Next time, choose **Sign in with a passkey** on
+the sign-in page: no username, password or code needed. Because the device checks it's you, a
+passkey counts as two-factor sign-in, including when two-factor sign-in is required. You can add
+several (one per device, say), rename them and remove them. Passkeys need the dashboard on an
+https address (or `localhost`), and work only at the address they were made on: one made at
+`https://signage.example.com` doesn't work at `http://192.168.1.20:8080`.
+
+**Sign in with another account.** Administrators can add buttons to the sign-in page for
+Microsoft 365, Google, Apple, Okta or any other OpenID Connect provider, as many as you need, under
+**Settings → Sign-in security → Add a sign-in provider**. Pick the provider and follow the steps
+shown; each one uses the **redirect address** shown there.
+
+- **Microsoft:** Entra admin centre → App registrations → New registration, platform **Web**.
+  Create a client secret under Certificates & secrets. The issuer URL is
+  `https://login.microsoftonline.com/<your tenant ID>/v2.0`.
+- **Google:** Google Cloud console → APIs & Services → Credentials → OAuth client ID, type **Web
+  application**. The issuer URL is `https://accounts.google.com`. This allows any Google account
+  unless you set **Allowed email domains**.
+- **Apple:** needs a paid Apple Developer Program membership. In Certificates, Identifiers &
+  Profiles, make a **Services ID** with Sign in with Apple turned on, add your server's domain and
+  the redirect address, then make a **key** with Sign in with Apple and download its `.p8` file.
+  Enter the Services ID, your Team ID, the key's ID and the `.p8` file. Apple only works with an
+  https address on a real domain name, not `localhost` or an IP address. People can hide their email
+  from you, in which case Apple gives a private relay address, so match those people by adding
+  them after their first sign-in rather than by email.
+- **Others** (Okta, Authentik, Keycloak, Auth0…): the issuer URL, client ID and client secret from
+  your provider.
+
+For each provider you can limit sign-in to your email domains, and let SIGNMASTER create an account
+(as a viewer or editor) the first time someone signs in. Otherwise add people on the **Users** page
+with the same email address they use with the provider. One person can sign in with more than one
+provider: each is remembered after the first sign-in, even if their email address changes later.
+People who sign in this way skip SIGNMASTER's own code step, because their provider is expected to
+do it.
 
 The server must be reachable at the address in the redirect URL from people's browsers (not from
 the provider). Behind a reverse proxy, set **Public address of this server**.

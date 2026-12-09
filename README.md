@@ -152,9 +152,10 @@ which need accounts or cost money.
 
 ### Secure
 
-Two-factor sign-in with any authenticator app, with recovery codes and an option to require it.
+Two-factor sign-in with any authenticator app, with recovery codes and an option to require it,
+and passkeys (Face ID, Touch ID, Windows Hello, a phone or a security key).
 Alerts by email, Teams, Slack or text message when a screen goes offline, plus a daily summary.
-Single sign-on with Microsoft 365, Google Workspace or any OpenID Connect provider. Roles, site
+Sign in with Microsoft 365, Google, Apple, Okta or any OpenID Connect provider, several at once. Roles, site
 access limits, an audit log, and integration secrets encrypted at rest. See
 [Security](docs/SECURITY.md).
 

@@ -1144,3 +1144,19 @@ body.phone-body { background: var(--ink); }
 .cast-panel.compact .btn { min-height: 44px; }
 .ph-dot.on { background: var(--live); }
 .ph-dot.live { background: var(--live); box-shadow: 0 0 0 4px rgba(31,157,97,.22); }
+
+/* Passkeys and sign-in providers */
+.login-alt { display: flex; flex-direction: column; gap: 8px; }
+.login-alt .btn { width: 100%; justify-content: center; gap: 8px; }
+.login-alt .btn.apple { background: #000; border-color: #000; color: #fff; }
+.login-alt .btn.apple:hover { background: #1d1d1f; }
+.passkey-list, .provider-list { list-style: none; padding: 0; margin: 8px 0 12px; display: flex; flex-direction: column; gap: 6px; max-width: 620px; }
+.passkey-list li, .provider-list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+.passkey-list li > div, .provider-list li > div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.passkey-list svg { color: var(--muted); flex: none; }
+.prov-badge { font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--panel-2); color: var(--muted); flex: none; }
+.prov-badge.apple { background: #000; color: #fff; }
+.preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.preset-card { font: inherit; text-align: left; padding: 14px; border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--panel); color: var(--text); cursor: pointer; }
+.preset-card:hover { border-color: var(--berry-2); background: var(--hover); }
+.preset-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

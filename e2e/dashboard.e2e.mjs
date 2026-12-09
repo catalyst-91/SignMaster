@@ -98,14 +98,14 @@ try {
 
   await check("sign out, a wrong password is refused, the right one signs in", async () => {
     await dash.getByRole("button", { name: "Sign out" }).click();
-    await dash.getByRole("button", { name: "Sign in" }).waitFor();
+    await dash.getByRole("button", { name: "Sign in", exact: true }).waitFor();
     await dash.getByLabel("Username").fill(ADMIN.user);
     await dash.locator("input[type=password]").first().fill("WrongPassw0rd!");
-    await dash.getByRole("button", { name: "Sign in" }).click();
+    await dash.getByRole("button", { name: "Sign in", exact: true }).click();
     await dash.locator(".banner, .error, [role=alert]").first().waitFor({ timeout: 5000 });
-    assert.ok(await dash.getByRole("button", { name: "Sign in" }).isVisible());
+    assert.ok(await dash.getByRole("button", { name: "Sign in", exact: true }).isVisible());
     await dash.locator("input[type=password]").first().fill(ADMIN.pass);
-    await dash.getByRole("button", { name: "Sign in" }).click();
+    await dash.getByRole("button", { name: "Sign in", exact: true }).click();
     await dash.getByRole("button", { name: "Sign out" }).waitFor({ timeout: 10000 });
   });
 
@@ -281,7 +281,7 @@ try {
     await phone.goto(BASE + "/m");
     await phone.getByLabel("Username").fill(ADMIN.user);
     await phone.locator("input[type=password]").first().fill(ADMIN.pass);
-    await phone.getByRole("button", { name: /sign in/i }).click();
+    await phone.getByRole("button", { name: "Sign in", exact: true }).click();
     await phone.getByText(/screens? (is|are) playing|screens? need a look/).waitFor();
     assert.equal(await phone.locator("link[rel=manifest]").getAttribute("href"), "/phone.webmanifest");
     const mf = await (await fetch(BASE + "/phone.webmanifest")).json();
@@ -500,12 +500,61 @@ try {
     await dash.getByRole("button", { name: "Sign out" }).click();
     await dash.getByLabel("Username").fill(ADMIN.user);
     await dash.locator("input[type=password]").first().fill(ADMIN.pass);
-    await dash.getByRole("button", { name: "Sign in" }).click();
+    await dash.getByRole("button", { name: "Sign in", exact: true }).click();
     await dash.getByRole("heading", { name: "Enter your code" }).waitFor();
     // the code used to turn it on can't be replayed, so use the next one (accepted for clock drift)
     await dash.getByLabel("Code").fill(totp(secret, Date.now() / 1000 + 30));
-    await dash.getByRole("button", { name: "Sign in" }).click();
+    await dash.getByRole("button", { name: "Sign in", exact: true }).click();
     await dash.getByRole("button", { name: "Sign out" }).waitFor({ timeout: 10000 });
+  });
+
+  await check("a passkey is added in Settings and signs in without a password or code", async () => {
+    // Chromium's virtual authenticator stands in for Touch ID or Windows Hello.
+    const cdp = await dash.context().newCDPSession(dash);
+    await cdp.send("WebAuthn.enable");
+    await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal",
+      hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+    await dash.goto(BASE + "/settings");
+    await dash.getByRole("button", { name: "Add a passkey on this device" }).click();
+    await dash.locator(".passkey-list li").first().waitFor({ timeout: 10000 });
+    assert.match(await dash.locator(".passkey-list li").first().textContent(), /not used yet/);
+    await dash.getByRole("button", { name: "Sign out" }).click();
+    await dash.getByRole("button", { name: "Sign in with a passkey" }).click();
+    // two-factor sign-in is on for this account, but the passkey counts, so no code is asked for
+    await dash.getByRole("button", { name: "Sign out" }).waitFor({ timeout: 10000 });
+    await dash.goto(BASE + "/settings");
+    assert.match(await dash.locator(".passkey-list li").first().textContent(), /last used/);
+  });
+
+  await check("sign-in providers are added from Settings and appear on the sign-in page", async () => {
+    await dash.goto(BASE + "/settings");
+    await dash.getByRole("button", { name: "Add a sign-in provider" }).click();
+    await dash.locator(".preset-card", { hasText: "Google" }).click();
+    let modal = dash.locator(".modal");
+    await modal.getByLabel("Client ID").fill("e2e-client.apps.googleusercontent.com");
+    await modal.getByLabel("Client secret").fill("e2e-secret");
+    await modal.getByRole("button", { name: "Save" }).click();
+    await dash.locator(".provider-list li", { hasText: "Sign in with Google" }).waitFor();
+    // Apple: the key file is read in the browser and checked by the server
+    const keyPem = require("node:child_process").execFileSync(join(root, ".venv/bin/python"), ["-c",
+      "from cryptography.hazmat.primitives.asymmetric import ec;from cryptography.hazmat.primitives import serialization as s;" +
+      "print(ec.generate_private_key(ec.SECP256R1()).private_bytes(s.Encoding.PEM,s.PrivateFormat.PKCS8,s.NoEncryption()).decode())"]).toString();
+    await dash.getByRole("button", { name: "Add a sign-in provider" }).click();
+    await dash.locator(".preset-card", { hasText: "Apple" }).click();
+    modal = dash.locator(".modal");
+    await modal.getByLabel("Services ID").fill("com.example.signage");
+    await modal.getByLabel("Team ID").fill("TEAM123456");
+    await modal.getByLabel("Key ID").fill("KEY1234567");
+    await modal.getByLabel("Private key file").setInputFiles({ name: "AuthKey.p8", mimeType: "text/plain", buffer: Buffer.from(keyPem) });
+    await modal.getByRole("button", { name: "Save" }).click();
+    await dash.locator(".provider-list li", { hasText: "Sign in with Apple" }).waitFor();
+    const guest = await browser.newContext();
+    const gp = await guest.newPage();
+    await gp.goto(BASE + "/");
+    await gp.getByRole("link", { name: "Sign in with Google" }).waitFor();
+    const apple = gp.getByRole("link", { name: "Sign in with Apple" });
+    assert.match(await apple.getAttribute("href"), /\/api\/v1\/auth\/sso\/start\?provider=sign-in-with-apple/);
+    await guest.close();
   });
 
   await browser.close();
