@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (9 December 2026)
 
 - **Phone view.** Open `/m` on a phone for the urgent things: which screens are offline or have a
   problem (reload, show name, screenshot, restart), send or clear an emergency message for every
