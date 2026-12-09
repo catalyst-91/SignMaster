@@ -236,6 +236,8 @@ class Player(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     tags: Mapped[list[Any]] = mapped_column(JSON, default=list)
     wall: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # video wall tile config
+    # "show this now": {"type", "id", "name", "until": iso, "by", "started": iso}
+    takeover: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     # fallback content, screensaver, wayfinding position/heading, touch settings
     options: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
 

@@ -24,7 +24,7 @@ export interface RuleInput {
 
 export interface Resolution {
   state: DisplayState;
-  source: "emergency" | "manual" | "schedule" | "fallback" | "idle";
+  source: "emergency" | "takeover" | "manual" | "schedule" | "fallback" | "idle";
   content_type: string | null;
   content_id: number | string | null;
   schedule_id: number | string | null;
@@ -159,11 +159,16 @@ export interface ResolveOptions {
   fallback?: { type: string; id: number | string } | null;
   /** last known state of each condition, by id */
   conditions?: Record<string, boolean>;
+  /** "show this now" content, already checked by the caller to be within its time; beats all but emergency */
+  takeover?: { type: string; id: number | string } | null;
 }
 
 export function resolve(rules: Rule[], t: LocalTime, holidays: Set<string>, opts: ResolveOptions = {}): Resolution {
   let win = winningRule(rules, t, holidays, opts.conditions);
   if (win && win.isEmergency) return fromRule(win, "emergency");
+  if (opts.takeover && ["playlist", "layout", "media"].includes(opts.takeover.type) && opts.takeover.id !== undefined && opts.takeover.id !== null) {
+    return { state: "ACTIVE", source: "takeover", content_type: opts.takeover.type, content_id: opts.takeover.id, schedule_id: null };
+  }
   if (opts.manualState && opts.manualActive !== false) {
     if (opts.manualState === "BLACKOUT" || opts.manualState === "DISPLAY_OFF") {
       return { state: opts.manualState as DisplayState, source: "manual", content_type: null, content_id: null, schedule_id: null };

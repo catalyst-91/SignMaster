@@ -29,12 +29,18 @@ def summary(actor: Actor = Depends(require("players.read")), db: Session = Depen
     for a in db.scalars(select(Alert).where(Alert.resolved.is_(False), Alert.player_id.is_not(None))):
         alerts.setdefault(a.player_id, []).append(a.message.split(": ", 1)[-1])
 
-    players, online, total = [], 0, 0
+    players, online, total, screens = [], 0, 0, []
+    showing: dict[tuple, dict] = {}
     for p in db.scalars(select(Player).where(Player.revoked_at.is_(None), Player.credential_hash.is_not(None))
                         .order_by(Player.name)):
         if not actor.can_site(p.site_id):
             continue
         total += 1
+        screens.append({"id": p.id, "name": p.name, "site_id": p.site_id})
+        t = p.takeover or None
+        if t and t.get("until", "") > now.isoformat():
+            g = showing.setdefault((t["type"], t["id"], t["until"]), {**t, "players": []})
+            g["players"].append({"id": p.id, "name": p.name})
         up = player_online(p)
         online += up
         if not up or p.id in alerts:
@@ -74,5 +80,7 @@ def summary(actor: Actor = Depends(require("players.read")), db: Session = Depen
         "presets": PRESETS if actor.can("display.control") else [],
         "sites": [{"id": k, "name": v} for k, v in sites.items()],
         "switches": switches,
+        "showing": sorted(showing.values(), key=lambda g: g["until"]),
+        "screens": screens if actor.can("display.control") else [],
         "pending": pending,
     }

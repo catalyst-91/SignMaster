@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Show something now.** Put a design, playlist or file on chosen screens for 15 minutes to 2
+  hours, from **Displays** or the phone view. Screens go back to their schedule by themselves when
+  the time is up, even offline. Emergency messages still take priority.
+
 ## 1.1.0 (9 December 2026)
 
 - **Phone view.** Open `/m` on a phone for the urgent things: which screens are offline or have a

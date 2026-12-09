@@ -13,6 +13,8 @@ type Summary = {
   sites: { id: number; name: string }[];
   switches: { id: number; name: string; state: boolean | null; on_until: string | null }[];
   pending: { kind: string; id: number; name: string; thumbnail: string | null; since: string | null }[];
+  showing: { type: string; id: number; name: string; until: string; players: { id: string; name: string }[] }[];
+  screens: { id: string; name: string; site_id: number | null }[];
 };
 
 function usePhoneHead() {
@@ -43,6 +45,7 @@ export default function Phone() {
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
   const [sheet, setSheet] = useState<null | { preset?: Summary["presets"][number] }>(null);
+  const [showSheet, setShowSheet] = useState(false);
   const timer = useRef<number>();
   const load = useCallback(() => get<Summary>("/phone/summary").then((d) => { setS(d); setErr(""); }).catch((e) => setErr(e.message)), []);
   useEffect(() => { load(); const t = window.setInterval(load, 20000); const v = () => document.visibilityState === "visible" && load(); document.addEventListener("visibilitychange", v); return () => { clearInterval(t); document.removeEventListener("visibilitychange", v); }; }, [load]);
@@ -66,6 +69,14 @@ export default function Phone() {
       {s.broadcasts.map((b) => <Live key={b.id} b={b} canClear={s.can.broadcast} onClear={() => act(() => post(`/broadcasts/${b.id}/clear`), "Emergency message cleared")} />)}
 
       {s.can.broadcast && <button className="ph-emergency" onClick={() => setSheet({})}>Send an emergency message</button>}
+
+      {s.showing.map((g) => <section key={`${g.type}${g.id}${g.until}`} className="ph-card ph-showing">
+        <span className="ph-muted">Showing now until {new Date(g.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
+        <b>{g.name}</b><span className="ph-muted">on {g.players.map((p) => p.name).join(", ")}</span>
+        {s.can.commands && <button className="ph-btn" onClick={() => act(() => post("/players/show-now/stop", { player_ids: g.players.map((p) => p.id) }), "Back on schedule")}>Stop and go back to the schedule</button>}
+      </section>)}
+
+      {s.can.commands && s.screens.length > 0 && <button className="ph-btn wide ph-show" onClick={() => setShowSheet(true)}>Show something now</button>}
 
       {s.players.attention.length > 0 && <section className="ph-card">
         <h2>Screens needing a look</h2>
@@ -95,6 +106,7 @@ export default function Phone() {
 
       <p className="ph-foot"><Link to="/">Open the full dashboard</Link></p>
       {note && <div className="ph-toast" role="status">{note}</div>}
+      {showSheet && <ShowSheet s={s} onClose={() => setShowSheet(false)} onSend={async (body) => { if (await act(() => post("/players/show-now", body), `Showing ${body.name}`)) setShowSheet(false); }} />}
       {sheet && <BroadcastSheet s={s} start={sheet.preset} onClose={() => setSheet(null)} onSent={async (body) => { if (await act(() => post("/broadcasts", body), "Emergency message sent")) setSheet(null); }} />}
     </div>
   );
@@ -175,6 +187,45 @@ function BroadcastSheet({ s, start, onClose, onSent }: { s: Summary; start?: Sum
           : <div className="ph-confirm"><p>This covers {whereLabel} straight away, until you clear it.</p>
             <button className="ph-emergency" onClick={() => onSent({ title: title.trim(), message, level, style: preset?.style || { layout: "banner" }, scope: where === "all" ? "all" : "sites", target_ids: where === "all" ? [] : [Number(where)] })}>Yes, send it now</button></div>}
         <button className="ph-link back" onClick={() => pick(null)}>Choose a different message</button>
+      </>}
+    </div>
+  </div>;
+}
+
+function ShowSheet({ s, onClose, onSend }: { s: Summary; onClose: () => void; onSend: (body: any) => void }) {
+  const [items, setItems] = useState<{ type: string; id: number; name: string }[] | null>(null);
+  const [q, setQ] = useState("");
+  const [pick, setPick] = useState<{ type: string; id: number; name: string } | null>(null);
+  const [where, setWhere] = useState("all");
+  const [mins, setMins] = useState(30);
+  useEffect(() => {
+    Promise.all([get<any[]>("/layouts"), get<any[]>("/playlists"), get<any[]>("/media")]).then(([l, p, m]) => setItems([
+      ...l.map((x) => ({ type: "layout", id: x.id, name: x.name, ok: x.approval_status !== "pending" })),
+      ...p.map((x) => ({ type: "playlist", id: x.id, name: x.name, ok: x.approval_status !== "pending" })),
+      ...m.filter((x) => x.status === "ready").map((x) => ({ type: "media", id: x.id, name: x.name, ok: x.approval_status !== "pending" })),
+    ].filter((x) => x.ok))).catch(() => setItems([]));
+  }, []);
+  const ids = where === "all" ? s.screens.map((x) => x.id) : where.startsWith("site:") ? s.screens.filter((x) => String(x.site_id) === where.slice(5)).map((x) => x.id) : [where];
+  const shown = (items || []).filter((x) => x.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 40);
+  const kind = (t: string) => ({ layout: "Design", playlist: "Playlist", media: "File" } as any)[t];
+  return <div className="ph-sheet-bg" onClick={onClose}>
+    <div className="ph-sheet" role="dialog" aria-modal="true" aria-label="Show something now" onClick={(e) => e.stopPropagation()}>
+      <div className="ph-sheet-head"><b>Show something now</b><button className="ph-link" onClick={onClose}>Cancel</button></div>
+      {!pick ? <>
+        <label className="ph-field">Find it<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name of a design, playlist or file" /></label>
+        {items === null ? <p className="ph-muted">Loading…</p> : shown.length === 0 ? <p className="ph-muted">Nothing matches.</p> :
+          <ul className="ph-list">{shown.map((x) => <li key={x.type + x.id}><button className="ph-row ph-row-btn" onClick={() => setPick(x)}><div><b>{x.name}</b><span className="ph-muted">{kind(x.type)}</span></div><span className="ph-chev" aria-hidden>›</span></button></li>)}</ul>}
+      </> : <>
+        <div className="ph-picked"><span className="ph-muted">{kind(pick.type)}</span><b>{pick.name}</b></div>
+        <label className="ph-field">Show on<select value={where} onChange={(e) => setWhere(e.target.value)}>
+          <option value="all">Every screen</option>
+          {s.sites.map((x) => <option key={x.id} value={`site:${x.id}`}>Screens at {x.name}</option>)}
+          {s.screens.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select></label>
+        <div className="ph-field">For how long<div className="ph-chips" role="group" aria-label="For how long">{[[15, "15 min"], [30, "30 min"], [60, "1 hour"], [120, "2 hours"]].map(([m, l]) => <button key={m} className={mins === m ? "on" : ""} aria-pressed={mins === m} onClick={() => setMins(m as number)}>{l}</button>)}</div></div>
+        <p className="ph-muted">Then the screens go back to their schedule by themselves.</p>
+        <button className="ph-btn primary wide" disabled={!ids.length} onClick={() => onSend({ player_ids: ids, content_type: pick.type, content_id: pick.id, minutes: mins, name: pick.name })}>Show it on {ids.length} {ids.length === 1 ? "screen" : "screens"}</button>
+        <button className="ph-link back" onClick={() => setPick(null)}>Choose something else</button>
       </>}
     </div>
   </div>;

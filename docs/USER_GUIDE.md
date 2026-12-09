@@ -176,6 +176,16 @@ curl -X POST "https://signage.example.com/api/v1/condition-hooks/smc_..." -H "Co
 Switches take `state` (`on`, `off` or `toggle`) and optionally `minutes`; sensors take `value`.
 Home-automation hubs, tills, booking systems, Zapier and Power Automate can all send these.
 
+## Show something now
+
+To put something on screens for a short time, such as a welcome for a visitor or a flash sale, go
+to **Operate → Displays**, select the screens, click **Show something now**, choose a design,
+playlist or file and how long (15 minutes to 2 hours), and **Show it now**. The screens go back to
+their schedule by themselves when the time is up, even if they lose their connection in between.
+**Showing now** at the top of the page lists what's showing where, with **Stop now**. It also works
+from the phone view. Emergency messages still cover it. With approvals turned on, only approved
+content can be shown.
+
 ## Emergency messages
 
 **Emergency messages → New message**, or start from a preset (evacuation, lockdown, shelter in
