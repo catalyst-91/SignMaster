@@ -28,7 +28,7 @@ PREFIX = "enc:v1:"
 KEY_FILE = "secret.key"
 # Data source config keys holding credentials. Never returned to the dashboard after saving.
 SECRET_KEYS = frozenset({"client_secret", "access_token", "bearer_token", "api_key", "password", "token",
-                         "refresh_token"})
+                         "refresh_token", "webhook_url", "auth_token"})
 _AAD = b"signmaster-secret-v1"
 
 

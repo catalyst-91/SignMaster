@@ -163,6 +163,31 @@ Open a player to see details, its log, and a live screenshot (**Remote control �
 Alert limits are under **Settings → Player health alerts**. Alerts are also sent as events to
 webhooks (**Integrations → Webhooks**) and to MQTT when `SIGNMASTER_MQTT_URL` is set.
 
+## Notifications
+
+Under **Notifications**, choose **Add a channel** and pick where messages go:
+
+- **Email.** Fill in **Email server** on the same page first (Microsoft 365: `smtp.office365.com`
+  port 587; Google Workspace: `smtp.gmail.com` port 587 with an app password).
+- **Microsoft Teams.** In the Teams channel, open the **…** menu → **Workflows** → **Post to a
+  channel when a webhook request is received**, and paste the address it gives you.
+- **Slack.** Add the **Incoming Webhooks** app to the channel and paste its webhook URL.
+- **Text message.** Enter your Twilio account SID, auth token and sending number, and the mobile
+  numbers to text. Twilio charges for each message.
+
+Then tick what the channel should hear about:
+
+- a screen offline for at least the number of minutes you choose, with a second message when it's
+  back;
+- player health alerts;
+- emergency messages;
+- failed content updates;
+- a daily summary at the hour you choose.
+
+Channels can be limited to the screens at particular sites. **Send a test** checks the set-up,
+and **Recent messages** shows what was sent and any failures. Set **This server's address** so
+messages link back to the dashboard.
+
 ## Signing in safely
 
 **Two-factor sign-in.** Under **Settings → Your account**, choose **Set up two-factor sign-in**,

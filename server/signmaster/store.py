@@ -30,6 +30,8 @@ DEFAULTS: dict[str, Any] = {
     # who must use two-factor sign-in: "none" | "admins" | "all" (single sign-on users are exempt;
     # their identity provider handles the second factor)
     "security": {"require_mfa": "none"},
+    # this server's address as people reach it, for links in alert messages
+    "public_url": "",
     "updates": {"check": True, "server": "auto", "players": "auto", "window_start": 2, "window_end": 5},
 }
 

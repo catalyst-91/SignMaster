@@ -23,6 +23,9 @@ rely on them; they change often.
 | Instagram Business (Facebook) | Business account linked to a Facebook Page, Meta app | Free | As above |
 | LinkedIn page | LinkedIn developer app with Community Management API access | Free | LinkedIn must approve the app, which can take weeks. Tokens last 60 days; with a refresh token (for apps LinkedIn approves for programmatic refresh) Signmaster renews them automatically |
 | X (Twitter) | X developer account | **Paid**: reading posts needs a paid X API plan | The free tier can't read posts |
+| Email alerts | Any SMTP server (Microsoft 365, Google Workspace, your own) | Usually included | Google needs an app password |
+| Teams and Slack alerts | A channel webhook | Free | Teams: Workflows "post to a channel when a webhook request is received" |
+| SMS alerts (Twilio) | Twilio account and phone number | **Paid** per message | |
 | YouTube | Optional YouTube Data API key | Free within Google's quota | Channel IDs work without a key |
 
 ## Building and distributing the players

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Notifications.** Send alerts by email, to a Microsoft Teams or Slack channel, or by text
+  message (Twilio) when a screen has been offline for a set number of minutes (and again when it's
+  back), when a player health alert opens, when an emergency message goes out or is cleared, or
+  when a screen can't apply new content. Channels can also get a daily summary, and can be limited
+  to particular sites. Set them up under **Administer → Notifications**.
 - **A friendlier dashboard.** New light look by default: a blueberry menu, sunflower buttons,
   rounder shapes, the Bricolage Grotesque and Figtree typefaces, and a greeting on the Dashboard
   that says how your screens are doing. The dark theme (moon button, top right) uses the same

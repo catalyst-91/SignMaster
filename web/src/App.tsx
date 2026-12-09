@@ -23,6 +23,7 @@ import Integrations from "./pages/Integrations";
 import System from "./pages/System";
 import Broadcasts from "./pages/Broadcasts";
 import QrTool from "./pages/QrTool";
+import Notifications from "./pages/Notifications";
 
 // 24px outline icons (stroke = currentColor), one per section.
 const ICON: Record<string, string> = {
@@ -41,6 +42,7 @@ const ICON: Record<string, string> = {
   "/deployments": "M12 15V4M7 9l5-5 5 5M4 15v4h16v-4",
   "/reports": "M5 20V10M12 20V4M19 20v-7",
   "/users": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 7M22 21a6 6 0 0 0-4-5.6",
+  "/notifications": "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0",
   "/integrations": "M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0zM12 16v5",
   "/settings": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
   "/system": "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
@@ -60,7 +62,7 @@ const NAV: { group: string; items: { to: string; label: string; perm?: string }[
     { to: "/schedule", label: "Schedule" }, { to: "/campaigns", label: "Campaigns" }, { to: "/qr", label: "QR codes" }] },
   { group: "Respond", items: [{ to: "/emergency", label: "Emergency messages" }] },
   { group: "Deliver", items: [{ to: "/deployments", label: "Deployments" }, { to: "/reports", label: "Reports" }] },
-  { group: "Administer", items: [{ to: "/users", label: "Users", perm: "users.manage" }, { to: "/integrations", label: "Integrations", perm: "integrations.manage" },
+  { group: "Administer", items: [{ to: "/users", label: "Users", perm: "users.manage" }, { to: "/notifications", label: "Notifications", perm: "system.manage" }, { to: "/integrations", label: "Integrations", perm: "integrations.manage" },
     { to: "/settings", label: "Settings" }, { to: "/system", label: "System", perm: "system.manage" }] },
 ];
 
@@ -113,6 +115,7 @@ export default function App() {
               <Route path="/reports" element={<Reports />} />
               <Route path="/users" element={<Users />} />
               <Route path="/integrations" element={<Integrations />} />
+              <Route path="/notifications" element={<Notifications />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/system" element={<System />} />
               <Route path="/emergency" element={<Broadcasts />} />

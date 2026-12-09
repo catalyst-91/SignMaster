@@ -5,12 +5,19 @@ from signmaster.backup import BackupError, apply_pending_restore, verify_backup
 from signmaster.config import get_settings
 
 
+
+def _head():
+    from alembic.script import ScriptDirectory
+    from signmaster.db import alembic_config
+    return ScriptDirectory.from_config(alembic_config()).get_current_head()
+
+
 def test_backup_verify_and_download(admin):
     upload_png(admin)
     b = admin.post("/api/v1/backups", json={"include_media": True}).json()
     assert b["includes_media"] and not b["encrypted"]
     v = admin.post(f"/api/v1/backups/{b['id']}/verify", json={}).json()
-    assert v["ok"] and v["users"] == 1 and v["schema_revision"] == "0005"
+    assert v["ok"] and v["users"] == 1 and v["schema_revision"] == _head()
     assert admin.get(f"/api/v1/backups/{b['id']}/download").status_code == 200
 
 
