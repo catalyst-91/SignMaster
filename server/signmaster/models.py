@@ -721,3 +721,21 @@ class ProvisioningProfile(Base):
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     expires_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class PreviewLink(Base):
+    """A private link that plays one layout without signing in, so someone can check it before it goes up.
+    Only a hash of the link's secret is kept."""
+    __tablename__ = "preview_links"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    layout_id: Mapped[int] = mapped_column(ForeignKey("layouts.id", ondelete="CASCADE"), index=True)
+    note: Mapped[str | None] = mapped_column(String(200), nullable=True)  # who it's for
+    created_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(TZDateTime())
+    revoked_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+    views: Mapped[int] = mapped_column(Integer, default=0)
+    last_viewed_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+    # [{"verdict": "approve"|"changes", "name": str, "comment": str, "at": iso}]
+    feedback: Mapped[list[Any]] = mapped_column(JSON, default=list)

@@ -37,6 +37,16 @@ times, and play a different item each time through ("rotation").
 Every template comes in landscape and portrait. Fonts come from the built-in library of 54
 open-licence fonts, which are sent to players so they work offline.
 
+### Share a preview for approval
+
+Press **Share preview** at the top of the Studio, optionally say who it's for, choose how long the
+link works (1 to 30 days) and press **Make a link**. Copy the link straight away: it's only shown
+once. Whoever opens it sees the layout play as it would on the screen, without signing in, and can
+press **Looks good** or **Needs changes** with a comment. Their answers, and how many times the link
+was opened, show under **Share preview**. Press **Stop link** to turn a link off early; deleting the
+layout also stops its links. The link shows the last saved version, and works even before the
+layout is approved, since that's what it's for.
+
 ### Writing help
 
 Text and ticker elements have a **Help me write** button once an admin turns writing help on. It

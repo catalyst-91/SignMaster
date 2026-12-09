@@ -9,6 +9,10 @@
   **Content → Recently deleted**. Restore one and it goes straight back into the playlists and
   schedules that used it. Admins can delete items for good sooner; after 30 days they're removed
   automatically.
+- **Share a preview.** In the Studio, **Share preview** makes a private link that plays the layout
+  without signing in, for a manager or client to check. They can press **Looks good** or **Needs
+  changes** with a comment, and it shows up back in the Studio. Links work for 1 to 30 days and can
+  be stopped at any time; you can see how often each was opened.
 - **Quick search.** Press **Ctrl+K** (**⌘K** on a Mac), or **Search** at the top, and type part of
   a name to jump to any screen, layout, playlist, media file, schedule, site or page.
 

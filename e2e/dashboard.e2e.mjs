@@ -218,6 +218,37 @@ try {
     await dash.waitForURL(/\/trash$/);
   });
 
+  await check("a preview link plays the layout signed out and feedback comes back to the Studio", async () => {
+    await dash.goto(cafeUrl);
+    await dash.getByRole("button", { name: "Share preview" }).click();
+    const modal = dash.locator(".modal");
+    await modal.getByPlaceholder(/Sam at head office/).fill("E2E reviewer");
+    await modal.getByRole("button", { name: "Make a link" }).click();
+    const url = await modal.getByLabel("Preview link").inputValue();
+    assert.match(url, /\/preview\/pv_/);
+    const guest = await browser.newContext();
+    const gp = await guest.newPage();
+    const errors = [];
+    gp.on("pageerror", (e) => errors.push(String(e)));
+    await gp.goto(url);
+    await gp.locator(".pv-stage .sm-layout").first().waitFor({ timeout: 15000 });
+    await gp.getByLabel("Your name").fill("Robin");
+    await gp.getByLabel(/Comments/).fill("Make the prices bigger");
+    await gp.getByRole("button", { name: "Needs changes" }).click();
+    await gp.getByText("Your comments have been sent").waitFor();
+    await gp.evaluate(() => window.scrollTo(0, 0));
+    await gp.screenshot({ path: join(root, "e2e", "last-preview.png"), fullPage: true });
+    assert.deepEqual(errors, []);
+    await guest.close();
+    await modal.getByRole("button", { name: "Done" }).click();
+    await dash.getByRole("button", { name: "Share preview" }).click();
+    await modal.locator(".share-fb", { hasText: "Make the prices bigger" }).waitFor();
+    await modal.getByText(/Opened 1 time/).waitFor();
+    await modal.getByRole("button", { name: "Stop link" }).click();
+    await modal.getByText("Stopped").waitFor();
+    await modal.getByRole("button", { name: "Done" }).click();
+  });
+
   await check("the phone view signs in, sends an emergency message to the screen and clears it", async () => {
     const phoneCtx = await browser.newContext(devices["iPhone 13"]);
     const phone = await phoneCtx.newPage();
