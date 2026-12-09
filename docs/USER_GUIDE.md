@@ -348,9 +348,9 @@ a bar for each of the last 30 days (point at one to see its number).
 - **Change where it goes** with **Edit**, without reprinting the code. Turn it off there too; the
   code then shows a "not in use" page.
 - **In the Studio**, select a QR code element and choose the link under **Count scans with**.
-- Phones must be able to reach the server's address, so set **Public address** in Settings if
-  screens are seen by the public and the server is on the internet. Codes made before then keep the
-  old address.
+- Phones must be able to reach the server, so if it's on the internet under its own name, set
+  **This server's address** under **Notifications → Links in messages** before making codes. Codes
+  made before then keep the old address.
 - Days follow the server's time zone. A phone that opens the same link again within a few seconds
   counts once, and phones sharing one public Wi-Fi address can occasionally be counted as one, so
   treat the numbers as a close guide rather than exact.
