@@ -60,7 +60,8 @@ function pngBytes(r, g, b) {
 try {
   await startServer();
   await api("POST", "/api/v1/auth/setup", { username: "admin", password: "E2eTestPassw0rd", site_name: "HQ" });
-  const browser = await chromium.launch();
+  // Players run like the Electron player, which offers its real LAN address for screen sharing.
+  const browser = await chromium.launch({ args: ["--disable-features=WebRtcHideLocalIpsWithMdns"] });
   const ctxA = await browser.newContext({ viewport: { width: 960, height: 540 } });
   const ctxB = await browser.newContext({ viewport: { width: 540, height: 960 } });
   const pageA = await ctxA.newPage();
@@ -145,10 +146,14 @@ try {
 
   await check("a guest shares a screen to player B over WebRTC and staff end it", async () => {
     const on = await api("POST", `/api/v1/players/${pairIds.B}/cast`, { enabled: true, minutes: 30, show_code: true });
+    // Sharing needs the player's push channel; after the server restart above it may still be reconnecting.
+    await waitFor(async () => (await api("GET", `/api/v1/players/${pairIds.B}/cast`)).online, 30000);
     // the code and QR appear in the corner of the screen
     await pageB.locator(".sm-cast-badge .sm-cast-code").filter({ hasText: on.code.slice(0, 3) }).waitFor({ timeout: 40000 });
     await pageB.locator(".sm-cast-qr svg").waitFor({ timeout: 10000 });
-    const guestCtx = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+    // The guest is an ordinary browser (local addresses hidden behind .local names), so it runs separately.
+    const guestBrowser = await chromium.launch();
+    const guestCtx = await guestBrowser.newContext({ viewport: { width: 1000, height: 700 } });
     // Headless Chromium has no screen picker, so the guest "screen" is a moving canvas. Everything after the
     // picker (offer, answer, network candidates, the video reaching the player) is the real path.
     await guestCtx.addInitScript(() => {
@@ -163,7 +168,10 @@ try {
     await guest.goto(`${BASE}/cast?code=${on.code}`);
     await guest.getByLabel(/Your name/).fill("Sam");
     await guest.getByRole("button", { name: "Share my screen" }).click();
-    await guest.getByText(/Showing on Player B/).waitFor({ timeout: 20000 });
+    await guest.getByText(/Showing on Player B/).waitFor({ timeout: 25000 }).catch(async (e) => {
+      const said = await guest.locator(".cg-msg").textContent().catch(() => "");
+      throw new Error(`guest page never showed sharing${said ? `; it said: ${said}` : ""} (${e.message.split("\n")[0]})`);
+    });
     await waitFor(() => pageB.evaluate(() => { const v = document.querySelector(".sm-cast video"); return !!v && v.videoWidth > 0 && !v.paused; }), 15000);
     assert.equal(await pageB.locator(".sm-cast-badge").count(), 0, "badge hides while sharing");
     const st = await api("GET", `/api/v1/players/${pairIds.B}/cast`);
@@ -172,7 +180,7 @@ try {
     await api("POST", `/api/v1/players/${pairIds.B}/cast`, { enabled: false });
     await waitFor(async () => (await pageB.locator(".sm-cast").count()) === 0, 10000);
     await guest.getByText(/stopped/).waitFor({ timeout: 10000 });
-    await guestCtx.close();
+    await guestBrowser.close();
   });
 
   await check("a wrong sharing code is refused", async () => {
