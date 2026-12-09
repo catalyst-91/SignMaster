@@ -9,7 +9,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | Player unit tests | `cd player && npm test` | **22 passed**, 0 failed |
 | Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
-| Electron native helpers and updater | `cd platforms/electron && npm test` | **12 passed**, 0 failed |
+| Electron native helpers and updater | `cd platforms/electron && npm test` | **16 passed**, 0 failed |
 | Player end to end | `node e2e/player.e2e.mjs` | **7 of 7 checks passed** |
 | Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **24 of 24 checks passed** |
 | Template text fit | `node tools/fit_template_text.mjs --check` | 1008 text elements in 243 templates, 0 overflowing |
@@ -58,9 +58,9 @@ SHA-256 against Node's crypto, widget rendering, menu prices matched from a till
 
 **Dashboard, 5 tests:** QR code payloads for links, Wi-Fi, contacts, email, phone and SMS.
 
-**Electron, 12 tests:** audio output selection, sharing downloads (only LAN addresses offered; the peer server answers only with the site key, in ranges, refuses unknown files and paths, and follows a key change), and the self-updater: which installs can update,
+**Electron, 16 tests:** audio output selection, the macOS hardware ID, sharing downloads (only LAN addresses offered; the peer server answers only with the site key, in ranges, refuses unknown files and paths, and follows a key change), and the self-updater: which installs can update,
 checksum verification, the silent Windows installer, AppImage replacement and relaunch, and
-leaving the installed copy alone when a download is tampered with.
+leaving the installed copy alone when a download is tampered with, and the macOS updater (which copies can update, unpacking beside the app, refusing to update from the disk image or an unwritable folder, and the swap script run for real with stand-in `open` and `xattr`).
 
 **Dashboard end to end, 24 checks** (a real server and Chromium): first-run setup, every page
 opens without errors, sign out and in, pairing a screen, media upload, template to Studio,

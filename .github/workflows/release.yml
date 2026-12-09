@@ -35,8 +35,14 @@ jobs:
           cp -r docs out/signmaster/ 2>/dev/null || true
           rm -rf out/signmaster/server/tests out/signmaster/packaging/windows
           tar -C out -czf signmaster-server-linux.tar.gz signmaster
+          # The same files for macOS (Python is the same everywhere; install-macos.sh sets it up).
+          cp signmaster-server-linux.tar.gz signmaster-server-macos.tar.gz
       - uses: actions/upload-artifact@v4
-        with: { name: linux-server, path: signmaster-server-linux.tar.gz }
+        with:
+          name: linux-server
+          path: |
+            signmaster-server-linux.tar.gz
+            signmaster-server-macos.tar.gz
 
   docker:
     runs-on: ubuntu-latest
@@ -80,7 +86,7 @@ jobs:
       - name: Collect release files
         run: |
           mkdir release
-          find artifacts -type f \( -name '*.exe' -o -name '*.tar.gz' -o -name '*.apk' -o -name '*.aab' -o -name '*.wgt' -o -name '*.zip' -o -name '*.AppImage' -o -name '*.deb' \) -exec cp {} release/ \;
+          find artifacts -type f \( -name '*.exe' -o -name '*.tar.gz' -o -name '*.apk' -o -name '*.aab' -o -name '*.wgt' -o -name '*.zip' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.dmg' \) -exec cp {} release/ \;
           (cd release && sha256sum * > SHA256SUMS.txt)
           ls -la release
       - uses: softprops/action-gh-release@v2

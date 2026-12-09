@@ -54,3 +54,48 @@ jobs:
           docker exec sm uname -m
           for i in $(seq 1 60); do curl -fs localhost:8080/healthz && exit 0; sleep 3; done
           docker logs sm; exit 1
+  macos:
+    # The macOS player (built, signature checked, started) and the macOS server install script,
+    # on GitHub's Apple silicon machines. No real screen is attached.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Build the player and dashboard
+        run: |
+          (cd player && npm ci && npm run build)
+          (cd web && npm ci && npm run build)
+      - name: Player unit tests
+        working-directory: platforms/electron
+        run: npm install && npm test
+      - name: Build the Apple silicon app (ad-hoc signed) and start it
+        working-directory: platforms/electron
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+        run: |
+          npm run bundle
+          npx electron-builder --mac dir --arm64 -c.mac.identity=-
+          app="dist/mac-arm64/Signmaster Player.app"
+          lipo -archs "$app/Contents/MacOS/Signmaster Player" | grep -w arm64
+          codesign --verify --deep --strict --verbose=2 "$app"
+          "$app/Contents/MacOS/Signmaster Player" --windowed & pid=$!
+          sleep 15
+          kill -0 $pid && echo "player still running after 15 s"
+          kill $pid || true
+      - name: Install the server with install-macos.sh
+        run: ./packaging/macos/install-macos.sh
+      - name: The server answers, sets up and survives a restart
+        run: |
+          curl -fs localhost:8080/healthz
+          curl -fs -X POST localhost:8080/api/v1/auth/setup -H 'Content-Type: application/json' \
+            -d '{"username":"admin","password":"Passw0rdLong!","server_name":"CI","site_name":"HQ"}'
+          sudo launchctl kickstart -k system/io.signmaster.server
+          for i in $(seq 1 30); do curl -fs localhost:8080/healthz && break; sleep 2; done
+          curl -fs localhost:8080/healthz
+          sudo cat /usr/local/var/signmaster/server.log | tail -20
+      - name: Running the installer again updates in place, then uninstall
+        run: |
+          ./packaging/macos/install-macos.sh
+          ./packaging/macos/install-macos.sh --uninstall
+          sleep 3
+          ! curl -fs localhost:8080/healthz

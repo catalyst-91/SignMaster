@@ -78,3 +78,9 @@ test("peer server shares cached files only with the site key, in ranges", async 
     await srv.close();
   }
 });
+
+test("macOS hardware UUID is read from ioreg", () => {
+  const out = `+-o J316sAP  <class IOPlatformExpertDevice>\n    {\n      "IOPlatformSerialNumber" = "C02XXXX"\n      "IOPlatformUUID" = "1A2B3C4D-1111-2222-3333-444455556666"\n    }`;
+  assert.equal(n.parseIoregUuid(out), "1A2B3C4D-1111-2222-3333-444455556666");
+  assert.equal(n.parseIoregUuid("nothing here"), null);
+});

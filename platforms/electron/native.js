@@ -16,8 +16,18 @@ function run(cmd, args, timeout = 8000) {
   });
 }
 
-/** Best stable identifier: machine-id on Linux, MachineGuid on Windows, else the first MAC address. */
+/** IOPlatformUUID from `ioreg -rd1 -c IOPlatformExpertDevice` output (macOS hardware UUID). */
+function parseIoregUuid(text) {
+  const m = String(text || "").match(/"IOPlatformUUID"\s*=\s*"([0-9A-Fa-f-]{36})"/);
+  return m ? m[1] : null;
+}
+
+/** Best stable identifier: machine-id on Linux, MachineGuid on Windows, the hardware UUID on macOS, else the first MAC address. */
 async function machineId() {
+  if (process.platform === "darwin") {
+    const id = parseIoregUuid((await run("/usr/sbin/ioreg", ["-rd1", "-c", "IOPlatformExpertDevice"])).stdout);
+    if (id) return id;
+  }
   if (process.platform === "linux") {
     for (const f of ["/etc/machine-id", "/var/lib/dbus/machine-id"]) {
       try { const v = fs.readFileSync(f, "utf8").trim(); if (v) return v; } catch { /* next */ }
@@ -121,11 +131,18 @@ async function setDisplayPower(on) {
     const ps = `Add-Type -Name M -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern int SendMessage(int h,int m,int w,int l);'; [W.M]::SendMessage(0xffff,0x0112,0xF170,${lparam})`;
     return (await run("powershell", ["-NoProfile", "-NonInteractive", "-Command", ps])).ok ? "requested" : "unsupported";
   }
+  if (process.platform === "darwin") {
+    // Sleep the display now, or wake it (caffeinate -u asserts user activity for a moment).
+    const r = on ? await run("/usr/bin/caffeinate", ["-u", "-t", "2"]) : await run("/usr/bin/pmset", ["displaysleepnow"]);
+    return r.ok ? "requested" : "unsupported";
+  }
   return "unsupported";
 }
 
 async function reboot() {
   if (process.platform === "win32") return run("shutdown", ["/r", "/t", "5", "/c", "Signmaster restart"]);
+  // macOS asks System Events to restart; the first time, macOS asks to allow the player to control it.
+  if (process.platform === "darwin") return run("/usr/bin/osascript", ["-e", 'tell application "System Events" to restart']);
   return run("systemctl", ["reboot"]);
 }
 
@@ -233,7 +250,8 @@ function peerFetch(url, key, start, end, timeoutMs = 15000) {
 /** Provisioning file: {"server": "https://...", "enrollment_key": "sme_..."}; also SIGNMASTER_SERVER / SIGNMASTER_ENROLLMENT_KEY. */
 function loadConfig(userData) {
   const places = [path.join(userData, "signmaster.json"),
-    process.platform === "win32" ? path.join(process.env.ProgramData || "C:\\ProgramData", "SIGNMASTER", "player.json") : "/etc/signmaster/player.json"];
+    process.platform === "win32" ? path.join(process.env.ProgramData || "C:\\ProgramData", "SIGNMASTER", "player.json")
+      : process.platform === "darwin" ? "/Library/Application Support/Signmaster/player.json" : "/etc/signmaster/player.json"];
   let cfg = {};
   for (const p of places) {
     try { cfg = { ...JSON.parse(fs.readFileSync(p, "utf8")), ...cfg }; } catch { /* missing */ }
@@ -243,4 +261,4 @@ function loadConfig(userData) {
   return cfg;
 }
 
-module.exports = { lanAddresses, createPeerServer, peerFetch, machineId, storage, parsePactlSinks, pickSink, linuxAudioOutputs, setAudioOutput, setDisplayPower, reboot, discover, loadConfig, run };
+module.exports = { lanAddresses, createPeerServer, peerFetch, machineId, parseIoregUuid, storage, parsePactlSinks, pickSink, linuxAudioOutputs, setAudioOutput, setDisplayPower, reboot, discover, loadConfig, run };

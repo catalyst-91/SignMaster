@@ -104,11 +104,14 @@ def test_release_without_checksums_is_refused(client, monkeypatch):
 
 def test_player_files_are_chosen_by_updater_and_architecture():
     assets = {n: GH + n for n in ("SignmasterPlayer-Setup.exe", "signmaster-player.apk",
-                                  "signmaster-player-linux-x86_64.AppImage", "signmaster-player-linux-arm64.AppImage")}
+                                  "signmaster-player-linux-x86_64.AppImage", "signmaster-player-linux-arm64.AppImage",
+                                  "SignmasterPlayer-mac-arm64.zip", "SignmasterPlayer-mac-x64.zip")}
     assert updates.player_asset({"updater": "nsis"}, assets) == "SignmasterPlayer-Setup.exe"
     assert updates.player_asset({"updater": "apk"}, assets) == "signmaster-player.apk"
     assert updates.player_asset({"updater": "appimage", "arch": "x64"}, assets) == "signmaster-player-linux-x86_64.AppImage"
     assert updates.player_asset({"updater": "appimage", "arch": "arm64"}, assets) == "signmaster-player-linux-arm64.AppImage"
+    assert updates.player_asset({"updater": "macapp", "arch": "arm64"}, assets) == "SignmasterPlayer-mac-arm64.zip"
+    assert updates.player_asset({"updater": "macapp", "arch": "x64"}, assets) == "SignmasterPlayer-mac-x64.zip"
     assert updates.player_asset({}, assets) is None and updates.player_asset({"updater": "nsis"}, {}) is None
 
 

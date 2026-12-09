@@ -1,4 +1,4 @@
-// Signmaster Player for Windows and Linux: a locked-down, full-screen Chromium window running the
+// Signmaster Player for Windows, Linux and macOS: a locked-down, full-screen Chromium window running the
 // HTML5 player from a privileged app:// origin (so the service worker and offline cache work),
 // with a native bridge for display power, screenshots, storage, discovery and audio routing.
 "use strict";
@@ -74,7 +74,7 @@ app.whenReady().then(async () => {
   const updaterKind = updater.updaterKind({ isPackaged: app.isPackaged });
   ipcMain.on("sm:boot", (e) => {
     e.returnValue = {
-      platform: process.platform === "win32" ? "windows" : "linux", server: cfg.server, enrollment_key: cfg.enrollment_key,
+      platform: { win32: "windows", darwin: "macos" }[process.platform] || "linux", server: cfg.server, enrollment_key: cfg.enrollment_key,
       capabilities: { native_wrapper: "electron", electron: process.versions.electron, os: `${os.type()} ${os.release()}`,
         audio_output_control: audioNative ? "native" : "sink", display_power_control: true, screenshot: true, reboot: true, discovery: true, peer_sharing: cfg.peer_sharing !== false,
         shell_version: app.getVersion(), arch: process.arch, updater: updaterKind },
