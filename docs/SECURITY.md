@@ -68,6 +68,11 @@ Requests need `content.write` and are rate limited per person (20 a minute, 200 
 and the media, playlists and data the layout uses, expires after at most 30 days, and can be stopped
 at any time. Opening it and leaving feedback are rate limited, and feedback goes in the audit log.
 
+**QR codes that count scans** are public short links (`/q/<code>`). Only web addresses
+(`http://` or `https://`) can be targets, and only `content.write` can make or change them. A scan
+stores one number per link per day; the phone's address is held in memory for a few seconds to
+avoid counting a repeat, and is never written down.
+
 **Backups** can be encrypted with a password: AES-256-GCM, with the key derived by scrypt.
 
 ## Things to know

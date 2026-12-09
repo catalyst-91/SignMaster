@@ -337,6 +337,24 @@ plain text. Choose colours (keep them dark on light for reliable scanning), down
 SVG, or **Save to media library** to use it in layouts. In the Studio, the **QR code** element
 makes codes directly and updates them when you change the text.
 
+### Codes that count scans
+
+To see how many people scan a code, go to **QR codes**, press **Add a link** under **Codes that
+count scans**, give it a name and the web address it should open. You get a short link on your
+server (`/q/` and seven letters) and a code for it. Each scan adds one to today's count and sends
+the phone straight on. The list shows scans today, this week, in the last 30 days and in all, with
+a bar for each of the last 30 days (point at one to see its number).
+
+- **Change where it goes** with **Edit**, without reprinting the code. Turn it off there too; the
+  code then shows a "not in use" page.
+- **In the Studio**, select a QR code element and choose the link under **Count scans with**.
+- Phones must be able to reach the server's address, so set **Public address** in Settings if
+  screens are seen by the public and the server is on the internet. Codes made before then keep the
+  old address.
+- Days follow the server's time zone. A phone that opens the same link again within a few seconds
+  counts once, and phones sharing one public Wi-Fi address can occasionally be counted as one, so
+  treat the numbers as a close guide rather than exact.
+
 ## Integrations
 
 Add data sources under **Integrations → Data sources**, then pick them in Studio elements. Each

@@ -13,6 +13,10 @@
   without signing in, for a manager or client to check. They can press **Looks good** or **Needs
   changes** with a comment, and it shows up back in the Studio. Links work for 1 to 30 days and can
   be stopped at any time; you can see how often each was opened.
+- **QR codes that count scans.** Under **QR codes → Codes that count scans**, make a short link that
+  counts each scan and sends the phone on to your web address. See scans today, this week, in 30
+  days and per day, change the address later without reprinting, and pick the link for a QR code in
+  the Studio. Only a count per day is stored: no addresses, devices or cookies.
 - **Quick search.** Press **Ctrl+K** (**⌘K** on a Mac), or **Search** at the top, and type part of
   a name to jump to any screen, layout, playlist, media file, schedule, site or page.
 

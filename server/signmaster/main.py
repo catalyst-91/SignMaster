@@ -28,6 +28,7 @@ def create_app(start_background: bool | None = None) -> FastAPI:
     from .api import trash as trash_api
     from .api import search as search_api
     from .api import previews
+    from .api import qrlinks
     from .backup import apply_pending_restore
     from .db import migrate
     from .discovery import DiscoveryResponder
@@ -102,8 +103,9 @@ def create_app(start_background: bool | None = None) -> FastAPI:
 
     api_prefix = "/api/v1"
     for r in (auth, users, sites, pairing, players, device, media, content, schedules, deployments, ops, system, emergency,
-              notifications, walls, conditions, expiring, ai, phone, trash_api, search_api, previews):
+              notifications, walls, conditions, expiring, ai, phone, trash_api, search_api, previews, qrlinks):
         app.include_router(r.router, prefix=api_prefix)
+    app.include_router(qrlinks.public)
 
     @app.get("/healthz", include_in_schema=False)
     def healthz():

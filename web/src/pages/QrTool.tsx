@@ -3,6 +3,7 @@ import { api } from "../api";
 import { useAuth } from "../auth";
 import { Field, PageHead, useAction } from "../ui";
 import { KINDS, qrPayload, type Kind } from "../qr";
+import QrLinks from "./QrLinks";
 
 export default function QrTool() {
   const { can } = useAuth();
@@ -40,7 +41,7 @@ export default function QrTool() {
   }, [dark, light]);
   return (
     <>
-      <PageHead title="QR codes" sub="Make a QR code for a link, Wi-Fi network, contact card or message. Download it, or save it to the media library to use in layouts and playlists. In the Studio, the QR code element makes one directly on the screen." />
+      <PageHead title="QR codes" sub="Make a QR code for a link, Wi-Fi network, contact card or message. Download it, or save it to the media library to use in layouts and playlists. In the Studio, the QR code element makes one directly on the screen. To see how many people scan a code, use a link that counts scans, below." />
       <div className="grid2 qr-grid">
         <section className="panel">
           <div className="seg-ctl full" role="tablist" aria-label="QR code type">{KINDS.map(([k, l]) => <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{l}</button>)}</div>
@@ -77,6 +78,7 @@ export default function QrTool() {
           <p className="muted qr-tip">Print or display it at least 2 cm wide for every 20 cm of scanning distance. Test it with a phone before you publish.</p>
         </section>
       </div>
+      <QrLinks canWrite={can("content.write")} onUse={(url) => { setKind("url"); setF({ ...f, url }); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
     </>
   );
 }
