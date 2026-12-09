@@ -5,6 +5,10 @@
 - New guide: [Run SIGNMASTER in the cloud](install/cloud-docker.md), with a ready-made Compose file
   and Caddyfile (`packaging/docker/cloud/`) that give the server automatic HTTPS for players at
   other sites.
+- New guide: [Run SIGNMASTER on Oracle Cloud](install/oracle-cloud.md), including the free Ampere
+  instances.
+- The Docker image is now built for arm64 as well as x86 (Oracle Cloud Ampere, AWS Graviton,
+  Raspberry Pi 4 and 5). CI builds and health-checks the arm64 image.
 - `SIGNMASTER_TRUSTED_PROXIES`: behind a reverse proxy, rate limits and the audit log now use each
   visitor's real address. Before, every player behind the proxy shared one pairing rate limit.
 

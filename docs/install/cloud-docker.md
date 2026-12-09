@@ -18,6 +18,9 @@ address, and connects players at other sites to it over their ordinary internet 
 Players only make outgoing HTTPS connections to the server. The sites need no open ports, port
 forwarding, fixed IP address or VPN.
 
+Using **Oracle Cloud**? Follow [Run SIGNMASTER on Oracle Cloud](oracle-cloud.md) first: it covers
+Oracle's free Ampere instances and its two firewalls, then sends you back here.
+
 ## What you need
 
 - A Linux cloud server with a public IP address. Any provider works (AWS Lightsail, DigitalOcean,

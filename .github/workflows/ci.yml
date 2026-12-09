@@ -41,3 +41,16 @@ jobs:
           docker run -d --name sm -p 8080:8080 signmaster:ci
           for i in $(seq 1 30); do curl -fs localhost:8080/healthz && exit 0; sleep 2; done
           docker logs sm; exit 1
+  docker-arm64:
+    # The same image on arm64 (Oracle Cloud Ampere, AWS Graviton, Raspberry Pi), emulated with QEMU.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - run: docker buildx build --platform linux/arm64 --load -f packaging/docker/Dockerfile -t signmaster:arm64 .
+      - run: |
+          docker run -d --platform linux/arm64 --name sm -p 8080:8080 signmaster:arm64
+          docker exec sm uname -m
+          for i in $(seq 1 60); do curl -fs localhost:8080/healthz && exit 0; sleep 3; done
+          docker logs sm; exit 1
