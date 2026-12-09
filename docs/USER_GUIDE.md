@@ -212,6 +212,43 @@ their schedule by themselves when the time is up, even if they lose their connec
 from the phone view. Emergency messages still cover it. With approvals turned on, only approved
 content can be shown.
 
+## Let a guest share their screen
+
+A visitor can show their laptop on a screen without cables or an app, for example in a meeting
+room. It's off on every screen until staff turn it on, and it turns itself off when the time is up.
+
+1. Open the screen in **Players → Remote control → Guest screen sharing**, or in the phone view tap
+   **Let a guest share to a screen**.
+2. Choose how long (30 minutes to all day, or until you turn it off) and whether to show the code
+   and a QR code in the corner of the screen. Click **Turn on screen sharing**.
+3. The guest scans the QR code, or goes to `https://your-server/cast`, types the 6-digit code and
+   their name, clicks **Share my screen** and picks a screen, window or tab. It appears on the
+   screen within a few seconds and covers the content until they click **Stop sharing**.
+
+While it's on you can see who is sharing, hide or show the code on the screen, **Change the code**
+(this also stops whoever is sharing), or **Turn off sharing**. Emergency messages still cover a
+shared screen.
+
+Things to know:
+
+- **The guest must be on the same network as the screen.** The picture goes straight from their
+  laptop to the screen over the local network; it doesn't pass through the server or the internet.
+  Guest Wi-Fi that keeps devices apart (client isolation) stops it working.
+- **Browsers only allow screen sharing from an https address**, so guests need the https link to
+  your server (see the HTTPS section of your install guide). Over plain http the page explains this.
+- **Laptops only.** Chrome, Edge, Firefox and Safari on a laptop or desktop can share. Phones and
+  tablets can't share from a web page.
+- **AirPlay (experimental).** On Linux players with [UxPlay](https://github.com/FDH2/UxPlay)
+  installed (`sudo apt install uxplay`), the panel offers **Also allow AirPlay**. While sharing is
+  on, iPhones, iPads and Macs on the same network see the screen by name in **Screen Mirroring**.
+  Anyone on that network can then mirror to it, so keep the time short. UxPlay is a separate
+  open-source program and hasn't been tried with real Apple devices as part of Signmaster's tests.
+  A Mac player can use the Mac's own **AirPlay Receiver** (System Settings → General → AirDrop &
+  Handoff) instead; Signmaster doesn't control that setting.
+- **Google Cast (Chromecast) isn't supported**: receivers need Google's certification.
+- Players on Samsung, LG and BrightSign screens haven't been tested with screen sharing; the
+  Windows, Linux, Mac and Android players use Chromium, which supports it.
+
 ## Emergency messages
 
 **Emergency messages → New message**, or start from a preset (evacuation, lockdown, shelter in
@@ -245,6 +282,8 @@ in. It shows only the urgent things:
   or one site, then confirm. It covers the screens straight away.
 - Switches from **Conditions**, to turn on and off.
 - Content waiting for approval, with **Approve** and **Reject** (admins).
+- **Guest screen sharing**: which screens a guest can share to, who is sharing now, and **Let a
+  guest share to a screen** (see [Let a guest share their screen](#let-a-guest-share-their-screen)).
 
 It refreshes itself every 20 seconds and as things change. To keep it on the home screen, use
 **Add to Home Screen** in Safari's share menu on iPhone, or **Install app** in Chrome's menu on

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ago, get, post, useEvents } from "../api";
 import { useAuth } from "../auth";
+import CastPanel, { type CastStatus, spaced } from "../CastPanel";
 
 /** Phone app: the urgent things only. Every button calls the same API as the full dashboard. */
 
@@ -46,10 +47,14 @@ export default function Phone() {
   const [note, setNote] = useState("");
   const [sheet, setSheet] = useState<null | { preset?: Summary["presets"][number] }>(null);
   const [showSheet, setShowSheet] = useState(false);
+  const [castSheet, setCastSheet] = useState<string | null>(null);
+  const [casts, setCasts] = useState<CastStatus[]>([]);
+  const loadCasts = useCallback(() => get<CastStatus[]>("/cast/screens").then(setCasts).catch(() => undefined), []);
+  useEffect(() => { loadCasts(); }, [loadCasts]);
   const timer = useRef<number>();
   const load = useCallback(() => get<Summary>("/phone/summary").then((d) => { setS(d); setErr(""); }).catch((e) => setErr(e.message)), []);
   useEffect(() => { load(); const t = window.setInterval(load, 20000); const v = () => document.visibilityState === "visible" && load(); document.addEventListener("visibilitychange", v); return () => { clearInterval(t); document.removeEventListener("visibilitychange", v); }; }, [load]);
-  useEvents(() => { clearTimeout(timer.current); timer.current = window.setTimeout(load, 600); }, [load]);
+  useEvents(() => { clearTimeout(timer.current); timer.current = window.setTimeout(() => { load(); loadCasts(); }, 600); }, [load, loadCasts]);
   const say = (t: string) => { setNote(t); window.setTimeout(() => setNote((n) => (n === t ? "" : n)), 4000); };
   const act = async (fn: () => Promise<any>, ok: string) => { try { await fn(); say(ok); load(); return true; } catch (e: any) { say(e.message || String(e)); return false; } };
 
@@ -77,6 +82,16 @@ export default function Phone() {
       </section>)}
 
       {s.can.commands && s.screens.length > 0 && <button className="ph-btn wide ph-show" onClick={() => setShowSheet(true)}>Show something now</button>}
+
+      {s.can.commands && s.screens.length > 0 && <section className="ph-card">
+        <h2>Guest screen sharing</h2>
+        {casts.length === 0 ? <p className="ph-muted">Off on every screen.</p> :
+          <ul className="ph-list">{casts.map((c) => <li key={c.player_id}><button className="ph-row ph-row-btn" onClick={() => setCastSheet(c.player_id)}>
+            <span className={`ph-dot ${c.guest ? "live" : "on"}`} aria-hidden />
+            <div><b>{c.name}</b><span className="ph-muted">{c.guest ? `${c.guest.name} is sharing` : `Code ${c.code ? spaced(c.code) : ""}`}{c.until ? `, until ${new Date(c.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}</span></div>
+            <span className="ph-chev" aria-hidden>›</span></button></li>)}</ul>}
+        <button className="ph-btn wide" onClick={() => setCastSheet("")}>Let a guest share to a screen</button>
+      </section>}
 
       {s.players.attention.length > 0 && <section className="ph-card">
         <h2>Screens needing a look</h2>
@@ -106,6 +121,7 @@ export default function Phone() {
 
       <p className="ph-foot"><Link to="/">Open the full dashboard</Link></p>
       {note && <div className="ph-toast" role="status">{note}</div>}
+      {castSheet !== null && <CastSheet s={s} start={castSheet} onClose={() => { setCastSheet(null); loadCasts(); }} onChange={loadCasts} />}
       {showSheet && <ShowSheet s={s} onClose={() => setShowSheet(false)} onSend={async (body) => { if (await act(() => post("/players/show-now", body), `Showing ${body.name}`)) setShowSheet(false); }} />}
       {sheet && <BroadcastSheet s={s} start={sheet.preset} onClose={() => setSheet(null)} onSent={async (body) => { if (await act(() => post("/broadcasts", body), "Emergency message sent")) setSheet(null); }} />}
     </div>
@@ -226,6 +242,23 @@ function ShowSheet({ s, onClose, onSend }: { s: Summary; onClose: () => void; on
         <p className="ph-muted">Then the screens go back to their schedule by themselves.</p>
         <button className="ph-btn primary wide" disabled={!ids.length} onClick={() => onSend({ player_ids: ids, content_type: pick.type, content_id: pick.id, minutes: mins, name: pick.name })}>Show it on {ids.length} {ids.length === 1 ? "screen" : "screens"}</button>
         <button className="ph-link back" onClick={() => setPick(null)}>Choose something else</button>
+      </>}
+    </div>
+  </div>;
+}
+
+function CastSheet({ s, start, onClose, onChange }: { s: Summary; start: string; onClose: () => void; onChange: () => void }) {
+  const [id, setId] = useState(start);
+  const name = s.screens.find((x) => x.id === id)?.name;
+  return <div className="ph-sheet-bg" onClick={onClose}>
+    <div className="ph-sheet" role="dialog" aria-modal="true" aria-label="Guest screen sharing" onClick={(e) => e.stopPropagation()}>
+      <div className="ph-sheet-head"><b>{name ? `Sharing to ${name}` : "Guest screen sharing"}</b><button className="ph-link" onClick={onClose}>Done</button></div>
+      {!id ? <>
+        <p className="ph-muted">Which screen should guests share to?</p>
+        <ul className="ph-list">{s.screens.map((x) => <li key={x.id}><button className="ph-row ph-row-btn" onClick={() => setId(x.id)}><div><b>{x.name}</b></div><span className="ph-chev" aria-hidden>›</span></button></li>)}</ul>
+      </> : <>
+        <CastPanel playerId={id} canControl={s.can.commands} onChange={onChange} compact />
+        {!start && <button className="ph-link back" onClick={() => setId("")}>Choose a different screen</button>}
       </>}
     </div>
   </div>;

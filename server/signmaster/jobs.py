@@ -154,6 +154,12 @@ def periodic_tick(state: dict[str, float]) -> None:
             for ds in db.scalars(select(DataSource)).all():
                 refresh(db, ds)
         try:
+            from .api.cast import clear_finished as clear_finished_casts
+            clear_finished_casts(db)
+        except Exception:
+            log.exception("screen sharing cleanup failed")
+            db.rollback()
+        try:
             clear_finished_takeovers(db)
         except Exception:
             log.exception("show-now cleanup failed")

@@ -53,3 +53,14 @@ body.sm-debug::after { content: "debug"; position: fixed; right: 8px; bottom: 8p
 .sm-em-flash .sm-em-title { animation: sm-em-flash 1.2s steps(2, jump-none) infinite; }
 @keyframes sm-em-flash { 0% { opacity: 1; } 100% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .sm-em-flash .sm-em-title { animation: none; } }
+
+/* Screen sharing: the guest's screen covers the content; emergency messages (250) stay above it. */
+.sm-cast { position: fixed; inset: 0; z-index: 240; background: #000; display: flex; align-items: center; justify-content: center; }
+.sm-cast video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.sm-cast-badge { position: fixed; right: 2.5vw; bottom: 3vh; z-index: 230; display: flex; align-items: center; gap: 1.4vw;
+  background: rgba(255,255,255,.96); color: #1b1d24; border-radius: 1.2vh; padding: 1.4vh 1.6vw 1.4vh 1.4vh;
+  box-shadow: 0 .6vh 3vh rgba(0,0,0,.35); font: 500 1.8vh/1.35 system-ui, sans-serif; max-width: 46vw; }
+.sm-cast-qr { width: 13vh; height: 13vh; flex: none; }
+.sm-cast-qr svg { width: 100%; height: 100%; display: block; }
+.sm-cast-l1 { font-weight: 700; font-size: 2.1vh; }
+.sm-cast-code { font-weight: 800; font-size: 3.6vh; letter-spacing: .12em; margin-top: .4vh; font-variant-numeric: tabular-nums; }

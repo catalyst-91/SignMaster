@@ -245,6 +245,8 @@ class Player(Base):
     wall: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # video wall tile config
     # "show this now": {"type", "id", "name", "until": iso, "by", "started": iso}
     takeover: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    # screen sharing from a guest's browser: {"enabled", "code", "until", "show_code", "by"}
+    cast: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     # fallback content, screensaver, wayfinding position/heading, touch settings
     options: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
 

@@ -2,6 +2,7 @@ import { HealthBadge, HealthIssues, PlaybackTab, WallTab, WayfindingTab } from "
 import { useEffect, useState } from "react";
 import { ago, del, fmtBytes, get, patch, post, useApi, useEvents } from "../api";
 import { useAuth } from "../auth";
+import CastPanel from "../CastPanel";
 import { Confirm, Drawer, Empty, Field, Modal, PageHead, StatusDot, Tabs, useAction } from "../ui";
 
 export const ORIENTATIONS = [["landscape", "Landscape"], ["portrait", "Portrait (rotated 90°)"], ["landscape_flipped", "Landscape flipped"], ["portrait_flipped", "Portrait flipped (270°)"]];
@@ -295,7 +296,9 @@ function Commands({ p, onChanged }: { p: any; onChanged: () => void }) {
         <button className="btn" onClick={() => send("reload")}>Reload player</button>
         {can("players.manage") && <><button className="btn" onClick={() => send("reboot")}>Reboot</button><button className="btn danger" onClick={() => send("clear_cache")}>Clear local cache</button></>}
       </div>
-      <h3>History</h3>
+      <h3>Guest screen sharing</h3>
+      <CastPanel playerId={p.id} canControl={can("display.control")} />
+      <h3 style={{ marginTop: 18 }}>History</h3>
       {data?.map((c) => <div key={c.id} className="row" style={{ padding: "5px 0", borderBottom: "1px solid var(--rule)" }}><b>{c.command}</b><span className={`badge ${c.status === "acked" ? "live" : c.status === "failed" ? "fault" : ""}`}>{c.status}</span><span className="muted">{ago(c.created_at)}</span>
         {c.result && Object.keys(c.result).length > 0 && <details style={{ width: "100%" }}><summary className="muted">Result</summary><pre className="mono" style={{ whiteSpace: "pre-wrap" }}>{JSON.stringify(c.result, null, 2)}</pre></details>}</div>)}
     </>

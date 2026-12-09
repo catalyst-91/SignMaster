@@ -8,6 +8,7 @@ import { shuffled, syncPosition } from "./sequencer";
 import { settings, store } from "./store";
 import { type EmergencyBroadcast, isExpired, itemLive, type Manifest, type Playlist, type PlaylistItem } from "./types";
 import { HealthMonitor } from "./health";
+import { CastReceiver } from "./cast";
 import { quoteFor } from "./quotes";
 
 declare const __PLAYER_VERSION__: string;
@@ -62,6 +63,8 @@ class PlayerApp {
   peerBytes = 0;
   deadPeers = new Set<string>();
   emergencyKey = "";
+  cast = new CastReceiver(() => this.api, (l, m) => this.log(l, m), () => $("app"),
+    (on, name) => { this.platform.native?.airplay?.(on, name).catch(() => undefined); });
 
   // ------------------------------------------------------------------ boot
   async start() {
@@ -293,6 +296,7 @@ class PlayerApp {
       if (cached !== undefined) this.ds.set(Number(id), cached);
     }
     this.startDataSources();
+    this.cast.configure(man.player.cast, man.player.name, this.api.now());
     this.state.key = ""; // force re-render with new content
     this.tick();
     setTimeout(() => oldUrls.forEach((u) => URL.revokeObjectURL(u)), 5000);
@@ -444,6 +448,7 @@ class PlayerApp {
       fallback: fb, conditions: this.conditions, takeover: to,
     });
     this.renderEmergency(now);
+    this.cast.tick(now, p.name);
     const key = `${res.state}|${res.content_type}|${res.content_id}|${res.schedule_id}`;
     const interactive = this.interactiveUntil > now && res.state === "ACTIVE" && res.source !== "emergency";
     if (key !== this.state.key && !interactive) {
@@ -833,6 +838,8 @@ class PlayerApp {
       else if (m.type === "pong" && m.t0) this.api.learnClock(m.t0, Date.now(), m.server_time_ms);
       else if (m.type === "datasource_updated") this.startDataSources();
       else if (m.type === "emergency") this.setEmergency(m.broadcasts || []);
+      else if (m.type === "cast_signal" && m.session && m.msg) this.cast.signal(String(m.session), m.msg);
+      else if (m.type === "cast_end") this.cast.stop(String(m.reason || "ended"), m.session ? String(m.session) : undefined);
       else if (m.type === "conditions" && m.states && typeof m.states === "object") this.setConditions(m.states);
     };
     ws.onclose = (ev) => {
