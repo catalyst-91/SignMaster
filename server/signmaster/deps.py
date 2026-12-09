@@ -111,8 +111,13 @@ def optional_actor(request: Request, db: Session = Depends(get_db)) -> Actor | N
 
 def mfa_enrolment_required(db: Session, user: User | None) -> bool:
     """True when the security policy says this user must use two-factor sign-in but they haven't
-    set it up yet. Single sign-on users are exempt (their identity provider does the second factor)."""
+    set it up yet. Single sign-on users are exempt (their identity provider does the second factor),
+    and so are people with a passkey (the device checks a fingerprint, face or PIN)."""
     if user is None or user.mfa_secret or user.sso_subject:
+        return False
+    from sqlalchemy import select as _select
+    from .models import Passkey
+    if db.scalar(_select(Passkey.id).where(Passkey.user_id == user.id).limit(1)):
         return False
     from .store import get_setting
     policy = (get_setting(db, "security") or {}).get("require_mfa", "none")

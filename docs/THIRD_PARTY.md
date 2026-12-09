@@ -30,6 +30,7 @@ rely on them; they change often.
 | Teams and Slack alerts | A channel webhook | Free | Teams: Workflows "post to a channel when a webhook request is received" |
 | SMS alerts (Twilio) | Twilio account and phone number | **Paid** per message | |
 | Writing help (Claude, Anthropic) | Anthropic API key from the Claude Console | **Paid** per use, billed by Anthropic | Off until an admin saves a key; only text being worked on is sent |
+| Sign in with Apple (optional) | Apple Developer Program membership | **Paid** yearly membership from Apple | Needs an https address on a real domain |
 | YouTube | Optional YouTube Data API key | Free within Google's quota | Channel IDs work without a key |
 
 ## Building and distributing the players

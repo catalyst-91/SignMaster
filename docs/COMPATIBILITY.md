@@ -28,7 +28,7 @@ neither has happened yet. No physical signage hardware has been tested.
 | Volume | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Multi-output wall from one player | No | Yes (`--span`) | Yes (`--span`) | Yes (`--span`) | No | No | No | No |
 | Touch actions | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Not wired up yet |
-| **Test status** | Tested in Chromium (e2e, 7 checks) | Native helpers unit-tested; app not run | Built for both chips and started on GitHub's macOS machines; native helpers and updater unit-tested; not run on a real Mac yet | Native helpers unit-tested; app not run | Not built here (no Android SDK); built in CI | Packaged player run in Chromium from `file://` | Packaged player paired and played in Chromium from `file://` | Package built; not run |
+| **Test status** | Tested in Chromium (e2e, 9 checks) | Native helpers unit-tested; app not run | Apple silicon build made, signature checked and started on GitHub's macOS machines on every change; Intel build made only by the release workflow, not started; native helpers and updater unit-tested; not run on a real Mac yet | Native helpers unit-tested; app not run | Not built here (no Android SDK); built in CI | Packaged player run in Chromium from `file://` | Packaged player paired and played in Chromium from `file://` | Package built; not run |
 
 ¹ The player page itself is cached for offline start only over HTTPS or on `localhost`.
 ² Needs permission to run `systemctl reboot`; see the [Linux guide](install/linux-player.md).

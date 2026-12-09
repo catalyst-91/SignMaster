@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Passkeys.** Add a passkey under **Settings → Your account** and sign in with Face ID, Touch
+  ID, Windows Hello, your phone or a security key, with no password or code. A passkey counts as
+  two-factor sign-in.
+- **Sign in with Apple, and several sign-in providers.** Add as many sign-in buttons as you need
+  (Microsoft 365, Google, Apple, Okta or any OpenID Connect provider), each with its own allowed
+  domains and new-account settings. One person can use more than one. An existing single sign-on
+  setup carries over unchanged.
 - **Guest screen sharing.** Turn it on for a screen from **Players → Remote control** or the phone
   view, for a set time. A visitor on the same network opens the link or scans the QR code on the
   screen, types the code and shares their laptop screen from the browser, with nothing to install.

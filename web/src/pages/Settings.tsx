@@ -3,7 +3,7 @@ import { post, put, useApi } from "../api";
 import { useAuth } from "../auth";
 import { Field, PageHead, useAction } from "../ui";
 import { ContentPicker } from "./PlayerOptions";
-import { SecuritySettings, TwoFactorPanel } from "./TwoFactor";
+import { PasskeysPanel, SecuritySettings, TwoFactorPanel } from "./TwoFactor";
 import { WritingHelpSettings } from "./WritingHelpSettings";
 
 export default function Settings() {
@@ -62,6 +62,7 @@ export default function Settings() {
           <Field label="New password" hint="At least 10 characters with upper and lower case letters and a number."><input className="input" type="password" autoComplete="new-password" value={pw.new_password} onChange={(e) => setPw({ ...pw, new_password: e.target.value })} /></Field>
           <button className="btn" disabled={!pw.current_password || pw.new_password.length < 10} onClick={() => run(() => post("/auth/password", pw), "Password changed").then((r) => r && setPw({ current_password: "", new_password: "" }))}>Change password</button>
           <TwoFactorPanel />
+          <PasskeysPanel />
         </section>
         {admin && data && <SecuritySettings security={data.security} onSaved={reload} />}
         {admin && <WritingHelpSettings />}
