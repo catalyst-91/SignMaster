@@ -2,7 +2,8 @@
 import type { LayoutElement } from "../../../player/src/types";
 
 export type El = LayoutElement & { locked?: boolean; group?: string | null };
-export interface Doc { version: number; background: { color?: string; gradient?: string; media_id?: number | null; fit?: string }; elements: El[] }
+export interface WallGuides { rows: number; cols: number; screen_w: number; screen_h: number; bezel_h_px: number; bezel_v_px: number }
+export interface Doc { version: number; background: { color?: string; gradient?: string; media_id?: number | null; fit?: string }; elements: El[]; wall_guides?: WallGuides }
 
 export const FONTS: [string, string][] = [
   ["Inter, 'Segoe UI', Roboto, Arial, sans-serif", "Sans (system)"],

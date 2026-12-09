@@ -130,13 +130,32 @@ works them out for each screen, so one layout serves the whole building.
 The site plan preview shows destinations and screens so you can check positions. If an arrow is
 still wrong, for example because a corridor bends, use **Override an arrow** on that player.
 
-## Video walls
+## Video walls and menu-board walls
 
-**One player per screen:** pair each screen as its own player. On each, open **Players → (player) →
-Video wall**, choose **One player per screen**, set the rows and columns, and click the position
-of this screen. Set **Bezel gap** to the number of pixels hidden by the frames between screens so
-images line up. Then schedule a layout at the wall's full size (for example 3840×2160 for 2×2
-Full HD) to the group of wall players. Players in a sync group start items together.
+Use a screen wall when several screens should show one big picture, like the three portrait
+menu boards above a fast-food counter. Each screen shows its own slice of the same layout, and
+the screens change content at the same moment.
+
+1. Pair each screen as its own player.
+2. Open **Operate → Screen walls** and click **Set up a wall**.
+3. Give it a name and pick an arrangement, such as **3 portrait screens in a row**, or set your
+   own rows and columns. Check each screen's size (1080 × 1920 for a Full HD screen on its side).
+4. If the frames between screens hide part of the picture, set **Frame gap across** (and **Frame
+   gap down** for more than one row) to the number of pixels the frames cover, so lines and text
+   carry straight across.
+5. Click each screen in the picture and choose the player hanging in that spot. Numbers run left
+   to right, top row first, as you face the wall.
+6. Click **Save wall**. Each player turns to the right orientation, learns its position and joins
+   the wall's sync group. A player group with the wall's name is created so you can schedule to
+   the whole wall at once.
+7. Click **Show screen numbers** to check: each screen shows its number for 15 seconds. If two
+   are swapped, edit the wall and swap them.
+8. Click **Design a layout for this wall**. The Studio opens a layout at the wall's full size
+   with each screen outlined and the frame gaps shaded. Keep important text away from the gaps.
+9. Schedule the layout to the wall's player group.
+
+You can also set a single player's wall position by hand under **Players → (player) → Video
+wall**, but a screen wall keeps all of the settings together and in step.
 
 **One player, several outputs:** connect all screens to one Windows or Linux PC and start the
 player with `--span`. Choose **One player, several outputs**. The layout is stretched across the

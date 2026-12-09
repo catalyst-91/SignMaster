@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Screen walls.** Join several screens into one picture, like fast-food menu boards. Pick an
+  arrangement (for example three portrait screens in a row), choose which player is in each spot
+  and set the frame gaps. Saving sets every player's position, orientation and sync group, and
+  makes a player group for scheduling. **Show screen numbers** puts each screen's number on it,
+  and **Design a layout for this wall** opens a wall-sized layout in the Studio with each screen
+  outlined. Find it under **Operate → Screen walls**.
 - **Menu prices from your till.** New point-of-sale data sources for Square, Shopify and
   Lightspeed Retail (X-Series). A menu can take its whole item list from the till, or keep its own
   design and take only prices and sold-out items, matched by name or SKU.

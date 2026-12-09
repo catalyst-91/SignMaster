@@ -61,7 +61,7 @@ function totp(secret, at = Date.now() / 1000) {
 }
 
 const NAV = ["/", "/monitoring", "/players", "/displays", "/sites", "/media", "/studio", "/playlists", "/schedule",
-  "/campaigns", "/qr", "/emergency", "/deployments", "/reports", "/users", "/notifications", "/integrations", "/settings", "/system"];
+  "/campaigns", "/qr", "/emergency", "/deployments", "/reports", "/users", "/notifications", "/walls", "/integrations", "/settings", "/system"];
 
 try {
   await startServer();
@@ -207,6 +207,25 @@ try {
     // no email server set up yet: the test reports why instead of failing silently
     await card.getByRole("button", { name: "Send a test" }).click();
     await dash.getByText(/Set up the email server first/).first().waitFor({ timeout: 10000 });
+  });
+
+  await check("a screen wall is set up and a wall-sized layout opens in the Studio with screen guides", async () => {
+    await dash.goto(BASE + "/walls");
+    await dash.getByRole("button", { name: "Set up a wall" }).first().click();
+    const modal = dash.locator(".modal");
+    await modal.getByLabel("Name", { exact: true }).fill("Counter menu");
+    await modal.getByLabel("Arrangement").selectOption({ label: "3 portrait screens in a row" });
+    await modal.getByRole("button", { name: /^Screen 2:/ }).click();
+    await modal.getByLabel("Player for screen 2").selectOption({ label: "Lobby screen" });
+    await modal.getByText("Layouts for this wall will be 3240 × 1920 pixels").waitFor();
+    await modal.getByRole("button", { name: "Save wall" }).click();
+    const card = dash.locator(".wall-card", { hasText: "Counter menu" });
+    await card.waitFor();
+    assert.ok(await card.locator(".wall-tile.set", { hasText: "Lobby screen" }).isVisible());
+    await card.getByRole("button", { name: "Design a layout for this wall" }).click();
+    await dash.waitForURL(/\/studio\/\d+/);
+    await dash.locator(".wall-guide").first().waitFor();
+    assert.equal(await dash.locator(".wall-guide").count(), 3);
   });
 
   await check("two-factor sign-in is set up from Settings and asked for at the next sign-in", async () => {

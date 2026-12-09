@@ -552,6 +552,26 @@ class Webhook(Base):
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
 
 
+class ScreenWall(Base):
+    """Several screens showing one big layout between them, like a fast-food menu wall. Saving a
+    wall sets up each member player's tile, orientation and sync group (see api/walls.py)."""
+    __tablename__ = "screen_walls"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id", ondelete="SET NULL"), nullable=True)
+    rows: Mapped[int] = mapped_column(Integer, default=1)
+    cols: Mapped[int] = mapped_column(Integer, default=3)
+    orientation: Mapped[str] = mapped_column(String(20), default="portrait")
+    screen_w: Mapped[int] = mapped_column(Integer, default=1080)  # each screen, as mounted
+    screen_h: Mapped[int] = mapped_column(Integer, default=1920)
+    bezel_h_px: Mapped[int] = mapped_column(Integer, default=0)
+    bezel_v_px: Mapped[int] = mapped_column(Integer, default=0)
+    tiles: Mapped[list[Any]] = mapped_column(JSON, default=list)  # [{"row", "col", "player_id"}]
+    group_id: Mapped[int | None] = mapped_column(ForeignKey("player_groups.id", ondelete="SET NULL"), nullable=True)
+    sync_group_id: Mapped[int | None] = mapped_column(ForeignKey("sync_groups.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
 class NotifyChannel(Base):
     """Where alerts go: an email list, a Teams or Slack channel, or SMS numbers (see notify.py)."""
     __tablename__ = "notify_channels"
