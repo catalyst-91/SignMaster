@@ -5,6 +5,7 @@ import { useAuth } from "../auth";
 import { Confirm, Empty, Field, Modal, PageHead, Tabs, useAction } from "../ui";
 import { LayoutThumb } from "../studio/LayoutThumb";
 
+import { ExpiryBadge } from "./Media";
 export const PRESETS: [string, number, number][] = [["Full HD landscape", 1920, 1080], ["Full HD portrait", 1080, 1920], ["4K landscape", 3840, 2160], ["4K portrait", 2160, 3840], ["HD 720p", 1280, 720], ["Ultra-wide 32:9", 3840, 1080], ["Square", 1080, 1080], ["Video wall 2×2", 3840, 2160]];
 
 export default function StudioList() {
@@ -27,7 +28,7 @@ export default function StudioList() {
           <div key={l.id} className="media-card">
             <button className="thumb" onClick={() => nav(`/studio/${l.id}`)} aria-label={`Open ${l.name}`} style={{ aspectRatio: `${l.width}/${l.height}` }}>{l.thumbnail ? <img src={l.thumbnail} alt="" /> : <span className="muted">{l.width}×{l.height}</span>}</button>
             <div className="name">{l.name}</div>
-            <div className="muted meta">{l.width}×{l.height}, edited {ago(l.updated_at)}{l.approval_status === "pending" && <span className="badge tally">needs approval</span>}</div>
+            <div className="muted meta">{l.width}×{l.height}, edited {ago(l.updated_at)}{l.approval_status === "pending" && <span className="badge tally">needs approval</span>}{l.expires_at && <ExpiryBadge at={l.expires_at} />}</div>
             {write && <div className="row" style={{ gap: 4, marginTop: 6 }}><button className="btn small" onClick={() => nav(`/studio/${l.id}`)}>Edit</button>
               <button className="btn small ghost" onClick={() => run(() => post(`/layouts/${l.id}/duplicate`), "Duplicated").then(reload)}>Duplicate</button>
               <button className="btn small ghost" onClick={() => setDelq(l)}>Delete</button></div>}

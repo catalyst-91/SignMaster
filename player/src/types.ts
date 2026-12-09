@@ -4,6 +4,8 @@ import type { RuleInput } from "./schedule";
 export interface MediaEntry {
   id: number; name: string; kind: string; mime: string; sha256: string; size: number;
   width?: number | null; height?: number | null; duration_ms?: number | null; url: string;
+  /** stop showing at this time (epoch ms); players enforce it themselves, offline too */
+  expires_ms?: number | null;
 }
 export interface PlaylistItem { id: number; type: "media" | "layout"; ref: number; duration_ms: number; transition: string; fit?: string; }
 export interface Playlist { id: number; name: string; shuffle: boolean; items: PlaylistItem[]; }
@@ -16,7 +18,10 @@ export interface LayoutElement {
   actions?: { do: string; target?: string | number; url?: string; duration_s?: number }[];
 }
 export interface LayoutDoc { version?: number; background?: { color?: string; gradient?: string; media_id?: number | null; fit?: string }; elements: LayoutElement[]; }
-export interface Layout { id: number; name: string; width: number; height: number; duration_ms: number; document: LayoutDoc; }
+export interface Layout { id: number; name: string; width: number; height: number; duration_ms: number; document: LayoutDoc; expires_ms?: number | null; }
+
+/** True once an item's expiry time has passed. */
+export const isExpired = (e: { expires_ms?: number | null } | undefined, now: number): boolean => !!e?.expires_ms && now >= e.expires_ms;
 export interface DataSourceDef { id: number; name: string; kind: string; refresh_seconds: number; config: Record<string, any>; }
 export interface Manifest {
   protocol: number; version: string; generated_at: string; total_bytes: number;
@@ -43,4 +48,10 @@ export interface Screensaver { mode?: "off" | "clock" | "wallpaper" | "clock_wal
 export interface EmergencyBroadcast {
   id: number; title: string; message: string; level: "info" | "warning" | "critical" | "evacuation";
   style: { layout?: "fullscreen" | "banner"; flash?: boolean }; ends_ms: number | null;
+}
+
+/** A playlist item whose media or layout has expired (or is missing) can't be shown. */
+export function itemLive(man: Manifest, it: PlaylistItem, now: number): boolean {
+  const e = it.type === "media" ? man.media[String(it.ref)] : man.layouts[String(it.ref)];
+  return !!e && !isExpired(e, now);
 }

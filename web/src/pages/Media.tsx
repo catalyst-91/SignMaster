@@ -74,7 +74,8 @@ export default function Media() {
               <div className="name" title={m.name}>{m.name}</div>
               <div className="muted meta">{m.width ? `${m.width}×${m.height}` : m.kind} {fmtBytes(m.size)}
                 {m.status !== "ready" && <span className={`badge ${m.status === "error" ? "fault" : "tally"}`}>{m.status}</span>}
-                {m.approval_status === "pending" && <span className="badge tally">needs approval</span>}</div>
+                {m.approval_status === "pending" && <span className="badge tally">needs approval</span>}
+                {m.expires_at && <ExpiryBadge at={m.expires_at} />}</div>
             </button>
           ))}
         </div>
@@ -145,4 +146,12 @@ function MediaDrawer({ id, folders, onClose }: { id: number; folders: any[]; onC
       </Modal>}
     </Drawer>
   );
+}
+
+export function ExpiryBadge({ at }: { at: string }) {
+  const ms = new Date(at).getTime() - Date.now();
+  if (ms <= 0) return <span className="badge fault" title={new Date(at).toLocaleString()}>expired</span>;
+  const days = Math.ceil(ms / 86400000);
+  if (days > 14) return null;
+  return <span className="badge tally" title={new Date(at).toLocaleString()}>{days <= 1 ? "ends today" : `ends in ${days} days`}</span>;
 }

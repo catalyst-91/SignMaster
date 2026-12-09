@@ -95,6 +95,25 @@ When nothing is scheduled, a screen shows, in this order:
 
 The dashboard shows *Nothing scheduled* for a player in this state so you can spot gaps.
 
+## Content that ends on a date
+
+Give media or a layout an end date and screens stop showing it at that moment, even if they're
+offline at the time.
+
+- **Media:** open it in the **Media library** and set **Stop showing after**.
+- **Layouts:** in the Studio, with nothing selected, set **Stop showing after** under **Stop
+  showing**.
+- **Schedules** already have an end date.
+
+An expired item is skipped wherever it's used: in a playlist the next item plays, and a schedule
+for it stops so the next schedule down takes over. An image or video inside a layout leaves its
+space empty. Clear or change the date to bring it back.
+
+The **Dashboard** lists what ends in the next two weeks, anything expired but still in a playlist
+or schedule, and anything waiting for approval, under **Coming down soon**. The Media library and
+the Studio mark items ending within two weeks, and expired ones. To get this by email or in Teams
+or Slack every Monday, tick **Monday digest** on a notification channel.
+
 ## Conditional content: weather, data, switches and sensors
 
 A schedule can wait for a condition: show umbrellas when it rains, hot drinks below 15°C, a
@@ -282,7 +301,11 @@ Then tick what the channel should hear about:
 - player health alerts;
 - emergency messages;
 - failed content updates;
-- a daily summary at the hour you choose.
+- a daily summary at the hour you choose (it also lists anything stopping in the next day and
+  how many items are waiting for approval);
+- a Monday digest, at the same hour: what stops showing in the coming week, what stopped last week
+  but is still in a playlist or schedule, and what's waiting for approval. It isn't sent when
+  there's nothing to report.
 
 Channels can be limited to the screens at particular sites. **Send a test** checks the set-up,
 and **Recent messages** shows what was sent and any failures. Set **This server's address** so

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -163,6 +163,7 @@ class LayoutIn(BaseModel):
     is_template: bool = False
     template_category: str | None = None
     thumbnail: str | None = Field(default=None, max_length=400_000)
+    expires_at: datetime | None = None  # left out of a save = unchanged
 
 
 def _validate_doc(doc: dict[str, Any]) -> None:
@@ -219,8 +220,10 @@ def update_layout(lid: int, body: LayoutIn, if_match: str | None = Header(defaul
     if if_match and if_match.strip('"') != str(lay.version):
         raise HTTPException(409, detail={"message": "Layout was modified by someone else", "version": lay.version})
     _validate_doc(body.document)
-    for k, v in body.model_dump().items():
+    for k, v in body.model_dump(exclude={"expires_at"}).items():
         setattr(lay, k, v)
+    if "expires_at" in body.model_fields_set:
+        lay.expires_at = body.expires_at
     lay.version += 1
     if _initial_approval(db, actor) == "pending":
         lay.approval_status = "pending"

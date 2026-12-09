@@ -71,6 +71,10 @@ def schedule_rule_dict(s: Schedule, specificity: int) -> dict[str, Any]:
     }
 
 
+def _ms(dt: datetime | None) -> int | None:
+    return int(dt.timestamp() * 1000) if dt else None
+
+
 def _qr_svg(data: str) -> str:
     qr = segno.make(data or " ", error="m")
     return qr.svg_inline(scale=4, border=1, dark="#000", light="#fff")
@@ -121,6 +125,7 @@ class _Collector:
             "height": (variant.height if variant else None) or m.height,
             "duration_ms": m.duration_ms,
             "url": f"/api/v1/device/media/{m.id}" + (f"?variant={variant.id}" if variant else ""),
+            "expires_ms": _ms(m.expires_at),
         }
         self.media[m.id] = entry
         return True
@@ -145,6 +150,9 @@ class _Collector:
         lay = self.db.get(Layout, layout_id)
         if lay is None:
             self.warnings.append(f"layout {layout_id} is missing")
+            return False
+        if lay.expires_at and lay.expires_at < self.now:
+            self.warnings.append(f"layout '{lay.name}' has expired")
             return False
         if not self._approved(lay, "layout"):
             return False
@@ -181,7 +189,7 @@ class _Collector:
                     self.add_media(tid)
         self._visiting.discard(lay.id)
         self.layouts[lay.id] = {"id": lay.id, "name": lay.name, "width": lay.width, "height": lay.height,
-                                "duration_ms": lay.duration_ms, "document": doc}
+                                "duration_ms": lay.duration_ms, "document": doc, "expires_ms": _ms(lay.expires_at)}
         return True
 
     def add_playlist(self, playlist_id: int | None, depth: int = 0) -> bool:

@@ -228,6 +228,19 @@ try {
     assert.equal(await dash.locator(".wall-guide").count(), 3);
   });
 
+  await check("a layout gets an end date in the Studio and shows under Coming down soon", async () => {
+    // continues in the wall layout opened by the previous check
+    const d = new Date(Date.now() + 5 * 86400000);
+    const pad = (n) => String(n).padStart(2, "0");
+    await dash.getByLabel("Stop showing after").fill(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T10:00`);
+    await dash.getByText("Screens stop showing it at this time").waitFor();
+    await dash.getByText("All changes saved").waitFor({ timeout: 15000 });
+    await dash.goto(BASE + "/");
+    const panel = dash.locator(".panel", { hasText: "Coming down soon" });
+    await panel.getByText("Counter menu layout").waitFor();
+    assert.ok(await panel.getByText(/in [456] days/).isVisible()); // rounding depends on the time of day
+  });
+
   await check("a switch condition is added, its private link shown once, and it turns on", async () => {
     await dash.goto(BASE + "/conditions");
     await dash.getByRole("button", { name: "Add a condition" }).first().click();

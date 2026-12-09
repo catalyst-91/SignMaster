@@ -93,6 +93,7 @@ def ser_layout(lay: Layout, full: bool = True) -> dict[str, Any]:
     d = {"id": lay.id, "name": lay.name, "width": lay.width, "height": lay.height, "duration_ms": lay.duration_ms,
          "is_template": lay.is_template, "template_category": lay.template_category,
          "approval_status": lay.approval_status, "version": lay.version, "thumbnail": lay.thumbnail,
+         "expires_at": iso(lay.expires_at),
          "created_at": iso(lay.created_at), "updated_at": iso(lay.updated_at)}
     if full:
         d["document"] = lay.document

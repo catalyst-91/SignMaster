@@ -208,6 +208,14 @@ function LayoutPanel(p: Props) {
         <div className="grid2"><Num label="Width" v={meta.width} on={(v) => p.onMeta({ width: Math.min(16384, Math.max(64, v)) })} /><Num label="Height" v={meta.height} on={(v) => p.onMeta({ height: Math.min(16384, Math.max(64, v)) })} /></div>
         <p className="muted small">Players scale the layout to their screen, keeping its shape. Match the screen's resolution and orientation for the sharpest result.</p>
       </Section>
+      <Section title="Stop showing">
+        <label className="insp-row">Stop showing after<input className="input" type="datetime-local" value={meta.expires_at ? toLocalInput(meta.expires_at) : ""}
+          onChange={(ev) => p.onMeta({ expires_at: ev.target.value ? new Date(ev.target.value).toISOString() : null })} /></label>
+        <p className="muted small">{meta.expires_at
+          ? new Date(meta.expires_at).getTime() <= Date.now() ? "This layout has expired. Screens skip it until you clear or change the date." : "Screens stop showing it at this time, even if they're offline."
+          : "Leave empty to keep showing it. Useful for sales and events that end on a set date."}</p>
+        {meta.expires_at && <button className="btn small ghost" onClick={() => p.onMeta({ expires_at: null })}>Clear the date</button>}
+      </Section>
       <Section title="Background">
         <Fill label="Colour" value={bg.color} gradient={bg.gradient} onFill={(v) => p.onDoc((d) => { d.background.color = v; })} onGradient={(v) => p.onDoc((d) => { if (v) d.background.gradient = v; else delete d.background.gradient; })} />
         <label className="insp-row">Image or video<select className="input" value={bg.media_id ?? ""} onChange={(ev) => p.onDoc((d) => { d.background.media_id = Number(ev.target.value) || null; })}><option value="">None</option>{p.media.filter((m) => m.kind === "image" || m.kind === "video").map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
@@ -374,4 +382,11 @@ function TouchSection({ e, doc, media, playlists, onEls, setProp }: { e: El; doc
       <p className="muted small">Actions run on touch screens and when the element is clicked in Preview. Turn on touch for each player under Players → Playback.</p>
     </Section>
   );
+}
+
+/** ISO time to the value a datetime-local input wants, in the browser's time zone. */
+function toLocalInput(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
