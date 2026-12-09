@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import { createHmac } from "node:crypto";
 
 const require = createRequire(import.meta.url);
-const { chromium } = require("playwright");
+const { chromium, devices } = require("playwright");
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = 8766;
 const BASE = `http://localhost:${PORT}`;
@@ -165,6 +165,31 @@ try {
     await dash.getByRole("button", { name: "Clear from screens" }).first().click();
     await screen.getByText("E2E EVACUATE NOW").waitFor({ state: "detached", timeout: 20000 });
     await screen.getByText("Today's menu").first().waitFor({ timeout: 20000 });
+  });
+
+  await check("the phone view signs in, sends an emergency message to the screen and clears it", async () => {
+    const phoneCtx = await browser.newContext(devices["iPhone 13"]);
+    const phone = await phoneCtx.newPage();
+    await phone.goto(BASE + "/m");
+    await phone.getByLabel("Username").fill(ADMIN.user);
+    await phone.locator("input[type=password]").first().fill(ADMIN.pass);
+    await phone.getByRole("button", { name: /sign in/i }).click();
+    await phone.getByText(/screens? (is|are) playing|screens? need a look/).waitFor();
+    assert.equal(await phone.locator("link[rel=manifest]").getAttribute("href"), "/phone.webmanifest");
+    const mf = await (await fetch(BASE + "/phone.webmanifest")).json();
+    assert.equal(mf.start_url, "/m");
+    await phone.getByRole("button", { name: "Send an emergency message" }).click();
+    await phone.locator(".ph-preset", { hasText: "Shelter in place" }).click();
+    await phone.getByLabel("Heading").fill("E2E PHONE SHELTER");
+    await phone.getByRole("button", { name: "Send to every screen" }).click();
+    await phone.getByRole("button", { name: "Yes, send it now" }).click();
+    await screen.getByText("E2E PHONE SHELTER").waitFor({ timeout: 20000 });
+    await phone.locator(".ph-live", { hasText: "E2E PHONE SHELTER" }).waitFor();
+    await phone.screenshot({ path: join(root, "e2e", "last-phone.png") });
+    await phone.getByRole("button", { name: "Clear from screens" }).click();
+    await phone.getByRole("button", { name: "Yes, clear it" }).click();
+    await screen.getByText("E2E PHONE SHELTER").waitFor({ state: "detached", timeout: 20000 });
+    await phoneCtx.close();
   });
 
   await check("the QR tool previews a code for a link", async () => {

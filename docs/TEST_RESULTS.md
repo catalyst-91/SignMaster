@@ -5,21 +5,22 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **172 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **177 passed**, 0 failed |
 | Player unit tests | `cd player && npm test` | **21 passed**, 0 failed |
 | Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
 | Electron native helpers and updater | `cd platforms/electron && npm test` | **12 passed**, 0 failed |
 | Player end to end | `node e2e/player.e2e.mjs` | **7 of 7 checks passed** |
-| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **16 of 16 checks passed** |
+| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **18 of 18 checks passed** |
 | Template text fit | `node tools/fit_template_text.mjs --check` | 1008 text elements in 243 templates, 0 overflowing |
 
 ## What the suites cover
 
-**Server, 172 tests**
+**Server, 177 tests**
 
 | File | Tests | Covers |
 |---|---|---|
+| `test_ai.py` | 4 | Writing help: off without a key, key checked and stored encrypted and never returned, the request sent to Claude (model, structured output, fallbacks, box size, layout context), every mode, refusals and API errors, permissions and the per-person rate limit (the Anthropic client is replaced with a fake; no calls to Anthropic) |
 | `test_auth.py` | 12 | First-run setup, login, lockout, sessions, roles, password rules |
 | `test_backup.py` | 5 | Backup and verify, encrypted backups, tamper detection, restore, config export |
 | `test_conditions.py` | 7 | Comparing numbers and text, picking values from data, weather conditions switching a schedule (manifest rule, heartbeat states, now playing), changes sent only when something changed, history, conditions in use can't be deleted, data conditions from pushed values, switches by private link and dashboard with auto-off, new links stopping old ones, viewers can't flip switches, sensor readings and missing readings, emergency schedules can't be conditional |
@@ -35,6 +36,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_options_health_emergency.py` | 6 | Fallback, screensaver, health alerts, emergency broadcasts, new widget types, touch action validation |
 | `test_pairing.py` | 7 | Pairing codes, claim, polling secret, enrolment keys, rate limits |
 | `test_peers.py` | 2 | Site-local sharing: players at a sharing site learn which other players share and get the site key, players elsewhere get nothing, only LAN addresses and unprivileged ports are passed on, keys differ by site, turning sharing off |
+| `test_phone.py` | 1 | Phone view summary: offline players, live emergency messages, switches, content waiting for approval, and what each role may do |
 | `test_pos.py` | 5 | Square catalogue (categories, variations, per-location sold out and availability, pagination), Shopify GraphQL (inventory policy, store address validation), Lightspeed Retail (tax-inclusive prices, outlet stock, paging), POS data sources through the API with masked tokens |
 | `test_recommend.py` | 9 | Template library validity (243 templates), recommendations, reasons that don't repeat the chosen filters, text size rule, design check, contrast, QR tool, device CORS |
 | `test_schedule_engine.py` | 11 | Priorities, dayparts, overnight windows, holidays, time zones, conditional schedules |
@@ -54,14 +56,14 @@ SHA-256 against Node's crypto, widget rendering, menu prices matched from a till
 checksum verification, the silent Windows installer, AppImage replacement and relaunch, and
 leaving the installed copy alone when a download is tampered with.
 
-**Dashboard end to end, 16 checks** (a real server and Chromium): first-run setup, every page
+**Dashboard end to end, 18 checks** (a real server and Chromium): first-run setup, every page
 opens without errors, sign out and in, pairing a screen, media upload, template to Studio,
 scheduling to a screen, an emergency message reaching the screen and clearing, the QR tool, the
-Updates tab, a saved integration secret never reaching the browser, adding an email alert channel (and the test explaining that no email server is set up), giving a layout an end date in the Studio and seeing it under Coming down soon, adding a switch condition (its private link shown once and working without signing in), setting up a screen wall and opening its wall-sized layout with screen guides in the Studio, and turning on two-factor sign-in then signing in with a code.
+Updates tab, a saved integration secret never reaching the browser, adding an email alert channel (and the test explaining that no email server is set up), giving a layout an end date in the Studio and seeing it under Coming down soon, adding a switch condition (its private link shown once and working without signing in), setting up a screen wall and opening its wall-sized layout with screen guides in the Studio, turning on two-factor sign-in then signing in with a code, writing help (off without a key, then suggestions put into a text box; the two writing-help requests are answered by the test because Anthropic isn't reachable from it), and the phone view on an emulated iPhone 13 (signing in, the home-screen manifest, sending an emergency message that reaches the screen, and clearing it).
 
 **Not tested here:** automatic updates against a real published release (none exists yet), the
 Windows installer path on Windows, the Ubuntu updater on a real Ubuntu host with systemd, and
-Android self-update on a device. Sharing downloads between two real players on a LAN is also untested: the server side, the peer server and the peer fetch are tested separately, but not two Electron players together. The logic is covered by the tests above with simulated releases.
+Android self-update on a device. Sharing downloads between two real players on a LAN is also untested: the server side, the peer server and the peer fetch are tested separately, but not two Electron players together. Writing help has not been run against the real Anthropic API (no key here). The phone view has been checked in emulated phone browsers only, not on a physical phone or as an installed home-screen app. The logic is covered by the tests above with simulated releases.
 
 **Electron, 4 tests:** PulseAudio sink parsing and choice, storage, LAN discovery against a local
 responder.

@@ -3,6 +3,7 @@ import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom"
 import { connectEvents, get, post, setUnauthorizedHandler, useApi, useEvents } from "./api";
 import { AuthCtx, Me } from "./auth";
 import Login from "./pages/Login";
+import Phone from "./pages/Phone";
 import { MfaGate } from "./pages/TwoFactor";
 import Dashboard from "./pages/Dashboard";
 import Players from "./pages/Players";
@@ -82,6 +83,9 @@ export default function App() {
   if (me === undefined) return null;
   if (me === null) return <Login onLogin={refresh} />;
   if (me.mfa_enrol_required) return <MfaGate onDone={refresh} onLogout={logout} />;
+  if (loc.pathname === "/m" || loc.pathname.startsWith("/m/")) {
+    return <AuthCtx.Provider value={{ me, can, logout, refresh }}><Phone /></AuthCtx.Provider>;
+  }
   if (loc.pathname.startsWith("/studio/")) {
     return <AuthCtx.Provider value={{ me, can, logout, refresh }}><Routes><Route path="/studio/:id" element={<Studio />} /></Routes></AuthCtx.Provider>;
   }
@@ -158,6 +162,7 @@ function TopBar({ me, onLogout }: { me: Me; onLogout: () => void }) {
       <span className={`tally-lamp ${off ? "off" : ""}`}><i />{ov ? `${ov.players_online} of ${ov.players_total} players online` : "Connecting…"}</span>
       {ov?.open_alerts ? <NavLink to="/monitoring" className="badge fault">{ov.open_alerts} open alerts</NavLink> : null}
       <span className="spacer" />
+      <NavLink to="/m" className="btn ghost small" title="Emergency messages, screens and approvals, sized for a phone">Phone view</NavLink>
       <button className="btn ghost small theme-toggle" onClick={toggle} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} title="Switch theme">
         <svg viewBox="0 0 24 24" aria-hidden="true">{theme === "dark" ? <path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /> : <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />}</svg>
       </button>

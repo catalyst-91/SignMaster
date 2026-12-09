@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import mimetypes
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request, WebSocket, WebSocketDisconnect
@@ -19,9 +20,11 @@ FALLBACK_HTML = """<!doctype html><html><head><meta charset=utf-8><title>SIGNMAS
 <body><h1>SIGNMASTER server is running</h1><p>The web dashboard build was not found. Build it with
 <code>npm --prefix web run build</code> or use the API at <a href="/api/docs" style="color:#6aa8ff">/api/docs</a>.</p></body></html>"""
 
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+
 
 def create_app(start_background: bool | None = None) -> FastAPI:
-    from .api import ai, auth, conditions, content, expiring, notifications, walls, deployments, device, emergency, media, ops, pairing, players, schedules, sites, system, users
+    from .api import ai, auth, phone, conditions, content, expiring, notifications, walls, deployments, device, emergency, media, ops, pairing, players, schedules, sites, system, users
     from .backup import apply_pending_restore
     from .db import migrate
     from .discovery import DiscoveryResponder
@@ -96,7 +99,7 @@ def create_app(start_background: bool | None = None) -> FastAPI:
 
     api_prefix = "/api/v1"
     for r in (auth, users, sites, pairing, players, device, media, content, schedules, deployments, ops, system, emergency,
-              notifications, walls, conditions, expiring, ai):
+              notifications, walls, conditions, expiring, ai, phone):
         app.include_router(r.router, prefix=api_prefix)
 
     @app.get("/healthz", include_in_schema=False)

@@ -77,6 +77,9 @@ re-make them after the app changes.
   screen size. Signmaster suggests templates and gives the text sizes and word count that will
   read well. **Design check** reviews any layout for small text, poor contrast, too many words and
   unfinished widgets.
+- **Phone view**: `/m` on a phone sends and clears emergency messages, shows which screens need
+  a look (with reload, screenshot and restart), flips switches and approves content. Add it to the
+  home screen like an app.
 - **Writing help** (optional): **Help me write** on text and tickers suggests wording that fits
   the box, makes text shorter or friendlier, fixes spelling and translates, using Claude with your
   own Anthropic API key. Off until an admin adds a key.
