@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { del, post, put, useApi, useEvents } from "../api";
 import { useAuth } from "../auth";
 import { Confirm, DaysPicker, Empty, Field, Modal, PageHead, Tabs, useAction } from "../ui";
@@ -38,6 +38,8 @@ export default function Schedule() {
   const { data: conflicts, reload: reloadConflicts } = useApi<any[]>("/schedule-conflicts?days=30");
   const { data: players } = useApi<any[]>("/players");
   const { data: schedules, reload: reloadScheds } = useApi<any[]>("/schedules");
+  const [openId] = useState(() => Number(new URLSearchParams(location.search).get("open")) || null);
+  useEffect(() => { if (openId && schedules) { const s = schedules.find((x) => x.id === openId); if (s) setEdit(s); } }, [openId, schedules]);
   useEvents((m) => { if (m.type === "event" && String(m.event).startsWith("schedule")) { reload(); reloadScheds(); } }, [qs]);
   const refreshAll = () => { reload(); reloadConflicts(); reloadScheds(); };
   const write = can("schedules.write");

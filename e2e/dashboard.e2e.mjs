@@ -201,6 +201,23 @@ try {
     await dash.getByText("E2E restore me").first().waitFor();
   });
 
+  await check("quick search (Ctrl+K) finds a screen and a page and opens them", async () => {
+    await dash.goto(BASE + "/");
+    await dash.getByRole("button", { name: /Search/ }).waitFor();
+    await dash.keyboard.press("Control+k");
+    const box = dash.getByRole("dialog", { name: "Quick search" });
+    await box.getByLabel("Search").fill("lobby scr");
+    await box.getByRole("option", { name: /Lobby screen.*Player/ }).waitFor();
+    await dash.keyboard.press("Enter");
+    await dash.waitForURL(/\/players\?open=/);
+    await dash.locator(".drawer").getByText("Lobby screen").first().waitFor();
+    await dash.keyboard.press("Escape");
+    await dash.getByRole("button", { name: /Search/ }).click();
+    await box.getByLabel("Search").fill("recently");
+    await box.getByRole("option", { name: /Recently deleted/ }).click();
+    await dash.waitForURL(/\/trash$/);
+  });
+
   await check("the phone view signs in, sends an emergency message to the screen and clears it", async () => {
     const phoneCtx = await browser.newContext(devices["iPhone 13"]);
     const phone = await phoneCtx.newPage();
