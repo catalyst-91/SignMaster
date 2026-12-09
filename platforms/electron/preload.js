@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld("signmasterNative", {
       ipcRenderer.send("sm:peerReply", id, r);
     });
   } : undefined,
+  airplay: boot.capabilities.airplay ? (enabled, name) => call("airplay", !!enabled, name || "") : undefined,
   serverUrl: () => boot.server || null,
   enrollmentKey: () => boot.enrollment_key || null,
 });

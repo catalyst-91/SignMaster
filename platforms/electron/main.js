@@ -8,6 +8,7 @@ const os = require("os");
 const { pathToFileURL } = require("url");
 const native = require("./native");
 const updater = require("./updater");
+const { AirPlayReceiver, findUxplay } = require("./airplay");
 
 protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, allowServiceWorkers: true, stream: true } }]);
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
@@ -72,12 +73,15 @@ app.whenReady().then(async () => {
 
   const audioNative = process.platform === "linux" && (await native.run("pactl", ["info"])).ok;
   const updaterKind = updater.updaterKind({ isPackaged: app.isPackaged });
+  const airplay = new AirPlayReceiver({ bin: findUxplay(), log: (m) => console.log(m) });
+  app.on("before-quit", () => airplay.stop());
+  ipcMain.handle("sm:airplay", (_e, enabled, name) => airplay.set(!!enabled, String(name || "")));
   ipcMain.on("sm:boot", (e) => {
     e.returnValue = {
       platform: { win32: "windows", darwin: "macos" }[process.platform] || "linux", server: cfg.server, enrollment_key: cfg.enrollment_key,
       capabilities: { native_wrapper: "electron", electron: process.versions.electron, os: `${os.type()} ${os.release()}`,
         audio_output_control: audioNative ? "native" : "sink", display_power_control: true, screenshot: true, reboot: true, discovery: true, peer_sharing: cfg.peer_sharing !== false,
-        shell_version: app.getVersion(), arch: process.arch, updater: updaterKind },
+        shell_version: app.getVersion(), arch: process.arch, updater: updaterKind, airplay: !!airplay.bin },
     };
   });
   ipcMain.handle("sm:deviceInfo", async () => ({ uid: await native.machineId(), model: `${os.type()} ${os.arch()}`, os_version: `${os.type()} ${os.release()}`, serial: os.hostname() }));

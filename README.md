@@ -81,6 +81,9 @@ re-make them after the app changes.
   unfinished widgets.
 - **Show something now** and **Recently deleted**: put content on chosen screens for a set time,
   and get back deleted media, layouts and playlists for 30 days.
+- **Guest screen sharing**: turn it on for a screen for a set time and a visitor on the same
+  Wi-Fi shares their laptop screen from the browser with a code, nothing to install. Optional
+  AirPlay on Linux players with UxPlay (experimental).
 - **Phone view**: `/m` on a phone sends and clears emergency messages, shows which screens need
   a look (with reload, screenshot and restart), flips switches and approves content. Add it to the
   home screen like an app.

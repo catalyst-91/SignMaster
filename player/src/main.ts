@@ -63,7 +63,8 @@ class PlayerApp {
   peerBytes = 0;
   deadPeers = new Set<string>();
   emergencyKey = "";
-  cast = new CastReceiver(() => this.api, (l, m) => this.log(l, m), () => $("app"));
+  cast = new CastReceiver(() => this.api, (l, m) => this.log(l, m), () => $("app"),
+    (on, name) => { this.platform.native?.airplay?.(on, name).catch(() => undefined); });
 
   // ------------------------------------------------------------------ boot
   async start() {
@@ -296,7 +297,6 @@ class PlayerApp {
     }
     this.startDataSources();
     this.cast.configure(man.player.cast, man.player.name, this.api.now());
-    this.platform.native?.airplay?.(!!man.player.cast?.enabled && man.player.cast?.airplay !== false, man.player.name)?.catch?.(() => undefined);
     this.state.key = ""; // force re-render with new content
     this.tick();
     setTimeout(() => oldUrls.forEach((u) => URL.revokeObjectURL(u)), 5000);

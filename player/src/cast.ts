@@ -17,12 +17,17 @@ export class CastReceiver {
   pending: RTCIceCandidateInit[] = [];
   name = "";
 
-  constructor(private api: () => Api, private log: Log, private root: () => HTMLElement) {}
+  private airplayOn = false;
+
+  constructor(private api: () => Api, private log: Log, private root: () => HTMLElement,
+    private airplay: (on: boolean, name: string) => void = () => undefined) {}
 
   /** Apply the manifest's sharing settings (null = off). */
   configure(cfg: CastConfig | null | undefined, screenName: string, now: number) {
     const on = !!cfg?.enabled && (!cfg.until_ms || cfg.until_ms > now);
     this.cfg = on ? cfg! : null;
+    const air = on && cfg!.airplay !== false;
+    if (air !== this.airplayOn || (air && screenName !== this.name)) { this.airplayOn = air; this.airplay(air, screenName); }
     this.name = screenName;
     if (!on && this.session) this.stop("sharing turned off");
     this.renderBadge(screenName);

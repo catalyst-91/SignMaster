@@ -54,6 +54,16 @@ player's last known state for condition 3 is `true` (`false` with `negate`). A c
 has no state for keeps the rule inactive. Players store the last states they were sent, so
 conditional schedules keep working offline with the last known values.
 
+`GET /device/qr.svg?data=...` returns a QR code for the player to show (used for the guest sharing link).
+
+**Guest screen sharing.** The manifest's `player.cast` is `null` or
+`{"enabled": true, "show_code": bool, "code": "123456" | null, "until_ms": int | null, "airplay": bool}`
+(`code` only when it should be shown on the screen). A guest's offer and network candidates arrive on
+the push channel as `{"type": "cast_signal", "session": "...", "msg": {"type": "offer", "sdp": "..."}}`;
+the player answers with `POST /device/cast/{session}/signal` and `{"msg": {...}}`, where `msg.type` is
+`answer`, `candidate`, `playing`, `error` or `bye`. `{"type": "cast_end", "session": "..."}` means the
+guest stopped or staff turned sharing off. Players should stop at `until_ms` by themselves.
+
 Commands: `reboot`, `reload`, `screenshot`, `identify` (optional `payload.text` to show instead of the player's name), `clear_cache`, `collect_diagnostics`,
 `update_app`, `sync_now`, `set_volume`, plus display power and audio output.
 
@@ -84,6 +94,7 @@ it to the server, so the dashboard only offers what a player can do.
 | `setVolume(v)` | `v` from 0 to 1 |
 | `discover(timeoutMs)` | Promise of server replies (see Discovery) |
 | `peerShare(enabled, key)` | Start or stop serving the cache to other players at the site. Promise of `{ port, addresses }` or `null` |
+| `airplay(enabled, name)` | Optional. Start or stop an AirPlay receiver under the screen's name (Electron on Linux, when UxPlay is installed). Promise of `true` if running |
 | `peerFetch(url, key, start, end)` | Promise of `{ status, data }`: a byte range of a file from another player |
 | `onPeerRead(handler)` | Registers `handler(sha256, start, end)`, which resolves to `{ size, data }` or `null`, for serving files |
 | `serverUrl()`, `enrollmentKey()` | Provisioned values |

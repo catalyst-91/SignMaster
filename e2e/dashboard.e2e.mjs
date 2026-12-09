@@ -186,6 +186,30 @@ try {
     await panel.waitFor({ state: "detached" });
   });
 
+  await check("guest screen sharing is turned on from the Players page, shows its code on the screen and turns off", async () => {
+    await dash.goto(BASE + "/players");
+    await dash.getByText("Lobby screen").first().click();
+    await dash.getByRole("tab", { name: "Remote control" }).click();
+    await dash.getByRole("button", { name: "1 hour" }).click();
+    await dash.getByRole("button", { name: "Turn on screen sharing" }).click();
+    const code = (await dash.locator(".cast-code").textContent({ timeout: 10000 })).replace(/\s/g, "");
+    assert.match(code, /^\d{6}$/);
+    await dash.getByText("Ready for a guest").waitFor();
+    await screen.locator(".sm-cast-badge .sm-cast-code").waitFor({ timeout: 20000 });
+    assert.equal((await screen.locator(".sm-cast-code").textContent()).replace(/\s/g, ""), code);
+    // the guest page opens signed out, with the code filled in from the link
+    const guest = await browser.newContext();
+    const gp = await guest.newPage();
+    await gp.goto(`${BASE}/cast?code=${code}`);
+    assert.equal(await gp.getByLabel("Code").inputValue(), code);
+    await gp.getByRole("button", { name: "Share my screen" }).waitFor();
+    await guest.close();
+    await dash.getByRole("button", { name: "Turn off sharing" }).click();
+    await dash.getByRole("button", { name: "Turn on screen sharing" }).waitFor();
+    await screen.locator(".sm-cast-badge").waitFor({ state: "detached", timeout: 20000 });
+    await dash.keyboard.press("Escape");
+  });
+
   await check("a deleted playlist goes to Recently deleted and is restored", async () => {
     const r = await dash.request.post(BASE + "/api/v1/playlists", { data: { name: "E2E restore me", items: [] } });
     assert.equal(r.status(), 201);

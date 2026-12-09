@@ -73,6 +73,17 @@ at any time. Opening it and leaving feedback are rate limited, and feedback goes
 stores one number per link per day; the phone's address is held in memory for a few seconds to
 avoid counting a repeat, and is never written down.
 
+**Guest screen sharing** is off on every screen until someone with `display.control` turns it on
+for a time (or until turned off). Joining needs the screen's 6-digit code, which changes each time
+sharing is turned on (and on **Change the code**); tries are limited to 10 a minute per address, and
+only one guest can share to a screen at a time. The server only passes the setup messages between
+the guest's browser and the player, using a random session token; the picture goes directly between
+them over the local network with WebRTC (encrypted with DTLS-SRTP), and no STUN or TURN servers are
+used, so nothing is sent outside the network. Joins are in the audit log with the name the guest
+typed. Anyone who can see the code on the screen can share to it while it's on, so turn sharing off
+when it's not needed. The optional AirPlay receiver (UxPlay, Linux players) accepts any device on
+the network while sharing is on.
+
 **Backups** can be encrypted with a password: AES-256-GCM, with the key derived by scrypt.
 
 ## Things to know
