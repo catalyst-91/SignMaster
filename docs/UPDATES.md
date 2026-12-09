@@ -26,6 +26,7 @@ release feed (for example, on an isolated network), set `SIGNMASTER_UPDATE_CHECK
 |---|---|
 | Windows installer | The server backs up, downloads the new installer and runs it silently from a one-off scheduled task (so stopping the service does not stop the installer). Settings, data and the port are kept. |
 | Ubuntu script (`install-ubuntu.sh`) | The server backs up and asks the root `signmaster-update` service to install. It builds the new version beside the running one in `/opt/signmaster/venvs/<version>`, switches over, migrates the database and waits for `/healthz` to report the new version. If the new version doesn't start, it switches back to the previous version and restores the database snapshot it took just before. The result is in `/var/lib/signmaster/updates/last-result.json`. |
+| macOS script (`install-macos.sh`) | Not automatic yet. The Updates tab says an update exists; download the new `signmaster-server-macos.tar.gz` and run the script again. |
 | Docker | The Updates tab shows the command: `docker compose pull && docker compose up -d`. A container cannot replace its own image; tools such as Watchtower can do it on a schedule. |
 | Source checkout | The Updates tab says an update exists; `git pull` and rebuild. |
 

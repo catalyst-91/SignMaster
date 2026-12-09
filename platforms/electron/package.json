@@ -2,7 +2,7 @@
   "name": "signmaster-player",
   "productName": "Signmaster Player",
   "version": "1.0.0",
-  "description": "Signmaster player for Windows and Linux (Electron kiosk wrapper around the HTML5 player)",
+  "description": "Signmaster player for Windows, Linux and macOS (Electron kiosk wrapper around the HTML5 player)",
   "homepage": "https://github.com/catalyst-91/SignMaster",
   "author": {
     "name": "catalyst-91",
@@ -16,7 +16,8 @@
     "start": "npm run bundle && electron .",
     "test": "node --test test/native.test.js test/updater.test.js",
     "dist:win": "npm run bundle && electron-builder --win nsis",
-    "dist:linux": "npm run bundle && electron-builder --linux AppImage deb --x64 --arm64"
+    "dist:linux": "npm run bundle && electron-builder --linux AppImage deb --x64 --arm64",
+    "dist:mac": "npm run bundle && electron-builder --mac dmg zip --x64 --arm64"
   },
   "devDependencies": {
     "electron": "^33.2.1",
@@ -48,6 +49,22 @@
       "category": "Utility",
       "artifactName": "signmaster-player-linux-${arch}.${ext}",
       "maintainer": "catalyst-91 <115855033+catalyst-91@users.noreply.github.com>"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.utilities",
+      "artifactName": "SignmasterPlayer-mac-${arch}.${ext}",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "NSAppleEventsUsageDescription": "Signmaster restarts this Mac when you choose Restart for this screen in the dashboard."
+      }
+    },
+    "dmg": {
+      "title": "Signmaster Player"
     }
   }
 }

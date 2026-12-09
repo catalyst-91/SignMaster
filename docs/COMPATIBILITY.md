@@ -16,22 +16,23 @@ neither has happened yet. No physical signage hardware has been tested.
 
 ## Players
 
-| Feature | Browser | Windows (Electron) | Linux / Pi (Electron) | Android | Samsung Tizen | LG webOS | BrightSign |
-|---|---|---|---|---|---|---|---|
-| Playback, layouts, widgets | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| Offline playback | Yes¹ | Yes | Yes | Yes | Yes | Yes | Yes |
-| Find server on network | No | Yes | Yes | Yes | No | No | No |
-| Screen off/on | Black screen | Monitor standby | CEC, wlr-randr, xset, vcgencmd | Device admin (off), wake lock (on) | Panel mute | SCAP | Video output |
-| Remote reboot | No | Yes | Yes² | Device owner only | Yes | Yes | Yes |
-| Screenshot | No | Yes | Yes | Yes | Yes | Yes | Yes |
-| Choose HDMI or audio jack | No | Default device | Yes (PulseAudio/PipeWire) | No (mute only) | No (mute only) | No (mute only) | Yes |
-| Volume | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| Multi-output wall from one player | No | Yes (`--span`) | Yes (`--span`) | No | No | No | No |
-| Touch actions | Yes | Yes | Yes | Yes | Yes | Yes | Not wired up yet |
-| **Test status** | Tested in Chromium (e2e, 7 checks) | Native helpers unit-tested; app not run | Native helpers unit-tested; app not run | Not built here (no Android SDK); built in CI | Packaged player run in Chromium from `file://` | Packaged player paired and played in Chromium from `file://` | Package built; not run |
+| Feature | Browser | Windows (Electron) | macOS (Electron) | Linux / Pi (Electron) | Android | Samsung Tizen | LG webOS | BrightSign |
+|---|---|---| --- |---|---|---|---|---|
+| Playback, layouts, widgets | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Offline playback | Yes¹ | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Find server on network | No | Yes | Yes | Yes | Yes | No | No | No |
+| Screen off/on | Black screen | Monitor standby | Display sleep and wake | CEC, wlr-randr, xset, vcgencmd | Device admin (off), wake lock (on) | Panel mute | SCAP | Video output |
+| Remote reboot | No | Yes | Yes³ | Yes² | Device owner only | Yes | Yes | Yes |
+| Screenshot | No | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Choose HDMI or audio jack | No | Default device | Default device | Yes (PulseAudio/PipeWire) | No (mute only) | No (mute only) | No (mute only) | Yes |
+| Volume | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Multi-output wall from one player | No | Yes (`--span`) | Yes (`--span`) | Yes (`--span`) | No | No | No | No |
+| Touch actions | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Not wired up yet |
+| **Test status** | Tested in Chromium (e2e, 7 checks) | Native helpers unit-tested; app not run | Built for both chips and started on GitHub's macOS machines; native helpers and updater unit-tested; not run on a real Mac yet | Native helpers unit-tested; app not run | Not built here (no Android SDK); built in CI | Packaged player run in Chromium from `file://` | Packaged player paired and played in Chromium from `file://` | Package built; not run |
 
 ¹ The player page itself is cached for offline start only over HTTPS or on `localhost`.
 ² Needs permission to run `systemctl reboot`; see the [Linux guide](install/linux-player.md).
+³ macOS asks once to let the player control System Events; see the [macOS guide](install/macos-player.md).
 
 ## Media formats
 

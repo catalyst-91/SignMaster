@@ -38,7 +38,7 @@ from .common import get_or_404, ser_player
 
 router = APIRouter(tags=["pairing"])
 
-PLATFORMS = {"browser", "windows", "linux", "brightsign", "tizen", "webos", "android", "philips", "simulator"}
+PLATFORMS = {"browser", "windows", "linux", "macos", "brightsign", "tizen", "webos", "android", "philips", "simulator"}
 CONFIG_FIELDS = {"orientation", "timezone", "default_playlist_id", "resolution_override", "volume", "maintenance",
                  "is_test_player", "tags"}
 

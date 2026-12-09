@@ -17,6 +17,11 @@
   counts each scan and sends the phone on to your web address. See scans today, this week, in 30
   days and per day, change the address later without reprinting, and pick the link for a QR code in
   the Studio. Only a count per day is stored: no addresses, devices or cookies.
+- **Mac player and server.** A player for Macs (separate downloads for Apple silicon and Intel) that
+  runs full screen, starts at sign-in, restarts, sleeps the display on schedule and updates itself.
+  The server installs on a Mac with `install-macos.sh` as a background service. Both are checked
+  on GitHub's Mac machines but haven't been used on a real Mac yet, and the player isn't signed by
+  Apple, so it's opened from **Privacy & Security** the first time.
 - **Pop-up after signing in.** After an update, everyone sees what's new once. Admins also hear
   when an update is waiting, with its notes, when it will install by itself, and **Install now**.
 - **Quick search.** Press **Ctrl+K** (**⌘K** on a Mac), or **Search** at the top, and type part of

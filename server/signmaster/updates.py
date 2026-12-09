@@ -77,7 +77,7 @@ def is_newer(candidate: str | None, current: str | None) -> bool:
 
 # ---- where are we running --------------------------------------------------------------------
 def install_kind() -> str:
-    """windows | linux-service | docker | source."""
+    """windows | linux-service | macos-service | docker | source."""
     forced = os.environ.get("SIGNMASTER_INSTALL_KIND")
     if forced:
         return forced
@@ -101,6 +101,8 @@ def manual_instructions(kind: str | None = None) -> str:
     kind = kind or install_kind()
     if kind == "docker":
         return "docker compose pull && docker compose up -d"
+    if kind == "macos-service":
+        return "download signmaster-server-macos.tar.gz from the release, extract it, and run ./packaging/macos/install-macos.sh in that folder"
     if kind == "source":
         return "git pull, then rebuild (see docs/install) and restart the server"
     return ""
@@ -353,6 +355,8 @@ def player_asset(caps: dict[str, Any], assets: dict[str, str]) -> str | None:
         name = "SignmasterPlayer-Setup.exe"
     elif updater == "apk":
         name = "signmaster-player.apk"
+    elif updater == "macapp":
+        name = "SignmasterPlayer-mac-arm64.zip" if str(caps.get("arch") or "") == "arm64" else "SignmasterPlayer-mac-x64.zip"
     elif updater == "appimage":
         arch = str(caps.get("arch") or "x64")
         names = next((v for v in ARCH_ALIASES.values() if arch in v), (arch,))

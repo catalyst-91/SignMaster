@@ -27,6 +27,7 @@ PLATFORM_LIMITS: dict[str, dict[str, Any]] = {
     "browser": {"max_video": (3840, 2160), "codecs": {"h264", "vp9", "av1"}},
     "windows": {"max_video": (3840, 2160), "codecs": {"h264", "vp9", "av1", "hevc"}},
     "linux": {"max_video": (3840, 2160), "codecs": {"h264", "vp9", "av1"}},
+    "macos": {"max_video": (3840, 2160), "codecs": {"h264", "vp9", "av1", "hevc"}},
 }
 
 
