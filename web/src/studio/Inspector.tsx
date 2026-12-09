@@ -320,14 +320,18 @@ function MenuEditor({ pr, setProp, DS }: { pr: any; setProp: (k: string, v: any)
   const sections: any[] = pr.sections || [];
   const upd = (fn: (s: any[]) => void) => { const c = JSON.parse(JSON.stringify(sections)); fn(c); setProp("sections", c); };
   return <>
-    <DS kinds={["google_sheet", "ms_graph", "json_url", "push"]} hint="Optional: keep prices in a spreadsheet with columns Section, Item, Description, Price, Tags, Available." />
-    {!pr.datasource_id && <div className="menu-edit">{sections.map((sec, si) => <div key={si} className="menu-edit-sec">
+    <DS kinds={["square", "shopify", "lightspeed", "google_sheet", "ms_graph", "json_url", "push"]} hint="Optional: take prices from your till (Square, Shopify, Lightspeed) or a spreadsheet with columns Section, Item, Description, Price, Tags, Available." />
+    {pr.datasource_id && <label className="insp-row">Use it for<select className="input" value={pr.price_sync || "replace"} onChange={(ev) => setProp("price_sync", ev.target.value)}>
+      <option value="replace">The whole menu</option><option value="match">Prices and sold-out only, keep my items</option></select></label>}
+    {pr.datasource_id && pr.price_sync === "match" && <p className="muted small">Items are matched to the till by name. Where names differ, type the till's name or SKU in the item's "Till name or SKU" box.</p>}
+    {(!pr.datasource_id || pr.price_sync === "match") && <div className="menu-edit">{sections.map((sec, si) => <div key={si} className="menu-edit-sec">
       <div className="row" style={{ flexWrap: "nowrap", gap: 4 }}><input className="input" value={sec.title} onChange={(e) => upd((s) => { s[si].title = e.target.value; })} aria-label="Section name" />
         <button className="icon-btn" onClick={() => upd((s) => { s.splice(si, 1); })} aria-label="Remove section">✕</button></div>
       {(sec.items || []).map((it: any, ii: number) => <div key={ii} className="menu-edit-item">
         <input className="input" value={it.name} placeholder="Item" onChange={(e) => upd((s) => { s[si].items[ii].name = e.target.value; })} />
         <input className="input" value={it.price || ""} placeholder="Price" onChange={(e) => upd((s) => { s[si].items[ii].price = e.target.value; })} />
         <input className="input" value={it.description || ""} placeholder="Description" onChange={(e) => upd((s) => { s[si].items[ii].description = e.target.value; })} />
+        {pr.datasource_id && pr.price_sync === "match" && <input className="input" value={it.pos || ""} placeholder="Till name or SKU" onChange={(e) => upd((s) => { s[si].items[ii].pos = e.target.value; })} />}
         <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}><input className="input" value={it.tags || ""} placeholder="V, GF" onChange={(e) => upd((s) => { s[si].items[ii].tags = e.target.value; })} />
           <label className="check small"><input type="checkbox" checked={it.available === false} onChange={(e) => upd((s) => { s[si].items[ii].available = e.target.checked ? false : undefined; })} />Sold out</label>
           <button className="icon-btn" onClick={() => upd((s) => { s[si].items.splice(ii, 1); })} aria-label="Remove item">✕</button></div>

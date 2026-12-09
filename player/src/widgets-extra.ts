@@ -131,9 +131,25 @@ export function officeWidget(_ctx: RenderContext, e: LayoutElement): Widget {
   return iframeWidget(/^https:\/\//.test(url) ? url : null, undefined, p.refresh_s || 0);
 }
 
-type MenuItem = { name: string; description?: string; price?: string; tags?: string; available?: boolean; section?: string };
+type MenuItem = { name: string; description?: string; price?: string; tags?: string; available?: boolean; section?: string; pos?: string };
+const menuKey = (s: any) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 export function menuSections(p: any, data: any): { title: string; items: MenuItem[] }[] {
   const rows: any[] = data ? (Array.isArray(data.rows) ? data.rows : Array.isArray(data) ? data : []) : [];
+  if (rows.length && p.price_sync === "match") {
+    // Keep the designed menu; take prices and sold-out from the till (matched by SKU or name).
+    const bySku = new Map<string, any>(), byName = new Map<string, any>();
+    for (const r of rows) {
+      if (r.sku) bySku.set(menuKey(r.sku), r);
+      byName.set(menuKey(r.item ?? r.name), r);
+    }
+    return ((p.sections || []) as any[]).map((sec) => ({ ...sec, items: (sec.items || []).map((it: MenuItem) => {
+      const k = menuKey(it.pos || it.name);
+      const r = bySku.get(k) || byName.get(k);
+      if (!r) return it;
+      const avail = r.available === undefined ? true : !["no", "false", "0", "sold out", "soldout", "n"].includes(String(r.available).toLowerCase());
+      return { ...it, price: r.price ?? it.price, available: avail && it.available !== false };
+    }) }));
+  }
   if (rows.length) {
     const map = new Map<string, MenuItem[]>();
     for (const r of rows) {

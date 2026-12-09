@@ -30,3 +30,26 @@ test("menu rows from a spreadsheet group into sections", () => {
   assert.equal(secs[1].items[0].tags, "V");
   assert.deepEqual(menuSections({ sections: [{ title: "A", items: [] }] }, null), [{ title: "A", items: [] }]);
 });
+
+test("till prices and sold-out update a designed menu, matched by SKU or name", () => {
+  const till = { rows: [
+    { section: "Coffee", item: "Flat white", price: "5.20", available: true, sku: "FW" },
+    { section: "Coffee", item: "Latte (Large)", price: "5.60", available: false, sku: "" },
+    { section: "Kitchen", item: "Big Breakfast", price: "24.00", available: true, sku: "BB-1" },
+  ] };
+  const p = { price_sync: "match", sections: [{ title: "Hot drinks", items: [
+    { name: "Flat White", price: "4.90" },
+    { name: "Large latte", pos: "Latte (Large)", price: "5.50" },
+    { name: "Chai", price: "5.00" },
+  ] }, { title: "Brekkie", items: [{ name: "The big one", pos: "bb-1", price: "22" }] }] };
+  const secs = menuSections(p, till);
+  assert.deepEqual(secs.map((s) => s.title), ["Hot drinks", "Brekkie"]);
+  assert.equal(secs[0].items[0].price, "5.20");
+  assert.equal(secs[0].items[1].available, false);
+  assert.equal(secs[0].items[2].price, "5.00"); // not on the till: unchanged
+  assert.equal(secs[1].items[0].price, "24.00");
+  // the whole menu straight from the till
+  const whole = menuSections({}, till);
+  assert.deepEqual(whole.map((s) => s.title), ["Coffee", "Kitchen"]);
+  assert.equal(whole[0].items[1].available, false);
+});
