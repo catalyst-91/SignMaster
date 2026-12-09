@@ -27,6 +27,9 @@ DEFAULTS: dict[str, Any] = {
     "touch_idle_return_s": 30,
     # automatic updates: server "auto" | "notify"; players "auto" | "off"; installs run between
     # window_start and window_end (hours, server time zone). See updates.py.
+    # who must use two-factor sign-in: "none" | "admins" | "all" (single sign-on users are exempt;
+    # their identity provider handles the second factor)
+    "security": {"require_mfa": "none"},
     "updates": {"check": True, "server": "auto", "players": "auto", "window_start": 2, "window_end": 5},
 }
 
@@ -49,5 +52,6 @@ def set_setting(db: Session, key: str, value: Any) -> None:
 def all_settings(db: Session) -> dict[str, Any]:
     out = dict(DEFAULTS)
     for row in db.query(Setting).all():
-        out[row.key] = row.value
+        if not row.key.startswith("_"):  # "_" keys hold server-private values (e.g. SSO client secret)
+            out[row.key] = row.value
     return out

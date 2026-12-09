@@ -5,18 +5,18 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **128 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **142 passed**, 0 failed |
 | Player unit tests | `cd player && npm test` | **18 passed**, 0 failed |
 | Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
 | Electron native helpers and updater | `cd platforms/electron && npm test` | **10 passed**, 0 failed |
 | Player end to end | `node e2e/player.e2e.mjs` | **7 of 7 checks passed** |
-| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **11 of 11 checks passed** |
+| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **12 of 12 checks passed** |
 | Template text fit | `node tools/fit_template_text.mjs --check` | 1008 text elements in 243 templates, 0 overflowing |
 
 ## What the suites cover
 
-**Server, 128 tests**
+**Server, 142 tests**
 
 | File | Tests | Covers |
 |---|---|---|
@@ -26,8 +26,9 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_datasources.py` | 5 | RSS and CSV parsing, Google Sheets links, validation, keeping the last good data when a refresh fails |
 | `test_deployments.py` | 3 | Preflight checks, staged rollout and rollback, cancelling a rollout |
 | `test_integrations.py` | 5 | Recurring iCal events, Microsoft Graph, Salesforce and social media normalisers on recorded responses, secret masking |
+| `test_mfa_sso.py` | 14 | RFC 6238 test vectors, clock drift and replay, recovery codes, two-step sign-in and attempt limits, secret encrypted at rest, turning off and admin reset, required-for-everyone policy, OpenID Connect sign-in against a fake provider (PKCE, state cookie, account linking and creation, email domains, rejecting wrong audience, issuer, expiry, nonce and signature) |
 | `test_media.py` | 10 | Upload, de-duplication, thumbnails, resizing, video probing and transcoding, PDF and design import, versions, search, QR preview |
-| `test_migrations.py` | 2 | Upgrade and downgrade on a fresh database |
+| `test_migrations.py` | 2 | Upgrade and downgrade on a fresh database, models match migrations |
 | `test_options_health_emergency.py` | 6 | Fallback, screensaver, health alerts, emergency broadcasts, new widget types, touch action validation |
 | `test_pairing.py` | 7 | Pairing codes, claim, polling secret, enrolment keys, rate limits |
 | `test_recommend.py` | 9 | Template library validity (243 templates), recommendations, reasons that don't repeat the chosen filters, text size rule, design check, contrast, QR tool, device CORS |
@@ -50,7 +51,7 @@ leaving the installed copy alone when a download is tampered with.
 **Dashboard end to end, 11 checks** (a real server and Chromium): first-run setup, every page
 opens without errors, sign out and in, pairing a screen, media upload, template to Studio,
 scheduling to a screen, an emergency message reaching the screen and clearing, the QR tool, the
-Updates tab, and a saved integration secret never reaching the browser.
+Updates tab, a saved integration secret never reaching the browser, and turning on two-factor sign-in then signing in with a code.
 
 **Not tested here:** automatic updates against a real published release (none exists yet), the
 Windows installer path on Windows, the Ubuntu updater on a real Ubuntu host with systemd, and

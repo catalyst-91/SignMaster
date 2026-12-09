@@ -3,6 +3,7 @@ import { post, put, useApi } from "../api";
 import { useAuth } from "../auth";
 import { Field, PageHead, useAction } from "../ui";
 import { ContentPicker } from "./PlayerOptions";
+import { SecuritySettings, TwoFactorPanel } from "./TwoFactor";
 
 export default function Settings() {
   const { can, me } = useAuth();
@@ -59,7 +60,9 @@ export default function Settings() {
           <Field label="Current password"><input className="input" type="password" autoComplete="current-password" value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} /></Field>
           <Field label="New password" hint="At least 10 characters with upper and lower case letters and a number."><input className="input" type="password" autoComplete="new-password" value={pw.new_password} onChange={(e) => setPw({ ...pw, new_password: e.target.value })} /></Field>
           <button className="btn" disabled={!pw.current_password || pw.new_password.length < 10} onClick={() => run(() => post("/auth/password", pw), "Password changed").then((r) => r && setPw({ current_password: "", new_password: "" }))}>Change password</button>
+          <TwoFactorPanel />
         </section>
+        {admin && data && <SecuritySettings security={data.security} onSaved={reload} />}
       </div>
     </>
   );

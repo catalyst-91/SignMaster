@@ -12,6 +12,17 @@ on this repository, not as public issues.
 - Passwords are hashed with Argon2id. New passwords need at least 10 characters with upper and
   lower case letters and a number.
 - Repeated failed logins lock the account for 15 minutes (5 attempts in 5 minutes by default).
+- **Two-factor sign-in** uses time-based codes (RFC 6238: 6 digits, 30 seconds, one step of clock
+  drift either way). A code can't be used twice. The secret is encrypted in the database like
+  integration secrets; recovery codes are stored only as SHA-256 hashes and work once. After a
+  correct password the server issues a 5-minute challenge that allows 5 code attempts. Admins can
+  require two-factor sign-in for administrators or for everyone; until someone sets it up, their
+  session can only reach the set-up screens.
+- **Single sign-on** (OpenID Connect) uses the authorisation code flow with PKCE, a one-time
+  state bound to the browser by a cookie, and a nonce. The ID token's signature (RS256 or ES256)
+  is checked against the provider's published keys, along with its issuer, audience and expiry.
+  The client secret is encrypted and never sent back to the browser. Single sign-on users skip
+  SIGNMASTER's own two-factor step, because their provider is expected to do it.
 - Sessions use an `HttpOnly`, `SameSite=Strict` cookie, valid for 12 hours. Set
   `SIGNMASTER_SECURE_COOKIES=true` when the dashboard is served over HTTPS.
 - `X-Forwarded-For` is ignored unless the connection comes from an address listed in

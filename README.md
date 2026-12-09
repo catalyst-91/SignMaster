@@ -130,6 +130,13 @@ which need accounts or cost money.
 | ![Café menu on a portrait screen](docs/screenshots/output-menu.png) | ![Conference countdown](docs/screenshots/output-countdown.jpg) |
 | ![Site directions](docs/screenshots/site-directions.png) | ![Light theme](docs/screenshots/dashboard-light.png) |
 
+### Secure
+
+Two-factor sign-in with any authenticator app, with recovery codes and an option to require it.
+Single sign-on with Microsoft 365, Google Workspace or any OpenID Connect provider. Roles, site
+access limits, an audit log, and integration secrets encrypted at rest. See
+[Security](docs/SECURITY.md).
+
 ## Platform support
 
 The HTML5 player is the same on every platform; each platform adds a small native bridge for
