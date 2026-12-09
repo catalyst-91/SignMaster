@@ -139,6 +139,8 @@ try {
     await dash.getByRole("button", { name: "Create and open" }).click();
     await dash.waitForURL(/\/studio\/\d+/, { timeout: 10000 });
     await dash.getByText("Today's menu").first().waitFor({ timeout: 10000 });
+    await dash.waitForTimeout(800);
+    await dash.screenshot({ path: join(root, "e2e", "last-studio.png") });
   });
 
   await check("scheduling the layout puts it on the screen", async () => {
