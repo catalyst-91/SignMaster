@@ -108,6 +108,7 @@ def ser_schedule(s: Schedule) -> dict[str, Any]:
         "start_time": s.start_time, "end_time": s.end_time, "days_of_week": s.days_of_week,
         "exclude_holidays": s.exclude_holidays, "holidays_only": s.holidays_only, "priority": s.priority,
         "is_emergency": s.is_emergency, "enabled": s.enabled, "campaign_id": s.campaign_id, "color": s.color,
+        "condition_id": s.condition_id, "condition_negate": bool(s.condition_negate),
         "player_ids": [t.player_id for t in s.targets if t.player_id],
         "group_ids": [t.group_id for t in s.targets if t.group_id],
         "created_at": iso(s.created_at), "updated_at": iso(s.updated_at),

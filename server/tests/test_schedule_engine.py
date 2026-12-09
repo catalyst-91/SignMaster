@@ -17,7 +17,7 @@ def test_shared_vectors(case):
     for chk in case["checks"]:
         res = resolve(rules, datetime.fromisoformat(chk["at"]), hol, manual_state=manual.get("state"),
                       manual_until=datetime.fromisoformat(manual["until"]) if manual.get("until") else None,
-                      fallback_playlist_id=case.get("fallback_playlist_id"))
+                      fallback_playlist_id=case.get("fallback_playlist_id"), conditions=chk.get("conditions"))
         assert res.as_dict() == chk["expect"], chk["at"]
 
 

@@ -136,6 +136,12 @@ def periodic_tick(state: dict[str, float]) -> None:
             state["datasources"] = now
             for ds in db.scalars(select(DataSource)).all():
                 refresh(db, ds)
+        try:
+            from . import conditions
+            conditions.tick(db)
+        except Exception:
+            log.exception("conditions failed")
+            db.rollback()
         if now - state.get("daily", 0) > 3600 * 6:
             state["daily"] = now
             region = get_setting(db, "holiday_region") or s.holiday_region

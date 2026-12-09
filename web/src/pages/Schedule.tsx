@@ -118,8 +118,8 @@ function Lanes({ tl, rs, days, onPick, onEmpty }: { tl: any; rs: number; days: n
                     {nameOf(lane, s)}</button>); })}
               </div>
               {rows.map((row, ri) => <div className="occ-row" key={ri}>{row.map((o: any, i: number) => (
-                <button key={i} className={`occ ${o.is_emergency ? "emergency" : ""}`} style={{ left: pct(o.a), width: wid(o.a, o.b), borderColor: o.color || undefined }} onClick={() => onPick(o.schedule_id)}
-                  title={`${o.name}: ${o.from.slice(11, 16)}–${o.to.slice(11, 16)}, priority ${o.priority}${o.via_group ? ", via group" : ""}`}>{o.name}{o.via_group ? " (group)" : ""}</button>))}</div>)}
+                <button key={i} className={`occ ${o.is_emergency ? "emergency" : ""} ${o.condition_id ? "conditional" : ""}`} style={{ left: pct(o.a), width: wid(o.a, o.b), borderColor: o.color || undefined }} onClick={() => onPick(o.schedule_id)}
+                  title={`${o.name}: ${o.from.slice(11, 16)}–${o.to.slice(11, 16)}, priority ${o.priority}${o.via_group ? ", via group" : ""}${o.condition_id ? ", only while its condition is true" : ""}`}>{o.name}{o.via_group ? " (group)" : ""}</button>))}</div>)}
               {nowMs >= rs && nowMs < rs + span && <span className="now-line" style={{ left: pct(nowMs) }} aria-label="Now" />}
             </div>
           </div>
@@ -182,6 +182,7 @@ export function ScheduleEditor({ initial, onClose, onSaved }: { initial: any; on
   const { data: players } = useApi<any[]>("/players");
   const { data: groups } = useApi<any[]>("/groups");
   const { data: campaigns } = useApi<any[]>("/campaigns");
+  const { data: conds } = useApi<any[]>("/conditions");
   const [f, setF] = useState<any>(() => ({
     name: "", content_type: "playlist", playlist_id: null, layout_id: null, media_id: null, end_date: null, end_time: null, days_of_week: "0123456",
     exclude_holidays: false, holidays_only: false, priority: 10, enabled: true, campaign_id: null, color: "#4f8cff", player_ids: [], group_ids: [], ...initial,
@@ -198,6 +199,7 @@ export function ScheduleEditor({ initial, onClose, onSaved }: { initial: any; on
     start_time: allDay ? null : f.start_time || "00:00", end_time: allDay ? null : f.end_time || "00:00", days_of_week: f.days_of_week || "0123456",
     exclude_holidays: f.exclude_holidays, holidays_only: f.holidays_only, priority: Number(f.priority), is_emergency: !!f.is_emergency, enabled: f.enabled,
     campaign_id: f.campaign_id || null, color: f.color, player_ids: f.player_ids, group_ids: f.group_ids,
+    condition_id: f.condition_id || null, condition_negate: !!f.condition_id && !!f.condition_negate,
   });
   const save = async () => {
     const r: any = await run(() => (f.id ? put(`/schedules/${f.id}`, body()) : post("/schedules", body())), f.id ? "Schedule saved" : "Schedule created");
@@ -236,6 +238,21 @@ export function ScheduleEditor({ initial, onClose, onSaved }: { initial: any; on
             <label className="check"><input type="checkbox" checked={f.exclude_holidays} onChange={(e) => setF({ ...f, exclude_holidays: e.target.checked, holidays_only: false })} />Skip public holidays</label>
             <label className="check"><input type="checkbox" checked={f.holidays_only} onChange={(e) => setF({ ...f, holidays_only: e.target.checked, exclude_holidays: false })} />Only on public holidays</label>
           </div>
+          {!f.is_emergency && <div className="cond-pick">
+            <Field label="Only play when" hint={conds && !conds.length ? "Set up conditions such as the weather or a switch under Content → Conditions." : "Outside the condition, the next schedule down plays instead. Give this schedule a higher priority so it wins while the condition is true."}>
+              <div className="row" style={{ gap: 6 }}>
+                {!!f.condition_id && <select className="input" style={{ width: "auto" }} aria-label="Condition must be" value={f.condition_negate ? "not" : "is"} onChange={(e) => set("condition_negate", e.target.value === "not")}>
+                  <option value="is">it's true that</option><option value="not">it's not true that</option></select>}
+                <select className="input" value={f.condition_id ?? ""} onChange={(e) => {
+                  const id = Number(e.target.value) || null;
+                  setF({ ...f, condition_id: id, condition_negate: id ? f.condition_negate : false, priority: id && Number(f.priority) <= 10 && !f.id ? 20 : f.priority });
+                }}>
+                  <option value="">Always, no condition</option>
+                  {conds?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+            </Field>
+          </div>}
         </div>
         <div>
           <Field label="Players"><div className="check-list">{players?.filter((p) => !p.revoked).map((p) => <label key={p.id} className="check"><input type="checkbox" checked={f.player_ids.includes(p.id)} onChange={(e) => set("player_ids", e.target.checked ? [...f.player_ids, p.id] : f.player_ids.filter((x: string) => x !== p.id))} />{p.name}</label>)}</div></Field>

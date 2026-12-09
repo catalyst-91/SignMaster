@@ -45,6 +45,11 @@ on this repository, not as public issues.
 
 **API keys** are stored hashed, are scoped to permissions, and can be revoked.
 
+**Condition links** (for switches and sensors) work without signing in, so the link itself is the
+secret: it holds 24 random bytes, only its SHA-256 hash is stored, it's shown once, and making a new
+one stops the old one working. Requests are rate limited per address. A link can only change its
+own condition's state.
+
 **Backups** can be encrypted with a password: AES-256-GCM, with the key derived by scrypt.
 
 ## Things to know

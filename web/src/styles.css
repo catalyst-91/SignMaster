@@ -884,3 +884,18 @@ button.wall-tile:hover { outline: 2px solid #fff6; }
 .wall-guide { position: absolute; box-sizing: border-box; border: calc(2px * var(--s)) dashed rgba(255, 201, 60, .85); }
 .wall-guide span { position: absolute; top: 6px; left: 6px; transform-origin: top left; background: #ffc93c; color: #2b1d00; font: 600 12px/1 var(--body, sans-serif); padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
 .wall-bezel { position: absolute; background: repeating-linear-gradient(45deg, rgba(43, 42, 107, .55) 0 10px, rgba(43, 42, 107, .25) 10px 20px); }
+
+/* Conditions */
+.cond-list { display: grid; gap: 12px; }
+.cond-card { display: grid; grid-template-columns: 150px 1fr auto; gap: 18px; align-items: start; }
+.cond-main { display: grid; gap: 3px; }
+.cond-main b { font-size: 16px; }
+.cond-state { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 6px 12px; border-radius: 999px; font-weight: 600; font-size: 13px; background: var(--well); color: var(--muted); }
+.cond-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.cond-state.s-on { background: rgba(31, 157, 97, .14); color: var(--live); }
+.cond-state.s-off { background: var(--well); color: var(--muted); }
+.cond-state.s-unknown { background: rgba(224, 123, 18, .14); color: var(--warn-text); }
+.cond-actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.stack-gap { display: grid; gap: 12px; }
+@media (max-width: 760px) { .cond-card { grid-template-columns: 1fr; } .cond-actions { justify-content: flex-start; } }
+.occ.conditional { border-style: dashed; background-image: repeating-linear-gradient(135deg, transparent 0 8px, rgba(255,255,255,.18) 8px 12px); }

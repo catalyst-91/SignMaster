@@ -40,6 +40,8 @@ class ScheduleIn(BaseModel):
     enabled: bool = True
     campaign_id: int | None = None
     color: str | None = None
+    condition_id: int | None = None
+    condition_negate: bool = False
     player_ids: list[str] = []
     group_ids: list[int] = []
 
@@ -70,6 +72,12 @@ def _validate_refs(db: Session, body: ScheduleIn) -> None:
         raise HTTPException(422, f"{body.content_type} not found")
     if not body.player_ids and not body.group_ids:
         raise HTTPException(422, "Select at least one player or group")
+    if body.condition_id is not None:
+        from ..models import Condition
+        if db.get(Condition, body.condition_id) is None:
+            raise HTTPException(422, "Unknown condition")
+        if body.is_emergency:
+            raise HTTPException(422, "Emergency schedules can't depend on a condition")
     for pid in body.player_ids:
         if db.get(Player, pid) is None:
             raise HTTPException(422, f"Unknown player {pid}")
@@ -81,6 +89,8 @@ def _validate_refs(db: Session, body: ScheduleIn) -> None:
 def _apply(s: Schedule, body: ScheduleIn) -> None:
     for k, v in body.model_dump(exclude={"player_ids", "group_ids"}).items():
         setattr(s, k, v)
+    if s.condition_id is None:
+        s.condition_negate = False
     if body.content_type != "playlist":
         s.playlist_id = None
     if body.content_type != "layout":
@@ -247,7 +257,7 @@ def timeline(start: date, end: date, player_ids: str | None = None,
                 s = names[r.id]
                 occ.append({"schedule_id": r.id, "name": s.name, "content_type": s.content_type, "from": a.isoformat(),
                             "to": b.isoformat(), "priority": s.priority, "is_emergency": s.is_emergency,
-                            "color": s.color, "via_group": r.specificity == 1})
+                            "color": s.color, "via_group": r.specificity == 1, "condition_id": r.condition_id})
         # winning segments sampled at boundaries
         bounds = sorted({datetime.combine(start, datetime.min.time()), datetime.combine(end + timedelta(days=1), datetime.min.time())}
                         | {datetime.fromisoformat(o["from"]) for o in occ} | {datetime.fromisoformat(o["to"]) for o in occ})

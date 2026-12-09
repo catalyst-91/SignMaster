@@ -13,7 +13,7 @@ for (const c of vectors.cases) {
     for (const chk of c.checks) {
       const at = parseLocal(chk.at);
       const manualActive = manual.state ? (!manual.until || localCompare(at, parseLocal(manual.until)) < 0) : false;
-      const res = resolve(rules, at, hol, { manualState: manual.state, manualActive, fallbackPlaylistId: c.fallback_playlist_id ?? null });
+      const res = resolve(rules, at, hol, { manualState: manual.state, manualActive, fallbackPlaylistId: c.fallback_playlist_id ?? null, conditions: chk.conditions });
       assert.deepEqual(res, chk.expect, chk.at);
     }
   });

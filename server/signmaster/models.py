@@ -423,6 +423,25 @@ class DataSource(Base):
 # --------------------------------------------------------------------------
 # Scheduling
 # --------------------------------------------------------------------------
+class Condition(Base):
+    """Something that can be true or false, used to switch schedules on and off: the weather, a
+    value in a data source, a switch flipped by a link or button, or a sensor reading."""
+    __tablename__ = "conditions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(20))  # weather|data|switch|sensor
+    config: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    state: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # None until first known
+    value: Mapped[str | None] = mapped_column(String(300), nullable=True)  # what was last seen, for people
+    error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    hook_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    on_until: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+    reading_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+    changed_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+    history: Mapped[list[Any]] = mapped_column(JSON, default=list)  # last 20 changes
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
 class Campaign(Base):
     __tablename__ = "campaigns"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -454,6 +473,9 @@ class Schedule(Base):
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     campaign_id: Mapped[int | None] = mapped_column(ForeignKey("campaigns.id", ondelete="SET NULL"), nullable=True)
     color: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Play only while this condition is true (or false, with condition_negate). See conditions.py.
+    condition_id: Mapped[int | None] = mapped_column(ForeignKey("conditions.id", ondelete="RESTRICT"), nullable=True)
+    condition_negate: Mapped[bool] = mapped_column(Boolean, default=False)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow, onupdate=utcnow)
