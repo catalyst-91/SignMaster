@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.2 (9 December 2026)
 
 - New guide: [Run SIGNMASTER in the cloud](install/cloud-docker.md), with a ready-made Compose file
   and Caddyfile (`packaging/docker/cloud/`) that give the server automatic HTTPS for players at
