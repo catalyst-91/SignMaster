@@ -80,6 +80,7 @@ export default function CastGuest() {
         const j = await r.json().catch(() => ({}));
         if (!r.ok || j.ended) { await finish(false, playing ? "" : "The screen stopped the share."); return; }
         for (const m of j.messages as any[]) {
+          console.debug(`screen sharing: got ${m.type} (${m.seq})`);
           since = Math.max(since, m.seq);
           if (m.type === "answer" && s.pc) await s.pc.setRemoteDescription({ type: "answer", sdp: m.sdp });
           else if (m.type === "candidate" && s.pc) await s.pc.addIceCandidate(m.candidate).catch(() => undefined);

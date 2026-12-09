@@ -62,7 +62,8 @@ export class CastReceiver {
 
   private send(msg: any) {
     if (!this.session) return Promise.resolve();
-    return this.api().post(`/api/v1/device/cast/${this.session}/signal`, { msg }).catch(() => undefined);
+    return this.api().post(`/api/v1/device/cast/${this.session}/signal`, { msg })
+      .catch((e) => { console.debug(`screen sharing: sending ${msg.type} failed: ${e?.message || e}`); });
   }
 
   /** A setup message from the guest. */
@@ -81,6 +82,7 @@ export class CastReceiver {
       }
     } catch (e: any) {
       this.log("warn", `screen sharing failed: ${e?.message || e}`);
+      console.debug(`screen sharing: failed: ${e?.message || e}`);
       this.send({ type: "error", message: "The screen couldn't start showing your screen." });
       this.stop("error");
     }
@@ -99,11 +101,13 @@ export class CastReceiver {
       if (pc.connectionState === "connected") this.send({ type: "playing" });
       if (pc.connectionState === "failed" || pc.connectionState === "closed") this.stop("connection " + pc.connectionState);
     };
+    console.debug("screen sharing: answering");
     await pc.setRemoteDescription({ type: "offer", sdp });
     for (const c of this.pending.splice(0)) await pc.addIceCandidate(c).catch(() => undefined);
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
     await this.send({ type: "answer", sdp: pc.localDescription?.sdp });
+    console.debug("screen sharing: answer sent");
     this.log("info", "screen sharing: guest connecting");
   }
 
