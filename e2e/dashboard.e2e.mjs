@@ -61,7 +61,7 @@ function totp(secret, at = Date.now() / 1000) {
 }
 
 const NAV = ["/", "/monitoring", "/players", "/displays", "/sites", "/media", "/studio", "/playlists", "/schedule",
-  "/campaigns", "/qr", "/emergency", "/deployments", "/reports", "/users", "/integrations", "/settings", "/system"];
+  "/campaigns", "/qr", "/emergency", "/deployments", "/reports", "/users", "/notifications", "/integrations", "/settings", "/system"];
 
 try {
   await startServer();
@@ -192,6 +192,21 @@ try {
     assert.ok(!values.some((v) => v.includes("E2E-SECRET")), "secret must not reach the browser");
     const html = await dash.content();
     assert.ok(!html.includes("E2E-SECRET-TOKEN-123"));
+  });
+
+  await check("an email alert channel is added from Notifications", async () => {
+    await dash.goto(BASE + "/notifications");
+    await dash.getByRole("button", { name: "Add a channel" }).first().click();
+    await dash.locator(".kind-pick button", { hasText: "Email" }).click();
+    await dash.locator(".modal").getByLabel("Name", { exact: true }).fill("Facilities team");
+    await dash.getByLabel("Email addresses").fill("facilities@example.com");
+    await dash.getByRole("button", { name: "Save channel" }).click();
+    const card = dash.locator(".notify-card", { hasText: "Facilities team" });
+    await card.waitFor();
+    assert.ok(await card.getByText("Offline after 10 min").isVisible());
+    // no email server set up yet: the test reports why instead of failing silently
+    await card.getByRole("button", { name: "Send a test" }).click();
+    await dash.getByText(/Set up the email server first/).first().waitFor({ timeout: 10000 });
   });
 
   await check("two-factor sign-in is set up from Settings and asked for at the next sign-in", async () => {

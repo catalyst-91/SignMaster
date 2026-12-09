@@ -552,6 +552,38 @@ class Webhook(Base):
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
 
 
+class NotifyChannel(Base):
+    """Where alerts go: an email list, a Teams or Slack channel, or SMS numbers (see notify.py)."""
+    __tablename__ = "notify_channels"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(20))  # email|teams|slack|sms
+    config: Mapped[dict[str, Any]] = mapped_column(EncryptedConfigJSON, default=dict)
+    events: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    site_ids: Mapped[list[Any]] = mapped_column(JSON, default=list)  # empty = all sites
+    offline_minutes: Mapped[int] = mapped_column(Integer, default=10)
+    daily_hour: Mapped[int] = mapped_column(Integer, default=8)  # local hour for the daily summary
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_sent_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class NotifyLog(Base):
+    __tablename__ = "notify_log"
+    __table_args__ = (UniqueConstraint("channel_id", "key", name="uq_notify_log_channel_key"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    channel_id: Mapped[int] = mapped_column(ForeignKey("notify_channels.id", ondelete="CASCADE"), index=True)
+    event: Mapped[str] = mapped_column(String(40))
+    key: Mapped[str | None] = mapped_column(String(200), nullable=True)  # de-duplicates timed notices
+    title: Mapped[str] = mapped_column(String(300), default="")
+    ok: Mapped[bool] = mapped_column(Boolean, default=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
 class Job(Base):
     __tablename__ = "jobs"
     id: Mapped[int] = mapped_column(primary_key=True)

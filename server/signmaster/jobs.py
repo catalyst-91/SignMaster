@@ -142,6 +142,12 @@ def periodic_tick(state: dict[str, float]) -> None:
             y = date.today().year
             seed_holidays(db, region, [y, y + 1])
             db.execute(delete(PlayerLog).where(PlayerLog.created_at < datetime.now(timezone.utc) - timedelta(days=30)))
+        try:
+            from . import notify
+            notify.tick(db)
+        except Exception:
+            log.exception("notifications failed")
+            db.rollback()
         if now - state.get("updates", 0) > 60:
             state["updates"] = now
             try:

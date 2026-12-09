@@ -6,13 +6,20 @@ def test_upgrade_downgrade_upgrade(tmp_path, monkeypatch):
     reset_engine()
     get_settings().ensure_dirs()
     migrate()
-    assert current_revision() == "0005"
+    assert current_revision() == _head()
     downgrade("base")
     assert current_revision() is None
     migrate()
-    assert current_revision() == "0005"
+    assert current_revision() == _head()
     reset_engine()
     reset_settings()
+
+
+
+def _head():
+    from alembic.script import ScriptDirectory
+    from signmaster.db import alembic_config
+    return ScriptDirectory.from_config(alembic_config()).get_current_head()
 
 
 def test_models_match_migrations(tmp_path, monkeypatch):

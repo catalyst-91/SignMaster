@@ -846,3 +846,18 @@ input[type=range] { width: auto; height: auto; }
 .login-art { justify-content: center; gap: 0; }
 .login-art .wall { margin-bottom: 48px; }
 .login-art h1 { margin-bottom: 14px; }
+
+/* notifications */
+.notify-list { display: grid; gap: 12px; }
+.notify-card { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: start; }
+.notify-card.off { opacity: .65; }
+.panel.notify-card + .panel.notify-card { margin-top: 0; }
+.notify-kind { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-family: var(--head); font-weight: 800; font-size: 19px; color: #241f4a; }
+.k-email { background: #ffc93c; } .k-teams { background: #a9a6ff; } .k-slack { background: #7dd8b5; } .k-sms { background: #ff9fb0; }
+.notify-main b { font-size: 16px; }
+.notify-events { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.notify-actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.kind-pick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.kind-pick button { font: inherit; color: var(--text); text-align: left; background: var(--panel-dim); border: 1.5px solid var(--rule); border-radius: var(--radius-m); padding: 14px; cursor: pointer; display: grid; gap: 4px; justify-items: start; }
+.kind-pick button:hover { border-color: var(--info); background: var(--panel); }
+@media (max-width: 700px) { .notify-card { grid-template-columns: auto 1fr; } .notify-actions { grid-column: 1 / -1; justify-content: flex-start; } .kind-pick { grid-template-columns: 1fr; } }

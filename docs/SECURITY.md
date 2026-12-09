@@ -51,8 +51,9 @@ on this repository, not as public issues.
 
 - **Use HTTPS outside a trusted network.** Over plain HTTP, anyone on the network can read
   traffic, including player tokens.
-- **Integration secrets** (API keys, client secrets, access and refresh tokens) and webhook
-  signing secrets are encrypted in the database with AES-256-GCM. The key is in
+- **Integration secrets** (API keys, client secrets, access and refresh tokens), webhook
+  signing secrets, notification channel secrets (Teams and Slack webhook addresses, the Twilio auth
+  token) and the email server password are encrypted in the database with AES-256-GCM. The key is in
   `secret.key` in the data folder (owner-only permissions), or in `SIGNMASTER_SECRET_KEY`
   (32 random bytes, base64) if you set it. A copy of the database alone doesn't reveal them.
   Secrets are never sent back to the dashboard after saving.
