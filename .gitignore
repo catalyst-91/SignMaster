@@ -33,3 +33,4 @@ signing-keys/
 *.jks
 *.keystore
 e2e/last-updates-tab.png
+training-videos/
