@@ -63,6 +63,11 @@ HTTPS. Nothing else, such as media, player details or user names, is sent. The k
 other integration secrets, is checked before it's saved, and only `system.manage` can change it.
 Requests need `content.write` and are rate limited per person (20 a minute, 200 an hour).
 
+**Preview links** play one layout to anyone who has the link, without signing in. The link holds
+24 random bytes, only its SHA-256 hash is stored, and it's shown once. It reaches only that layout
+and the media, playlists and data the layout uses, expires after at most 30 days, and can be stopped
+at any time. Opening it and leaving feedback are rate limited, and feedback goes in the audit log.
+
 **Backups** can be encrypted with a password: AES-256-GCM, with the key derived by scrypt.
 
 ## Things to know
