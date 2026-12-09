@@ -28,6 +28,7 @@ import Notifications from "./pages/Notifications";
 import Walls from "./pages/Walls";
 import Conditions from "./pages/Conditions";
 import Trash from "./pages/Trash";
+import QuickSearch from "./QuickSearch";
 
 // 24px outline icons (stroke = currentColor), one per section.
 const ICON: Record<string, string> = {
@@ -109,8 +110,9 @@ export default function App() {
         </aside>
         <div className="main">
           <TopBar me={me} onLogout={logout} />
+          <QuickSearch pages={NAV.flatMap((g) => g.items).filter((i) => !i.perm || can(i.perm))} />
           <main className="content">
-            <Routes>
+            <Routes key={loc.search}>
               <Route path="/" element={<Dashboard />} />
               <Route path="/monitoring" element={<Monitoring />} />
               <Route path="/players" element={<Players />} />
@@ -165,6 +167,9 @@ function TopBar({ me, onLogout }: { me: Me; onLogout: () => void }) {
       <span className={`tally-lamp ${off ? "off" : ""}`}><i />{ov ? `${ov.players_online} of ${ov.players_total} players online` : "Connecting…"}</span>
       {ov?.open_alerts ? <NavLink to="/monitoring" className="badge fault">{ov.open_alerts} open alerts</NavLink> : null}
       <span className="spacer" />
+      <button className="btn ghost small qs-open" onClick={() => window.dispatchEvent(new Event("sm-quick-search"))} title="Search (Ctrl+K)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>Search<kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
+      </button>
       <NavLink to="/m" className="btn ghost small" title="Emergency messages, screens and approvals, sized for a phone">Phone view</NavLink>
       <button className="btn ghost small theme-toggle" onClick={toggle} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} title="Switch theme">
         <svg viewBox="0 0 24 24" aria-hidden="true">{theme === "dark" ? <path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /> : <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />}</svg>

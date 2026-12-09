@@ -13,7 +13,7 @@ export default function Players() {
   const { data: sites } = useApi<any[]>("/sites");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<Set<string>>(new Set());
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(() => new URLSearchParams(location.search).get("open"));
   const [pairing, setPairing] = useState(false);
   const [bulk, setBulk] = useState(false);
   useEvents((m) => { if (m.type === "player_status" || m.type === "event") reload(); }, []);

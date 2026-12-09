@@ -5,18 +5,18 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **182 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **183 passed**, 0 failed |
 | Player unit tests | `cd player && npm test` | **22 passed**, 0 failed |
 | Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
 | Electron native helpers and updater | `cd platforms/electron && npm test` | **12 passed**, 0 failed |
 | Player end to end | `node e2e/player.e2e.mjs` | **7 of 7 checks passed** |
-| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **20 of 20 checks passed** |
+| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **21 of 21 checks passed** |
 | Template text fit | `node tools/fit_template_text.mjs --check` | 1008 text elements in 243 templates, 0 overflowing |
 
 ## What the suites cover
 
-**Server, 182 tests**
+**Server, 183 tests**
 
 | File | Tests | Covers |
 |---|---|---|
@@ -40,6 +40,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_pos.py` | 5 | Square catalogue (categories, variations, per-location sold out and availability, pagination), Shopify GraphQL (inventory policy, store address validation), Lightspeed Retail (tax-inclusive prices, outlet stock, paging), POS data sources through the API with masked tokens |
 | `test_recommend.py` | 9 | Template library validity (243 templates), recommendations, reasons that don't repeat the chosen filters, text size rule, design check, contrast, QR tool, device CORS |
 | `test_schedule_engine.py` | 11 | Priorities, dayparts, overnight windows, holidays, time zones, conditional schedules |
+| `test_search.py` | 1 | Quick search: screens, layouts, playlists, media and schedules found by name with links to open them, deleted items hidden, signed-out requests refused |
 | `test_secrets.py` | 5 | Credentials encrypted at rest (AES-256-GCM), key file permissions, wrong-key handling, migration of existing rows |
 | `test_security.py` | 7 | Argon2id, pairing code alphabet and normalisation, password policy, roles, client address behind trusted proxies |
 | `test_show_now.py` | 2 | Show something now: the takeover in the manifest and now playing, beating the schedule, other screens unaffected, back to the schedule when time is up, stopping early, finished takeovers tidied, checks on screens, length and content |
@@ -58,10 +59,10 @@ SHA-256 against Node's crypto, widget rendering, menu prices matched from a till
 checksum verification, the silent Windows installer, AppImage replacement and relaunch, and
 leaving the installed copy alone when a download is tampered with.
 
-**Dashboard end to end, 20 checks** (a real server and Chromium): first-run setup, every page
+**Dashboard end to end, 21 checks** (a real server and Chromium): first-run setup, every page
 opens without errors, sign out and in, pairing a screen, media upload, template to Studio,
 scheduling to a screen, an emergency message reaching the screen and clearing, the QR tool, the
-Updates tab, a saved integration secret never reaching the browser, adding an email alert channel (and the test explaining that no email server is set up), giving a layout an end date in the Studio and seeing it under Coming down soon, adding a switch condition (its private link shown once and working without signing in), setting up a screen wall and opening its wall-sized layout with screen guides in the Studio, turning on two-factor sign-in then signing in with a code, writing help (off without a key, then suggestions put into a text box; the two writing-help requests are answered by the test because Anthropic isn't reachable from it), Show something now taking over a screen and handing back to the schedule, deleting a playlist and restoring it from Recently deleted, and the phone view on an emulated iPhone 13 (signing in, the home-screen manifest, sending an emergency message that reaches the screen, and clearing it).
+Updates tab, a saved integration secret never reaching the browser, adding an email alert channel (and the test explaining that no email server is set up), giving a layout an end date in the Studio and seeing it under Coming down soon, adding a switch condition (its private link shown once and working without signing in), setting up a screen wall and opening its wall-sized layout with screen guides in the Studio, turning on two-factor sign-in then signing in with a code, writing help (off without a key, then suggestions put into a text box; the two writing-help requests are answered by the test because Anthropic isn't reachable from it), Show something now taking over a screen and handing back to the schedule, deleting a playlist and restoring it from Recently deleted, quick search with Ctrl+K opening a screen and a page, and the phone view on an emulated iPhone 13 (signing in, the home-screen manifest, sending an emergency message that reaches the screen, and clearing it).
 
 **Not tested here:** automatic updates against a real published release (none exists yet), the
 Windows installer path on Windows, the Ubuntu updater on a real Ubuntu host with systemd, and

@@ -12,7 +12,7 @@ export default function Media() {
   const qs = new URLSearchParams({ ...(q && { q }), ...(kind && { kind }), ...(folder !== "" && { folder_id: String(folder) }) }).toString();
   const { data: media, reload } = useApi<any[]>(`/media${qs ? `?${qs}` : ""}`, [qs]);
   const folders = useApi<any[]>("/media-folders");
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<number | null>(() => { const o = new URLSearchParams(location.search).get("open"); return o ? Number(o) : null; });
   const [uploads, setUploads] = useState<{ name: string; pct: number; error?: string }[]>([]);
   const [drag, setDrag] = useState(false);
   const [newFolder, setNewFolder] = useState<string | null>(null);

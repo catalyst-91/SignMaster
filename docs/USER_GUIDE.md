@@ -135,6 +135,12 @@ or schedule, and anything waiting for approval, under **Coming down soon**. The 
 the Studio mark items ending within two weeks, and expired ones. To get this by email or in Teams
 or Slack every Monday, tick **Monday digest** on a notification channel.
 
+## Quick search
+
+Press **Ctrl+K** (**⌘K** on a Mac) or **Search** at the top of any page, and type part of a name.
+Screens, layouts, playlists, media, schedules, sites, groups and dashboard pages all show up; use
+the arrow keys and Enter, or click. You only see what your role lets you open.
+
 ## Recently deleted
 
 Deleting media, a layout or a playlist moves it to **Recently deleted** (under **Content**) for 30

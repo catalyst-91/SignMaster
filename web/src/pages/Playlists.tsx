@@ -10,7 +10,7 @@ export default function Playlists() {
   const { can } = useAuth();
   const run = useAction();
   const { data: lists, reload } = useApi<any[]>("/playlists");
-  const [sel, setSel] = useState<number | null>(null);
+  const [sel, setSel] = useState<number | null>(() => { const o = new URLSearchParams(location.search).get("open"); return o ? Number(o) : null; });
   const [creating, setCreating] = useState<string | null>(null);
   useEffect(() => { if (sel === null && lists?.length) setSel(lists[0].id); }, [lists, sel]);
   const write = can("content.write");

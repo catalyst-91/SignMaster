@@ -9,6 +9,8 @@
   **Content → Recently deleted**. Restore one and it goes straight back into the playlists and
   schedules that used it. Admins can delete items for good sooner; after 30 days they're removed
   automatically.
+- **Quick search.** Press **Ctrl+K** (**⌘K** on a Mac), or **Search** at the top, and type part of
+  a name to jump to any screen, layout, playlist, media file, schedule, site or page.
 
 ## 1.1.0 (9 December 2026)
 
