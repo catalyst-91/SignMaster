@@ -109,9 +109,22 @@ def optional_actor(request: Request, db: Session = Depends(get_db)) -> Actor | N
                  {a.site_id for a in user.site_access}, user)
 
 
-def current_actor(actor: Actor | None = Depends(optional_actor)) -> Actor:
+def mfa_enrolment_required(db: Session, user: User | None) -> bool:
+    """True when the security policy says this user must use two-factor sign-in but they haven't
+    set it up yet. Single sign-on users are exempt (their identity provider does the second factor)."""
+    if user is None or user.mfa_secret or user.sso_subject:
+        return False
+    from .store import get_setting
+    policy = (get_setting(db, "security") or {}).get("require_mfa", "none")
+    return policy == "all" or (policy == "admins" and user.role == "admin")
+
+
+def current_actor(request: Request, actor: Actor | None = Depends(optional_actor),
+                  db: Session = Depends(get_db)) -> Actor:
     if actor is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Authentication required")
+    if actor.kind == "user" and "/auth/" not in request.url.path and mfa_enrolment_required(db, actor.user):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Set up two-factor sign-in to continue")
     return actor
 
 

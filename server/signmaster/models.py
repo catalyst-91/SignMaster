@@ -128,7 +128,11 @@ class User(Base):
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
     failed_logins: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
-    mfa_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)  # reserved for future MFA
+    mfa_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)  # encrypted TOTP secret
+    mfa_pending: Mapped[str | None] = mapped_column(String(255), nullable=True)  # secret awaiting confirmation
+    mfa_recovery: Mapped[list | None] = mapped_column(JSON, nullable=True)  # sha256 of unused recovery codes
+    mfa_last_step: Mapped[int | None] = mapped_column(Integer, nullable=True)  # replay protection
+    sso_subject: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
     last_login_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
 

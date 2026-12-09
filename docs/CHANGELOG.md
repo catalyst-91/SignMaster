@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Two-factor sign-in.** Anyone can turn it on under **Settings → Your account** with an
+  authenticator app (Microsoft Authenticator, Google Authenticator, 1Password and others). Ten
+  single-use recovery codes cover a lost phone, and an administrator can reset it from **Users**.
+  Administrators can require it for admins or for everyone (**Settings → Sign-in security**).
+- **Single sign-on** with Microsoft 365 (Entra ID), Google Workspace or any OpenID Connect
+  provider. People are matched by email; new accounts can be created on first sign-in, limited to
+  your email domains.
+
 ## 1.0.2 (9 December 2026)
 
 - New guide: [Run SIGNMASTER in the cloud](install/cloud-docker.md), with a ready-made Compose file

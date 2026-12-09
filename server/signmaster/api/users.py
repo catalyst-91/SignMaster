@@ -129,6 +129,19 @@ def create_reset_token(user_id: int, actor: Actor = Depends(require("users.manag
     return {"token": tok, "expires_in_hours": 24}
 
 
+@router.post("/users/{user_id}/mfa/reset")
+def reset_mfa(user_id: int, actor: Actor = Depends(require("users.manage")), db: Session = Depends(get_db)):
+    """Turn off two-factor sign-in for someone who lost their phone and their recovery codes."""
+    u = get_or_404(db, User, user_id, "User")
+    u.mfa_secret = u.mfa_pending = None
+    u.mfa_recovery = None
+    u.mfa_last_step = None
+    db.execute(delete(UserSession).where(UserSession.user_id == u.id))
+    audit(db, actor, "user.mfa_reset", "user", u.id, {"username": u.username})
+    db.commit()
+    return ser_user(u)
+
+
 # ---------------------------------------------------------------- API keys
 class ApiKeyIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)

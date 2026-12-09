@@ -8,6 +8,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { createHmac } from "node:crypto";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -45,6 +46,18 @@ function pngFile(name, rgb) {
   execFileSync(join(root, ".venv/bin/python"), ["-c",
     `from PIL import Image;Image.new('RGB',(320,180),(${rgb})).save(${JSON.stringify(p)})`]);
   return p;
+}
+
+function totp(secret, at = Date.now() / 1000) {
+  const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const ch of secret.replace(/\s|=/g, "").toUpperCase()) bits += alpha.indexOf(ch).toString(2).padStart(5, "0");
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const msg = Buffer.alloc(8);
+  msg.writeBigUInt64BE(BigInt(Math.floor(at / 30)));
+  const mac = createHmac("sha1", key).update(msg).digest();
+  const off = mac[mac.length - 1] & 15;
+  return String((mac.readUInt32BE(off) & 0x7fffffff) % 1e6).padStart(6, "0");
 }
 
 const NAV = ["/", "/monitoring", "/players", "/displays", "/sites", "/media", "/studio", "/playlists", "/schedule",
@@ -177,6 +190,30 @@ try {
     assert.ok(!values.some((v) => v.includes("E2E-SECRET")), "secret must not reach the browser");
     const html = await dash.content();
     assert.ok(!html.includes("E2E-SECRET-TOKEN-123"));
+  });
+
+  await check("two-factor sign-in is set up from Settings and asked for at the next sign-in", async () => {
+    await dash.goto(BASE + "/settings");
+    await dash.getByRole("button", { name: "Set up two-factor sign-in" }).click();
+    await dash.locator(".modal").getByRole("button", { name: "Set up two-factor sign-in" }).click();
+    await dash.locator(".mfa-enrol .qr svg").waitFor();
+    await dash.getByText("Can't scan it?").click();
+    const secret = (await dash.locator(".mfa-enrol .code-box").textContent()).replace(/\s/g, "");
+    await dash.getByLabel("Six-digit code").fill(totp(secret));
+    await dash.getByRole("button", { name: "Turn on" }).click();
+    await dash.locator(".code-box.recovery span").first().waitFor();
+    assert.equal(await dash.locator(".code-box.recovery span").count(), 10);
+    await dash.getByRole("button", { name: "I've saved them" }).click();
+    await dash.getByText("recovery codes left").waitFor();
+    await dash.getByRole("button", { name: "Sign out" }).click();
+    await dash.getByLabel("Username").fill(ADMIN.user);
+    await dash.locator("input[type=password]").first().fill(ADMIN.pass);
+    await dash.getByRole("button", { name: "Sign in" }).click();
+    await dash.getByRole("heading", { name: "Enter your code" }).waitFor();
+    // the code used to turn it on can't be replayed, so use the next one (accepted for clock drift)
+    await dash.getByLabel("Code").fill(totp(secret, Date.now() / 1000 + 30));
+    await dash.getByRole("button", { name: "Sign in" }).click();
+    await dash.getByRole("button", { name: "Sign out" }).waitFor({ timeout: 10000 });
   });
 
   await browser.close();

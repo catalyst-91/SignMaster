@@ -163,6 +163,36 @@ Open a player to see details, its log, and a live screenshot (**Remote control �
 Alert limits are under **Settings → Player health alerts**. Alerts are also sent as events to
 webhooks (**Integrations → Webhooks**) and to MQTT when `SIGNMASTER_MQTT_URL` is set.
 
+## Signing in safely
+
+**Two-factor sign-in.** Under **Settings → Your account**, choose **Set up two-factor sign-in**,
+scan the QR code with an authenticator app on your phone and type the code it shows. Save the ten
+recovery codes somewhere safe: each one gets you in once if you lose your phone. From then on,
+SIGNMASTER asks for a code after your password. If someone loses both their phone and their
+recovery codes, an administrator can choose **Reset two-factor** on the **Users** page.
+
+To make it compulsory, an administrator picks **Required for administrators** or **Required for
+everyone** under **Settings → Sign-in security**. People who haven't set it up are taken through
+it the next time they sign in.
+
+**Single sign-on.** To let people sign in with their Microsoft 365 or Google Workspace account:
+
+1. Register SIGNMASTER as a web application with your provider, using the **redirect address**
+   shown under **Settings → Sign-in security**.
+   - Microsoft: Entra admin centre → App registrations → New registration, platform **Web**. Create
+     a client secret under Certificates & secrets. The issuer URL is
+     `https://login.microsoftonline.com/<your tenant ID>/v2.0`.
+   - Google: Google Cloud console → APIs & Services → Credentials → OAuth client ID, type **Web
+     application**. The issuer URL is `https://accounts.google.com`.
+2. Enter the issuer URL, client ID and client secret, tick **Show a single sign-on button** and
+   save.
+3. Optionally limit sign-in to your email domains, and let SIGNMASTER create an account (as a
+   viewer or editor) the first time someone signs in. Otherwise add people on the **Users** page
+   with the same email address their work account uses.
+
+The server must be reachable at the address in the redirect URL from people's browsers (not from
+the provider). Behind a reverse proxy, set **Public address of this server**.
+
 ## Backups
 
 The server makes a backup every 24 hours and keeps the last 14 (change with

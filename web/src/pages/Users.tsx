@@ -20,9 +20,11 @@ export default function Users() {
         {users?.map((u) => <tr key={u.id}><td><b>{u.display_name || u.username}</b><div className="muted">{u.username}{u.email ? `, ${u.email}` : ""}</div></td><td>{u.role}</td>
           <td className="muted">{u.all_sites ? "All sites" : u.site_ids.map((i: number) => sites?.find((s) => s.id === i)?.name).join(", ") || "None"}</td>
           <td className="muted">{u.last_login_at ? ago(u.last_login_at) : "Never"}</td>
-          <td>{!u.is_active ? <span className="badge">disabled</span> : u.locked ? <span className="badge fault">locked</span> : <span className="badge live">active</span>}</td>
+          <td>{!u.is_active ? <span className="badge">disabled</span> : u.locked ? <span className="badge fault">locked</span> : <span className="badge live">active</span>}
+            {u.sso ? <span className="badge" title="Signs in with single sign-on">SSO</span> : u.mfa_enabled ? <span className="badge" title="Uses two-factor sign-in">2FA</span> : null}</td>
           <td className="row" style={{ gap: 4 }}><button className="btn small ghost" onClick={() => setEdit(u)}>Edit</button>
             <button className="btn small ghost" onClick={() => run(() => post(`/users/${u.id}/reset-token`)).then((r: any) => r && setToken(r.token))}>Reset password</button>
+            {u.mfa_enabled && <button className="btn small ghost" onClick={() => run(() => post(`/users/${u.id}/mfa/reset`), "Two-factor sign-in turned off").then(reload)}>Reset two-factor</button>}
             {u.locked && <button className="btn small ghost" onClick={() => run(() => patch(`/users/${u.id}`, { unlock: true }), "Unlocked").then(reload)}>Unlock</button>}
             {u.id !== me?.user.id && <button className="btn small ghost" onClick={() => setDelq(u)}>Delete</button>}</td></tr>)}
       </tbody></table></div>

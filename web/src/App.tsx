@@ -3,6 +3,7 @@ import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom"
 import { connectEvents, get, post, setUnauthorizedHandler, useApi, useEvents } from "./api";
 import { AuthCtx, Me } from "./auth";
 import Login from "./pages/Login";
+import { MfaGate } from "./pages/TwoFactor";
 import Dashboard from "./pages/Dashboard";
 import Players from "./pages/Players";
 import Displays from "./pages/Displays";
@@ -74,6 +75,7 @@ export default function App() {
 
   if (me === undefined) return null;
   if (me === null) return <Login onLogin={refresh} />;
+  if (me.mfa_enrol_required) return <MfaGate onDone={refresh} onLogout={logout} />;
   if (loc.pathname.startsWith("/studio/")) {
     return <AuthCtx.Provider value={{ me, can, logout, refresh }}><Routes><Route path="/studio/:id" element={<Studio />} /></Routes></AuthCtx.Provider>;
   }

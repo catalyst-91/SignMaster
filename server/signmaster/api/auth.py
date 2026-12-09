@@ -3,15 +3,18 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from .. import mfa, secretbox, sso
 from ..audit import audit
 from ..config import get_settings
 from ..db import get_db
-from ..deps import SESSION_COOKIE, Actor, client_ip, current_actor
+from ..deps import SESSION_COOKIE, Actor, client_ip, current_actor, mfa_enrolment_required, require
 from ..models import Organization, PasswordReset, Site, User, UserSession
 from ..ratelimit import limiter
 from ..security import (
@@ -131,11 +134,266 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         user.password_hash = hash_password(body.password)
     user.failed_logins = 0
     user.locked_until = None
-    user.last_login_at = now
+    if user.mfa_secret:
+        db.commit()
+        return {"mfa_required": True, "mfa_token": mfa.challenges.create(user.id)}
+    return _complete_login(db, user, request, response, "password")
+
+
+def _complete_login(db: Session, user: User, request: Request, response: Response, method: str) -> dict:
+    ip = client_ip(request)
+    user.last_login_at = datetime.now(timezone.utc)
     token = _start_session(db, user, request, response)
-    audit(db, Actor("user", user.id, user.username, user.role, ip), "auth.login", "user", user.id)
+    audit(db, Actor("user", user.id, user.username, user.role, ip), "auth.login", "user", user.id, {"method": method})
     db.commit()
-    return {"user": ser_user(user), "token": token, "permissions": sorted(ROLE_PERMISSIONS[user.role])}
+    return {"user": ser_user(user), "token": token, "permissions": sorted(ROLE_PERMISSIONS[user.role]),
+            "mfa_enrol_required": mfa_enrolment_required(db, user)}
+
+
+# ---------------------------------------------------------------- two-factor sign-in
+class MfaVerifyIn(BaseModel):
+    mfa_token: str = Field(max_length=100)
+    code: str = Field(max_length=32)
+
+
+class MfaCodeIn(BaseModel):
+    code: str = Field(max_length=32)
+
+
+class MfaDisableIn(BaseModel):
+    password: str = Field(max_length=256)
+    code: str = Field(max_length=32)
+
+
+def _check_second_factor(db: Session, user: User, code: str) -> str | None:
+    """Accept a current authenticator code or an unused recovery code. Returns the kind used."""
+    secret = secretbox.decrypt(user.mfa_secret) if user.mfa_secret else None
+    if secret:
+        step = mfa.verify_totp(secret, code, user.mfa_last_step)
+        if step is not None:
+            user.mfa_last_step = step
+            return "totp"
+    remaining = mfa.use_recovery_code(user.mfa_recovery, code)
+    if remaining is not None:
+        user.mfa_recovery = remaining
+        return "recovery"
+    return None
+
+
+@router.post("/mfa/verify")
+def mfa_verify(body: MfaVerifyIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    """Second step of sign-in: the code from the authenticator app (or a recovery code)."""
+    ip = client_ip(request)
+    if not limiter.hit(f"mfa:ip:{ip}", 30, 300):
+        raise HTTPException(429, "Too many attempts. Try again later.")
+    uid = mfa.challenges.attempt(body.mfa_token)
+    user = db.get(User, uid) if uid else None
+    if user is None or not user.is_active or not user.mfa_secret:
+        raise HTTPException(401, "This sign-in has expired. Enter your password again.")
+    kind = _check_second_factor(db, user, body.code)
+    if kind is None:
+        audit(db, None, "auth.mfa_failed", "user", user.id, {"username": user.username}, ip)
+        db.commit()
+        raise HTTPException(401, "That code didn't work. Check the time on your phone and try again.")
+    mfa.challenges.finish(body.mfa_token)
+    out = _complete_login(db, user, request, response, f"password+{kind}")
+    out["recovery_codes_left"] = len(user.mfa_recovery or [])
+    return out
+
+
+def _me_user(actor: Actor, db: Session) -> User:
+    if actor.user is None:
+        raise HTTPException(400, "Only user accounts can use two-factor sign-in")
+    return db.get(User, actor.user.id)
+
+
+@router.get("/mfa")
+def mfa_status(actor: Actor = Depends(current_actor), db: Session = Depends(get_db)):
+    user = _me_user(actor, db)
+    return {"enabled": bool(user.mfa_secret), "pending": bool(user.mfa_pending),
+            "recovery_codes_left": len(user.mfa_recovery or []), "sso": bool(user.sso_subject),
+            "enrol_required": mfa_enrolment_required(db, user)}
+
+
+@router.post("/mfa/setup")
+def mfa_setup(actor: Actor = Depends(current_actor), db: Session = Depends(get_db)):
+    """Start enrolment: a new secret to scan into an authenticator app. Not active until confirmed."""
+    user = _me_user(actor, db)
+    if user.mfa_secret:
+        raise HTTPException(409, "Two-factor sign-in is already on. Turn it off first to move to a new phone.")
+    secret = mfa.new_secret()
+    user.mfa_pending = secretbox.encrypt(secret)
+    db.commit()
+    uri = mfa.otpauth_uri(secret, user.username, get_setting(db, "server_name") or "SIGNMASTER")
+    return {"secret": secret, "otpauth_uri": uri, "qr_svg": mfa.qr_svg(uri)}
+
+
+@router.post("/mfa/enable")
+def mfa_enable(body: MfaCodeIn, actor: Actor = Depends(current_actor), db: Session = Depends(get_db)):
+    user = _me_user(actor, db)
+    if not user.mfa_pending:
+        raise HTTPException(409, "Start the set-up first")
+    if not limiter.hit(f"mfa:enable:{user.id}", 10, 300):
+        raise HTTPException(429, "Too many attempts. Try again later.")
+    secret = secretbox.decrypt(user.mfa_pending)
+    step = mfa.verify_totp(secret, body.code)
+    if step is None:
+        raise HTTPException(400, "That code didn't match. Check the time on your phone and try again.")
+    codes, hashes = mfa.new_recovery_codes()
+    user.mfa_secret, user.mfa_pending, user.mfa_last_step, user.mfa_recovery = user.mfa_pending, None, step, hashes
+    audit(db, actor, "auth.mfa_enabled", "user", user.id)
+    db.commit()
+    return {"enabled": True, "recovery_codes": codes}
+
+
+@router.post("/mfa/recovery-codes")
+def mfa_new_recovery(body: MfaCodeIn, actor: Actor = Depends(current_actor), db: Session = Depends(get_db)):
+    user = _me_user(actor, db)
+    if not user.mfa_secret:
+        raise HTTPException(409, "Two-factor sign-in is off")
+    step = mfa.verify_totp(secretbox.decrypt(user.mfa_secret), body.code, user.mfa_last_step)
+    if step is None:
+        raise HTTPException(400, "That code didn't match")
+    codes, hashes = mfa.new_recovery_codes()
+    user.mfa_last_step, user.mfa_recovery = step, hashes
+    audit(db, actor, "auth.mfa_recovery_regenerated", "user", user.id)
+    db.commit()
+    return {"recovery_codes": codes}
+
+
+@router.post("/mfa/disable")
+def mfa_disable(body: MfaDisableIn, actor: Actor = Depends(current_actor), db: Session = Depends(get_db)):
+    user = _me_user(actor, db)
+    if not user.mfa_secret:
+        return {"enabled": False}
+    if not verify_password(user.password_hash, body.password) or _check_second_factor(db, user, body.code) is None:
+        db.commit()
+        raise HTTPException(400, "Password or code is incorrect")
+    user.mfa_secret = user.mfa_pending = None
+    user.mfa_recovery = None
+    user.mfa_last_step = None
+    audit(db, actor, "auth.mfa_disabled", "user", user.id)
+    db.commit()
+    return {"enabled": False}
+
+
+# ---------------------------------------------------------------- single sign-on (OpenID Connect)
+class SsoConfigIn(BaseModel):
+    enabled: bool | None = None
+    button_label: str | None = Field(default=None, max_length=80)
+    issuer: str | None = Field(default=None, max_length=500)
+    client_id: str | None = Field(default=None, max_length=300)
+    client_secret: str | None = Field(default=None, max_length=1000)
+    allowed_domains: list[str] | None = None
+    auto_create: bool | None = None
+    default_role: str | None = None
+    public_url: str | None = Field(default=None, max_length=500)
+
+
+@router.get("/sso")
+def sso_public(db: Session = Depends(get_db)):
+    """What the sign-in page needs to show the single sign-on button."""
+    cfg = sso.load_config(db)
+    return {"enabled": bool(cfg["enabled"]), "button_label": cfg["button_label"]}
+
+
+@router.get("/sso/config")
+def sso_config(request: Request, actor: Actor = Depends(require("system.manage")), db: Session = Depends(get_db)):
+    cfg = sso.load_config(db)
+    return {**sso.public_config(cfg), "redirect_uri": _redirect_uri(request, cfg)}
+
+
+@router.put("/sso/config")
+def sso_config_put(body: SsoConfigIn, request: Request, actor: Actor = Depends(require("system.manage")),
+                   db: Session = Depends(get_db)):
+    try:
+        out = sso.save_config(db, body.model_dump(exclude_none=True))
+    except sso.SSOError as exc:
+        raise HTTPException(422, str(exc))
+    audit(db, actor, "settings.sso", "settings", None,
+          {k: v for k, v in body.model_dump(exclude_none=True).items() if k != "client_secret"})
+    db.commit()
+    return {**out, "redirect_uri": _redirect_uri(request, out)}
+
+
+def _redirect_uri(request: Request, cfg: dict) -> str:
+    base = (cfg.get("public_url") or "").strip().rstrip("/") or str(request.base_url).rstrip("/")
+    return base + "/api/v1/auth/sso/callback"
+
+
+def _sso_fail(message: str) -> RedirectResponse:
+    from urllib.parse import quote
+    r = RedirectResponse("/?sso_error=" + quote(message), status_code=303)
+    r.delete_cookie(sso.STATE_COOKIE, path="/api/v1/auth/sso")
+    return r
+
+
+@router.get("/sso/start")
+def sso_start(request: Request, db: Session = Depends(get_db)):
+    cfg = sso.load_config(db)
+    if not cfg["enabled"]:
+        raise HTTPException(404, "Single sign-on is not turned on")
+    if not limiter.hit(f"sso:{client_ip(request)}", 30, 300):
+        raise HTTPException(429, "Too many attempts")
+    try:
+        url, state = sso.start(cfg, _redirect_uri(request, cfg))
+    except (sso.SSOError, httpx.HTTPError) as exc:
+        return _sso_fail(f"Couldn't reach the identity provider: {exc}")
+    r = RedirectResponse(url, status_code=303)
+    # Lax so the cookie comes back on the provider's top-level redirect to the callback.
+    r.set_cookie(sso.STATE_COOKIE, state, httponly=True, samesite="lax", secure=get_settings().secure_cookies,
+                 max_age=sso.STATE_TTL, path="/api/v1/auth/sso")
+    return r
+
+
+def _sso_username(db: Session, email: str) -> str:
+    import re
+    base = re.sub(r"[^A-Za-z0-9_.@-]", "", email)[:60] or "user"
+    name, n = base, 2
+    while db.scalar(select(User).where(func.lower(User.username) == name.lower())):
+        name, n = f"{base[:58]}{n}", n + 1
+    return name
+
+
+@router.get("/sso/callback")
+def sso_callback(request: Request, state: str = "", code: str = "", error: str = "",
+                 error_description: str = "", db: Session = Depends(get_db)):
+    cfg = sso.load_config(db)
+    if not cfg["enabled"]:
+        return _sso_fail("Single sign-on is not turned on")
+    if error:
+        return _sso_fail(error_description or error)
+    ip = client_ip(request)
+    try:
+        claims = sso.finish(cfg, state, request.cookies.get(sso.STATE_COOKIE), code)
+    except (sso.SSOError, httpx.HTTPError) as exc:
+        audit(db, None, "auth.sso_failed", "user", None, {"reason": str(exc)}, ip)
+        db.commit()
+        return _sso_fail(str(exc))
+    subject = f"{claims['iss'].rstrip('/')}|{claims['sub']}"
+    email = sso.claim_email(claims)
+    if cfg["allowed_domains"] and (not email or email.rsplit("@", 1)[1] not in cfg["allowed_domains"]):
+        return _sso_fail("Your account's email domain isn't allowed to sign in here")
+    user = db.scalar(select(User).where(User.sso_subject == subject))
+    if user is None and email:
+        user = db.scalar(select(User).where(func.lower(User.email) == email))
+        if user is not None:
+            user.sso_subject = subject
+            audit(db, None, "auth.sso_linked", "user", user.id, {"username": user.username}, ip)
+    if user is None:
+        if not cfg["auto_create"] or not email:
+            return _sso_fail("There's no SIGNMASTER account for you yet. Ask an administrator to add one.")
+        user = User(username=_sso_username(db, email), display_name=claims.get("name") or email, email=email,
+                    password_hash=hash_password(new_token("sso_", 32)), role=cfg["default_role"], sso_subject=subject)
+        db.add(user)
+        db.flush()
+        audit(db, None, "user.create", "user", user.id, {"username": user.username, "via": "sso"}, ip)
+    if not user.is_active:
+        return _sso_fail("Your account is deactivated")
+    r = RedirectResponse("/", status_code=303)
+    r.delete_cookie(sso.STATE_COOKIE, path="/api/v1/auth/sso")
+    _complete_login(db, user, request, r, "sso")
+    return r
 
 
 @router.post("/logout")
@@ -152,9 +410,10 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 
 
 @router.get("/me")
-def me(actor: Actor = Depends(current_actor)):
+def me(actor: Actor = Depends(current_actor), db: Session = Depends(get_db)):
     return {"user": ser_user(actor.user) if actor.user else {"username": actor.name, "role": actor.role},
-            "kind": actor.kind, "permissions": sorted(ROLE_PERMISSIONS.get(actor.role, set()))}
+            "kind": actor.kind, "permissions": sorted(ROLE_PERMISSIONS.get(actor.role, set())),
+            "mfa_enrol_required": mfa_enrolment_required(db, actor.user)}
 
 
 @router.post("/password")
