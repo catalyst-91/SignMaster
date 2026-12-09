@@ -177,7 +177,8 @@ function Content({ e, pr, setProp, media, playlists, dsFor }: { e: El; pr: any; 
         <Num label="Seconds per post" v={pr.rotate_s || 12} on={(v) => setProp("rotate_s", Math.max(5, v))} />
         <label className="check"><input type="checkbox" checked={pr.show_image !== false} onChange={(ev) => setProp("show_image", ev.target.checked)} />Show images</label>
         <p className="muted small">Post images load from the social network, so they need internet access; text is kept for offline playback.</p></>;
-      case "qr": return <label className="insp-row">Link or text<input className="input" value={pr.data || ""} onChange={(ev) => setProp("data", ev.target.value)} /></label>;
+      case "qr": return <><label className="insp-row">Link or text<input className="input" value={pr.data || ""} onChange={(ev) => setProp("data", ev.target.value)} /></label>
+        <QrCountPick value={pr.data || ""} onPick={(url) => setProp("data", url)} /></>;
       case "ticker": return <><textarea className="input" rows={2} value={pr.text || ""} onChange={(ev) => setProp("text", ev.target.value)} aria-label="Ticker text" />
         <WriteHelp el={e} text={pr.text || ""} kind="ticker" onUse={(t) => setProp("text", t.replace(/\s*\n\s*/g, " "))} />
         <DS kinds={["rss", "google_sheet", "json_url", "push"]} hint="Optional: use headlines from a feed instead of fixed text." />
@@ -394,4 +395,16 @@ function toLocalInput(iso: string): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+
+/** Pick a "code that counts scans" (QR codes page) so scans of this screen's code are counted. */
+function QrCountPick({ value, onPick }: { value: string; onPick: (url: string) => void }) {
+  const { data: links } = useApi<any[]>("/qr-links");
+  if (!links?.length) return <p className="muted small">To count scans, make a link under <a href="/qr" target="_blank" rel="noreferrer">QR codes</a> and choose it here.</p>;
+  const cur = links.find((l) => l.short_url === value);
+  return <label className="insp-row">Count scans with<select className="input" value={cur ? String(cur.id) : ""} onChange={(ev) => { const l = links.find((x) => String(x.id) === ev.target.value); if (l) onPick(l.short_url); }}>
+    <option value="">Don't count scans</option>
+    {links.filter((l) => l.active || l === cur).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+  </select></label>;
 }

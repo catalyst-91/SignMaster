@@ -1070,3 +1070,23 @@ body.phone-body { background: var(--ink); }
 .pv-sent { margin: 12px 0 0; }
 .pv-history { margin: 18px 0 0; padding-left: 18px; color: var(--muted); }
 .pv-msg { max-width: 480px; margin: 18vh auto; text-align: center; }
+
+/* QR codes that count scans */
+.qr-links { margin-top: 18px; --qr-series: #5b4fcf; }
+[data-theme=dark] .qr-links { --qr-series: #8f82f5; }
+.qr-link-list { list-style: none; margin: 14px 0 0; padding: 0; }
+.qr-link-list > li { display: grid; grid-template-columns: minmax(0, 1fr) 260px auto; gap: 18px; align-items: center; padding: 14px 0; }
+.qr-link-list > li + li { border-top: 1px solid var(--rule); }
+.qr-link-list > li.off .qr-link-main > b { color: var(--muted); }
+.qr-link-main .badge { margin-left: 8px; }
+.qr-link-urls { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.qr-link-counts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 14px; color: var(--muted); }
+.qr-link-counts b { color: var(--text); font-variant-numeric: tabular-nums; }
+.qr-link-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 220px; }
+.qr-bars { display: flex; align-items: flex-end; gap: 2px; height: 48px; border-bottom: 1px solid var(--rule-strong); }
+.qr-bar { flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: default; }
+.qr-bar i { display: block; width: 100%; background: var(--qr-series); border-radius: 3px 3px 0 0; opacity: .85; }
+.qr-bar.on i { opacity: 1; }
+.qr-bar.on { background: var(--hover); border-radius: 3px 3px 0 0; }
+.qr-bars-axis { display: flex; justify-content: space-between; gap: 6px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .qr-link-list > li { grid-template-columns: 1fr; } .qr-link-actions { justify-content: flex-start; max-width: none; } }

@@ -739,3 +739,23 @@ class PreviewLink(Base):
     last_viewed_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
     # [{"verdict": "approve"|"changes", "name": str, "comment": str, "at": iso}]
     feedback: Mapped[list[Any]] = mapped_column(JSON, default=list)
+
+
+class QrLink(Base):
+    """A short link for a QR code that counts scans before sending people on to the real address.
+    Only a count per day is kept: no addresses, devices or cookies."""
+    __tablename__ = "qr_links"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(16), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    target_url: Mapped[str] = mapped_column(String(2000))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class QrScanDay(Base):
+    __tablename__ = "qr_scan_days"
+    link_id: Mapped[int] = mapped_column(ForeignKey("qr_links.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, default=0)

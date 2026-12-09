@@ -280,6 +280,29 @@ try {
     await dash.locator(".qr-preview svg").waitFor({ timeout: 10000 });
   });
 
+  await check("a QR code that counts scans makes a short link, counts a scan and shows it", async () => {
+    await dash.goto(BASE + "/qr");
+    await dash.getByRole("button", { name: "Add a link" }).click();
+    const modal = dash.locator(".modal");
+    await modal.getByLabel("Name, for you").fill("E2E poster");
+    await modal.getByLabel("Where it sends people").fill("https://example.com/poster");
+    await modal.getByRole("button", { name: "Make the link" }).click();
+    await modal.waitFor({ state: "detached" });
+    let value = "";
+    for (let i = 0; i < 50 && !/\/q\//.test(value); i++) { value = await dash.getByLabel("Web address").inputValue(); await dash.waitForTimeout(100); }
+    assert.match(value, /\/q\/[a-z2-9]{7}$/);
+    await dash.locator(".qr-preview svg").waitFor({ timeout: 10000 });
+    const r = await fetch(value, { redirect: "manual" });
+    assert.equal(r.status, 302);
+    assert.equal(r.headers.get("location"), "https://example.com/poster");
+    await dash.reload();
+    const row = dash.locator(".qr-link-list li", { hasText: "E2E poster" });
+    await row.locator(".qr-link-counts", { hasText: "1 today" }).waitFor();
+    await row.locator(".qr-bar").last().hover();
+    await row.getByText(/: 1 scan$/).waitFor();
+    await dash.screenshot({ path: join(root, "e2e", "last-qr.png"), fullPage: true });
+  });
+
   await check("the Updates tab shows the version and update settings", async () => {
     await dash.goto(BASE + "/system");
     await dash.getByRole("tab", { name: "Updates" }).or(dash.getByRole("button", { name: "Updates", exact: true })).first().click();
