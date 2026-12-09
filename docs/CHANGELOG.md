@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Content that ends on a date.** Layouts can now have an end date like media, and players stop
+  showing expired media and layouts on time by themselves, even offline (before, expired media
+  only dropped out at the next publish). The Dashboard has a **Coming down soon** panel, the Media
+  library and Studio mark items ending soon, and notification channels can get a **Monday digest**
+  of what's ending, what expired but is still in use, and what's waiting for approval.
 - **Sharing downloads between players.** Turn it on for a site and Windows and Linux players pass
   new content to each other over the local network, so each file comes over the internet once.
   Peers need the site's key, every file is still checked against its SHA-256, and anything a peer

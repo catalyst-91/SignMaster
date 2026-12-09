@@ -118,6 +118,8 @@ peer can't provide from the server. It reports the bytes it got from peers as
 
 Media is stored in IndexedDB, keyed by SHA-256. The last manifest is kept and evaluated locally on
 the player's clock (corrected by `/device/time`), so schedules, dayparts and fallback content
-keep working with no server. Events queue locally and upload when the server is back. The service
+keep working with no server. Media and layout entries can carry `expires_ms` (epoch milliseconds):
+from then on the player skips that item in playlists, treats schedules and fallback content for it
+as inactive, and leaves expired media inside layouts empty, without waiting for a new manifest. Events queue locally and upload when the server is back. The service
 worker that caches the player itself only runs in a secure context (HTTPS, `localhost`, `app://`,
 Android asset loader); it isn't used from `file://`.

@@ -5,18 +5,18 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **168 passed**, 0 failed |
-| Player unit tests | `cd player && npm test` | **20 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **172 passed**, 0 failed |
+| Player unit tests | `cd player && npm test` | **21 passed**, 0 failed |
 | Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
 | Electron native helpers and updater | `cd platforms/electron && npm test` | **12 passed**, 0 failed |
 | Player end to end | `node e2e/player.e2e.mjs` | **7 of 7 checks passed** |
-| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **15 of 15 checks passed** |
+| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **16 of 16 checks passed** |
 | Template text fit | `node tools/fit_template_text.mjs --check` | 1008 text elements in 243 templates, 0 overflowing |
 
 ## What the suites cover
 
-**Server, 168 tests**
+**Server, 172 tests**
 
 | File | Tests | Covers |
 |---|---|---|
@@ -26,6 +26,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_content_and_device.py` | 19 | Layouts, playlists, schedules, manifests, ETags, device API, media download with ranges |
 | `test_datasources.py` | 5 | RSS and CSV parsing, Google Sheets links, validation, keeping the last good data when a refresh fails |
 | `test_deployments.py` | 3 | Preflight checks, staged rollout and rollback, cancelling a rollout |
+| `test_expiry.py` | 4 | Expiry times in manifests for media and layouts, expired content leaving manifests and playlists, saves without a date keeping it, the Coming down soon report (ending soon, expired but still used, waiting for approval), the daily summary lines, no digest when there's nothing to say, the Monday digest sent once to channels that want it |
 | `test_integrations.py` | 5 | Recurring iCal events, Microsoft Graph, Salesforce and social media normalisers on recorded responses, secret masking |
 | `test_mfa_sso.py` | 14 | RFC 6238 test vectors, clock drift and replay, recovery codes, two-step sign-in and attempt limits, secret encrypted at rest, turning off and admin reset, required-for-everyone policy, OpenID Connect sign-in against a fake provider (PKCE, state cookie, account linking and creation, email domains, rejecting wrong audience, issuer, expiry, nonce and signature) |
 | `test_media.py` | 10 | Upload, de-duplication, thumbnails, resizing, video probing and transcoding, PDF and design import, versions, search, QR preview |
@@ -43,9 +44,9 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_walls.py` | 3 | Screen walls: each player's tile, orientation and sync group in its manifest, the wall's player group, wall-sized layout with screen guides, screen numbers sent to each player, removing a screen and deleting the wall clear the settings, positions outside the wall, a player used twice or already in another wall |
 | `test_updates.py` | 18 | Release check, SHA-256 verified downloads, refusing releases without checksums, Windows scheduled-task install, Ubuntu updater switch-over and rollback (code and database), player update commands, update window, the Updates API |
 
-**Player, 20 tests:** fallback and screensaver choice, quote rotation, shared schedule test
+**Player, 21 tests:** fallback and screensaver choice, quote rotation, shared schedule test
 vectors (also run by the server, so both sides agree, including conditional schedules), Brisbane local time, sync position,
-SHA-256 against Node's crypto, widget rendering, menu prices matched from a till.
+SHA-256 against Node's crypto, widget rendering, menu prices matched from a till, content expiry.
 
 **Dashboard, 5 tests:** QR code payloads for links, Wi-Fi, contacts, email, phone and SMS.
 
@@ -53,10 +54,10 @@ SHA-256 against Node's crypto, widget rendering, menu prices matched from a till
 checksum verification, the silent Windows installer, AppImage replacement and relaunch, and
 leaving the installed copy alone when a download is tampered with.
 
-**Dashboard end to end, 15 checks** (a real server and Chromium): first-run setup, every page
+**Dashboard end to end, 16 checks** (a real server and Chromium): first-run setup, every page
 opens without errors, sign out and in, pairing a screen, media upload, template to Studio,
 scheduling to a screen, an emergency message reaching the screen and clearing, the QR tool, the
-Updates tab, a saved integration secret never reaching the browser, adding an email alert channel (and the test explaining that no email server is set up), adding a switch condition (its private link shown once and working without signing in), setting up a screen wall and opening its wall-sized layout with screen guides in the Studio, and turning on two-factor sign-in then signing in with a code.
+Updates tab, a saved integration secret never reaching the browser, adding an email alert channel (and the test explaining that no email server is set up), giving a layout an end date in the Studio and seeing it under Coming down soon, adding a switch condition (its private link shown once and working without signing in), setting up a screen wall and opening its wall-sized layout with screen guides in the Studio, and turning on two-factor sign-in then signing in with a code.
 
 **Not tested here:** automatic updates against a real published release (none exists yet), the
 Windows installer path on Windows, the Ubuntu updater on a real Ubuntu host with systemd, and

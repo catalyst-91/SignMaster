@@ -6,7 +6,7 @@ import { present, renderItem, renderLayout, renderMedia, RenderContext, Slide } 
 import { localTimeIn, resolve, Resolution, Rule } from "./schedule";
 import { shuffled, syncPosition } from "./sequencer";
 import { settings, store } from "./store";
-import type { EmergencyBroadcast, Manifest, Playlist, PlaylistItem } from "./types";
+import { type EmergencyBroadcast, isExpired, itemLive, type Manifest, type Playlist, type PlaylistItem } from "./types";
 import { HealthMonitor } from "./health";
 import { quoteFor } from "./quotes";
 
@@ -434,9 +434,12 @@ class PlayerApp {
     const local = localTimeIn(now, p.timezone);
     const md = p.manual_display;
     const manualActive = !!md && (md.until_ms === null || now < md.until_ms);
-    const res = resolve(this.rules, local, this.holidays, {
-      manualState: md ? md.state : null, manualActive, fallbackPlaylistId: p.default_playlist_id, fallback: p.fallback || null,
-      conditions: this.conditions,
+    // Content past its expiry time drops out here, so it stops on time even while offline.
+    const live = (type: string | null | undefined, id: any) => !type || this.contentLive(type, id, now);
+    const fb = p.fallback && live(p.fallback.type, p.fallback.id) ? p.fallback : null;
+    const res = resolve(this.rules.filter((r) => live(r.contentType, r.contentId)), local, this.holidays, {
+      manualState: md ? md.state : null, manualActive, fallbackPlaylistId: p.default_playlist_id && live("playlist", p.default_playlist_id) ? p.default_playlist_id : null,
+      fallback: fb, conditions: this.conditions,
     });
     this.renderEmergency(now);
     const key = `${res.state}|${res.content_type}|${res.content_id}|${res.schedule_id}`;
@@ -502,21 +505,37 @@ class PlayerApp {
     this.showIdle(man.player.idle_message || "");
   }
 
+  /** False when content has expired (or, for a playlist, every item in it has). */
+  contentLive(type: string, id: any, now: number): boolean {
+    const man = this.manifest;
+    if (!man) return false;
+    if (type === "media") return !isExpired(man.media[String(id)], now);
+    if (type === "layout") return !isExpired(man.layouts[String(id)], now);
+    if (type === "playlist") {
+      const pl = man.playlists[String(id)];
+      return !pl || !pl.items.length || pl.items.some((it) => itemLive(man, it, now));
+    }
+    return true;
+  }
+
   playPlaylist(pl: Playlist, res: Resolution) {
     const sync = this.manifest!.player.sync;
-    let order = pl.shuffle && !sync ? shuffled(pl.items) : pl.items;
+    const liveItems = () => pl.items.filter((it) => itemLive(this.manifest!, it, this.api.now()));
+    let order = pl.shuffle && !sync ? shuffled(liveItems()) : liveItems();
     let idx = 0;
     const step = () => {
       let it: PlaylistItem;
       let elapsed = 0;
       let remaining: number;
+      if (order.some((x) => !itemLive(this.manifest!, x, this.api.now()))) { order = liveItems(); idx = 0; }
+      if (!order.length) { this.state.key = ""; setTimeout(() => this.tick(), 0); return; } // everything expired: re-resolve
       if (sync) {
         const pos = syncPosition(order, sync.epoch_ms, this.api.now());
         it = order[pos.index];
         elapsed = pos.elapsed;
         remaining = pos.remaining;
       } else {
-        if (idx >= order.length) { idx = 0; if (pl.shuffle) order = shuffled(pl.items); }
+        if (idx >= order.length) { idx = 0; order = pl.shuffle ? shuffled(liveItems()) : liveItems(); if (!order.length) { this.state.key = ""; setTimeout(() => this.tick(), 0); return; } }
         it = order[idx++];
         remaining = it.duration_ms;
       }

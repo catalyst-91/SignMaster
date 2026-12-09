@@ -2,7 +2,7 @@
 // cached data source payloads and fall back to defined text when no data is available.
 import { localTimeIn } from "./schedule";
 import { shuffled } from "./sequencer";
-import type { Layout, LayoutElement, Manifest, MediaEntry, Playlist, PlaylistItem } from "./types";
+import { isExpired, type Layout, type LayoutElement, type Manifest, type MediaEntry, type Playlist, type PlaylistItem } from "./types";
 import {
   analogClock, calendarWidget, countdownWidget, countupWidget, menuWidget, officeWidget, quoteWidget, radarWidget,
   slidesWidget, socialWidget, wayfindingWidget, youtubeId,
@@ -139,6 +139,7 @@ function mediaNode(ctx: RenderContext, mediaId: number | null | undefined, fit: 
   wrap.className = "sm-fill";
   const url = mediaId ? ctx.blobUrl(mediaId) : null;
   const entry = mediaId ? ctx.manifest().media[String(mediaId)] : undefined;
+  if (entry && isExpired(entry, ctx.now())) return { el: wrap }; // expired: leave the space empty
   if (!url || !entry) {
     wrap.className += " sm-missing";
     return { el: wrap };

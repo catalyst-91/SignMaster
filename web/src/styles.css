@@ -899,3 +899,11 @@ button.wall-tile:hover { outline: 2px solid #fff6; }
 .stack-gap { display: grid; gap: 12px; }
 @media (max-width: 760px) { .cond-card { grid-template-columns: 1fr; } .cond-actions { justify-content: flex-start; } }
 .occ.conditional { border-style: dashed; background-image: repeating-linear-gradient(135deg, transparent 0 8px, rgba(255,255,255,.18) 8px 12px); }
+
+/* Coming down soon */
+.ending-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; }
+.ending-cols h4 { margin: 0 0 8px; font-size: 14px; }
+.ending-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--rule); color: inherit; text-decoration: none; }
+.ending-row:hover b { text-decoration: underline; }
+.ending-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ending-row .muted { margin-left: auto; white-space: nowrap; font-size: 13px; }

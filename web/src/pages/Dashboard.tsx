@@ -23,6 +23,8 @@ export default function Dashboard() {
   const { data: players, reload: rp } = useApi<any[]>("/players");
   const { data: alerts, reload: ra } = useApi<any[]>("/alerts");
   const { data: deps } = useApi<any[]>("/deployments?limit=8");
+  const { can } = useAuth();
+  const { data: ending } = useApi<any>(can("content.read") ? "/content/expiring?days=14" : null);
   useEvents((m) => { if (m.type === "player_status" || m.type === "event") { reload(); rp(); ra(); } }, []);
   if (!ov) return null;
   return (
@@ -60,6 +62,45 @@ export default function Dashboard() {
           {deps?.map((d) => <div key={d.id} className="row" style={{ padding: "4px 0" }}><span className={`badge ${d.status === "active" ? "live" : d.status === "failed" ? "fault" : ""}`}>{d.status}</span><b>{d.player_name}</b><span className="muted">{d.note}</span><span className="muted" style={{ marginLeft: "auto" }}>{ago(d.created_at)}</span></div>)}
         </section>
       </div>
+      {ending && (ending.upcoming.length > 0 || ending.expired.some((x: any) => x.used_in.length) || ending.pending.length > 0) && <ComingDown r={ending} />}
     </>
+  );
+}
+
+const KIND_PATH: Record<string, (id: number) => string> = { media: () => "/media", layout: (id) => `/studio/${id}`, schedule: () => "/schedule", playlist: () => "/playlists" };
+const KIND_WORD: Record<string, string> = { media: "Media", layout: "Layout", schedule: "Schedule", playlist: "Playlist" };
+
+function when(at: string) {
+  const d = new Date(at.length === 10 ? at + "T23:59:59" : at);
+  const days = Math.round((d.getTime() - Date.now()) / 86400000);
+  if (days <= 0) return "today";
+  if (days === 1) return "tomorrow";
+  return `in ${days} days, ${d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}`;
+}
+
+function ComingDown({ r }: { r: any }) {
+  const stale = r.expired.filter((x: any) => x.used_in.length);
+  return (
+    <section className="panel" style={{ marginTop: 18 }}>
+      <div className="panel-head"><h3>Coming down soon</h3></div>
+      <div className="ending-cols">
+        {r.upcoming.length > 0 && <div>
+          <h4>Ending in the next two weeks</h4>
+          {r.upcoming.slice(0, 8).map((x: any) => <Link key={`${x.kind}${x.id}`} className="ending-row" to={KIND_PATH[x.kind](x.id)}>
+            <span className="badge">{KIND_WORD[x.kind]}</span><b>{x.name}</b><span className="muted">{when(x.at)}</span></Link>)}
+        </div>}
+        {stale.length > 0 && <div>
+          <h4>Expired but still in use</h4>
+          {stale.slice(0, 6).map((x: any) => <Link key={`${x.kind}${x.id}`} className="ending-row" to={KIND_PATH[x.kind](x.id)}>
+            <span className="badge fault">{KIND_WORD[x.kind]}</span><b>{x.name}</b><span className="muted">in {x.used_in.slice(0, 2).join(", ")}</span></Link>)}
+          <p className="muted small">Screens skip these. Remove them, or set a new date.</p>
+        </div>}
+        {r.pending.length > 0 && <div>
+          <h4>Waiting for approval</h4>
+          {r.pending.slice(0, 6).map((x: any) => <Link key={`${x.kind}${x.id}`} className="ending-row" to={KIND_PATH[x.kind](x.id)}>
+            <span className="badge tally">{KIND_WORD[x.kind]}</span><b>{x.name}</b></Link>)}
+        </div>}
+      </div>
+    </section>
   );
 }

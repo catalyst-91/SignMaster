@@ -40,11 +40,11 @@ export default function Studio() {
 
   useEffect(() => {
     get<any>(`/layouts/${id}`).then((l) => {
-      setMeta({ name: l.name, width: l.width, height: l.height, duration_ms: l.duration_ms, version: l.version, is_template: l.is_template, template_category: l.template_category, approval_status: l.approval_status });
+      setMeta({ name: l.name, width: l.width, height: l.height, duration_ms: l.duration_ms, version: l.version, is_template: l.is_template, template_category: l.template_category, approval_status: l.approval_status, expires_at: l.expires_at || null });
       const d = l.document || {};
       const loaded: Doc = { version: 1, background: d.background || { color: "#101820" }, elements: d.elements || [], ...(d.wall_guides ? { wall_guides: d.wall_guides } : {}) };
       setDocState(loaded);
-      savedJson.current = JSON.stringify({ d: loaded, m: [l.name, l.width, l.height, l.duration_ms, l.is_template, l.template_category] });
+      savedJson.current = JSON.stringify({ d: loaded, m: [l.name, l.width, l.height, l.duration_ms, l.is_template, l.template_category, l.expires_at || null] });
     }).catch((e) => toast(e.message, "error"));
   }, [id]);
   useEffect(() => {
@@ -75,14 +75,14 @@ export default function Studio() {
   // ------------------------------------------------------------------ autosave
   const savedJson = useRef("");
   const [saveState, setSaveState] = useState<"saved" | "pending" | "saving" | "error" | "conflict">("saved");
-  const curJson = doc && meta ? JSON.stringify({ d: doc, m: [meta.name, meta.width, meta.height, meta.duration_ms, meta.is_template, meta.template_category] }) : "";
+  const curJson = doc && meta ? JSON.stringify({ d: doc, m: [meta.name, meta.width, meta.height, meta.duration_ms, meta.is_template, meta.template_category, meta.expires_at || null] }) : "";
   const save = useCallback(async (overwrite = false) => {
     if (!doc || !meta || !write) return;
     setSaveState("saving");
     const json = curJson;
     const thumbnail = await drawThumbnail(doc, meta.width, meta.height, dataRef.current.media);
     try {
-      const r: any = await put(`/layouts/${id}`, { name: meta.name, width: meta.width, height: meta.height, duration_ms: meta.duration_ms, document: doc, is_template: !!meta.is_template, template_category: meta.template_category || null, thumbnail },
+      const r: any = await put(`/layouts/${id}`, { name: meta.name, width: meta.width, height: meta.height, duration_ms: meta.duration_ms, document: doc, is_template: !!meta.is_template, template_category: meta.template_category || null, expires_at: meta.expires_at || null, thumbnail },
         overwrite ? undefined : { "If-Match": String(meta.version) });
       savedJson.current = json;
       setMeta((m: any) => ({ ...m, version: r.version, approval_status: r.approval_status }));
