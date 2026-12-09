@@ -43,6 +43,13 @@ on this repository, not as public issues.
 - Device endpoints accept cross-origin requests (packaged players run from `file://` and similar
   origins) but never with cookies, so a web page can't act as a signed-in dashboard user.
 
+**Sharing downloads between players** (off unless turned on for a site) opens a read-only port
+(8788 by default) on Windows and Linux players. It serves only files already in that player's
+cache, by SHA-256, and only to requests carrying the site's key, which the server gives to players
+at that site. It's plain HTTP on the local network: files are checked against their SHA-256 when
+they arrive, but anyone who can watch the network could see the content, as with any LAN traffic.
+Set `"peer_sharing": false` in `player.json` to stop a player from ever serving files.
+
 **API keys** are stored hashed, are scoped to permissions, and can be revoked.
 
 **Condition links** (for switches and sensors) work without signing in, so the link itself is the

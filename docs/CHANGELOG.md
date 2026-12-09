@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Sharing downloads between players.** Turn it on for a site and Windows and Linux players pass
+  new content to each other over the local network, so each file comes over the internet once.
+  Peers need the site's key, every file is still checked against its SHA-256, and anything a peer
+  can't provide comes from the server. The Sites page shows how much came over the local network.
 - **Conditional content.** Schedules can play only while a condition is true (or false): the
   weather (rain, snow, storms, sunshine, temperature, wind, humidity, chance of rain), a value in
   any data source, a switch turned on from the dashboard or by a private link, or a sensor reading

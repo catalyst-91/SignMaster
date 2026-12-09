@@ -30,6 +30,7 @@ from ..models import (
 from ..security import token_hash
 
 log = logging.getLogger("signmaster.device")
+from .. import peers
 from ..conditions import states as condition_states
 
 router = APIRouter(prefix="/device", tags=["device"])
@@ -113,6 +114,7 @@ class HeartbeatIn(BaseModel):
     # not_playing_reason, playback_errors, last_error (see health.py)
     health: dict[str, Any] | None = None
     audio: dict[str, Any] | None = None  # requested/applied output and method
+    peer: dict[str, Any] | None = None  # LAN addresses and port this player shares its cache on
 
 
 @router.post("/heartbeat")
@@ -120,8 +122,9 @@ def heartbeat(body: HeartbeatIn, request: Request, player: Player = Depends(curr
     now = datetime.now(timezone.utc)
     was_online = (player.status or {}).get("online", False)
     st = dict(player.status or {})
-    st.update({k: v for k, v in body.model_dump(exclude={"capabilities", "app_version", "os_version"}).items()
+    st.update({k: v for k, v in body.model_dump(exclude={"capabilities", "app_version", "os_version", "peer"}).items()
                if v is not None})
+    st["peer"] = peers.clean_report(body.peer)
     st["online"] = True
     issues = health.apply(db, player, st)
     st["health_issues"] = issues
@@ -179,7 +182,8 @@ def heartbeat(body: HeartbeatIn, request: Request, player: Player = Depends(curr
             "player_version": player_bundle_version(),
             "commands": [{"id": c.id, "command": c.command, "payload": c.payload} for c in pending],
             "emergency": active_broadcasts_for(db, player),
-            "conditions": condition_states(db)}
+            "conditions": condition_states(db),
+            "sharing": peers.for_player(db, player)}
 
 
 class PlaybackEventIn(BaseModel):

@@ -202,6 +202,32 @@ wall**, but a screen wall keeps all of the settings together and in step.
 player with `--span`. Choose **One player, several outputs**. The layout is stretched across the
 combined desktop.
 
+## Sharing downloads between players at a site
+
+At a site with many screens and a slow internet link, players can pass new content to each other
+over the local network, so each file comes over the internet only once.
+
+1. Open **Operate → Sites and groups**, edit the site and tick **Players here share downloads
+   with each other**.
+2. Windows and Linux players at the site start sharing within a minute. On Windows, the first
+   time, Windows may ask whether to allow Signmaster Player on private networks: allow it (an
+   administrator may need to). Other players use what they share.
+3. The site's row shows how many players are sharing and how much content came over the local
+   network.
+
+Only Windows and Linux players can share and fetch from each other today; other players keep
+downloading from the server. Every file is still checked against its SHA-256 before it's used,
+and anything a player can't get locally comes from the server, so a switched-off or busy player
+never stops an update.
+
+**Firewall and port.** Players share on TCP port 8788. To use another port, or to stop a player
+from sharing, add `"peer_port": 9000` or `"peer_sharing": false` to its `player.json`. On Windows,
+an administrator can allow the port in advance:
+
+```bash
+netsh advfirewall firewall add rule name="Signmaster Player sharing" dir=in action=allow protocol=TCP localport=8788 profile=private
+```
+
 ## Audio: HDMI or the audio jack
 
 **Players → (player) → Playback → Audio output**: Device default, HDMI, Audio jack (3.5 mm),
