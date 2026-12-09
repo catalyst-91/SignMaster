@@ -108,8 +108,10 @@ re-make them after the app changes.
 
 - **Wayfinding**: enter destinations once per site and each screen's position and facing. Arrows
   point the right way on every screen automatically.
-- **Video walls**: one player driving several outputs, or several players each showing their own
-  tile with bezel compensation.
+- **Screen walls and video walls**: join several screens into one picture, like fast-food menu
+  boards. Pick an arrangement, choose which player is in each spot, and design one layout in the
+  Studio with each screen outlined. Screens change in step, with frame-gap compensation. One player
+  can also drive several outputs.
 - **Audio output**: choose HDMI, the 3.5 mm jack, optical or USB per player, or mute it.
 - **Health feedback**: players report low storage, dropped frames, stalled or failed playback,
   memory pressure and download failures, which raise and clear alerts on their own.

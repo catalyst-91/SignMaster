@@ -861,3 +861,26 @@ input[type=range] { width: auto; height: auto; }
 .kind-pick button { font: inherit; color: var(--text); text-align: left; background: var(--panel-dim); border: 1.5px solid var(--rule); border-radius: var(--radius-m); padding: 14px; cursor: pointer; display: grid; gap: 4px; justify-items: start; }
 .kind-pick button:hover { border-color: var(--info); background: var(--panel); }
 @media (max-width: 700px) { .notify-card { grid-template-columns: auto 1fr; } .notify-actions { grid-column: 1 / -1; justify-content: flex-start; } .kind-pick { grid-template-columns: 1fr; } }
+
+/* Screen walls */
+.wall-list { display: grid; gap: 14px; }
+.wall-card { display: grid; grid-template-columns: minmax(180px, 320px) 1fr; gap: 22px; align-items: center; }
+.wall-card h2 { margin: 0 0 4px; }
+.wall-pic { display: grid; width: 100%; max-height: 340px; padding: 10px; border-radius: var(--radius-m); background: var(--berry); box-sizing: border-box; }
+.wall-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 0;
+  border: 0; border-radius: 6px; background: #3e3c8a; color: #d9d7ff; font: inherit; font-size: 12px; padding: 4px; text-align: center; }
+.wall-tile.set { background: var(--accent); color: var(--accent-ink); }
+button.wall-tile { cursor: pointer; }
+button.wall-tile:hover { outline: 2px solid #fff6; }
+.wall-tile.active { outline: 3px solid #fff; outline-offset: 2px; }
+.wall-tile:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.wall-num { font-family: var(--head); font-size: 22px; font-weight: 700; line-height: 1; }
+.wall-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.wall-tile .dot { position: absolute; top: 6px; right: 6px; }
+.wall-editor .stack { display: grid; gap: 12px; align-content: start; }
+.wall-editor { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+@media (max-width: 760px) { .wall-card, .wall-editor { grid-template-columns: 1fr; } }
+.wall-guides { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.wall-guide { position: absolute; box-sizing: border-box; border: calc(2px * var(--s)) dashed rgba(255, 201, 60, .85); }
+.wall-guide span { position: absolute; top: 6px; left: 6px; transform-origin: top left; background: #ffc93c; color: #2b1d00; font: 600 12px/1 var(--body, sans-serif); padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+.wall-bezel { position: absolute; background: repeating-linear-gradient(45deg, rgba(43, 42, 107, .55) 0 10px, rgba(43, 42, 107, .25) 10px 20px); }

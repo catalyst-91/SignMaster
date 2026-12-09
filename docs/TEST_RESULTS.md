@@ -1,22 +1,22 @@
 # Test results
 
-Last full run: 8 December 2026, on Linux (Python 3.13, Node.js 22, Chromium from Playwright), from
+Last full run: 8 December 2026 (server, player, dashboard and dashboard end-to-end suites re-run 9 December 2026), on Linux (Python 3.13, Node.js 22, Chromium from Playwright), from
 a source checkout. Every number below comes from a run; nothing here was estimated.
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **155 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **158 passed**, 0 failed |
 | Player unit tests | `cd player && npm test` | **19 passed**, 0 failed |
 | Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
 | Electron native helpers and updater | `cd platforms/electron && npm test` | **10 passed**, 0 failed |
 | Player end to end | `node e2e/player.e2e.mjs` | **7 of 7 checks passed** |
-| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **13 of 13 checks passed** |
+| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **14 of 14 checks passed** |
 | Template text fit | `node tools/fit_template_text.mjs --check` | 1008 text elements in 243 templates, 0 overflowing |
 
 ## What the suites cover
 
-**Server, 155 tests**
+**Server, 158 tests**
 
 | File | Tests | Covers |
 |---|---|---|
@@ -38,6 +38,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_secrets.py` | 5 | Credentials encrypted at rest (AES-256-GCM), key file permissions, wrong-key handling, migration of existing rows |
 | `test_security.py` | 7 | Argon2id, pairing code alphabet and normalisation, password policy, roles, client address behind trusted proxies |
 | `test_token_renewal.py` | 5 | Instagram and LinkedIn token renewal timing, retries and error reporting (recorded responses) |
+| `test_walls.py` | 3 | Screen walls: each player's tile, orientation and sync group in its manifest, the wall's player group, wall-sized layout with screen guides, screen numbers sent to each player, removing a screen and deleting the wall clear the settings, positions outside the wall, a player used twice or already in another wall |
 | `test_updates.py` | 18 | Release check, SHA-256 verified downloads, refusing releases without checksums, Windows scheduled-task install, Ubuntu updater switch-over and rollback (code and database), player update commands, update window, the Updates API |
 
 **Player, 19 tests:** fallback and screensaver choice, quote rotation, shared schedule test
@@ -50,10 +51,10 @@ SHA-256 against Node's crypto, widget rendering, menu prices matched from a till
 checksum verification, the silent Windows installer, AppImage replacement and relaunch, and
 leaving the installed copy alone when a download is tampered with.
 
-**Dashboard end to end, 11 checks** (a real server and Chromium): first-run setup, every page
+**Dashboard end to end, 14 checks** (a real server and Chromium): first-run setup, every page
 opens without errors, sign out and in, pairing a screen, media upload, template to Studio,
 scheduling to a screen, an emergency message reaching the screen and clearing, the QR tool, the
-Updates tab, a saved integration secret never reaching the browser, adding an email alert channel (and the test explaining that no email server is set up), and turning on two-factor sign-in then signing in with a code.
+Updates tab, a saved integration secret never reaching the browser, adding an email alert channel (and the test explaining that no email server is set up), setting up a screen wall and opening its wall-sized layout with screen guides in the Studio, and turning on two-factor sign-in then signing in with a code.
 
 **Not tested here:** automatic updates against a real published release (none exists yet), the
 Windows installer path on Windows, the Ubuntu updater on a real Ubuntu host with systemd, and

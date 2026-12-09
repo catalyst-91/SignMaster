@@ -24,6 +24,7 @@ import System from "./pages/System";
 import Broadcasts from "./pages/Broadcasts";
 import QrTool from "./pages/QrTool";
 import Notifications from "./pages/Notifications";
+import Walls from "./pages/Walls";
 
 // 24px outline icons (stroke = currentColor), one per section.
 const ICON: Record<string, string> = {
@@ -31,6 +32,7 @@ const ICON: Record<string, string> = {
   "/monitoring": "M3 5h8v6H3zM13 5h8v6h-8zM3 13h8v6H3zM13 13h8v6h-8z",
   "/players": "M7 4h10a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM10 17h4M9 8h6",
   "/displays": "M3 5h18v11H3zM9 20h6M12 16v4",
+  "/walls": "M3 6h5v12H3zM9.5 6h5v12h-5zM16 6h5v12h-5z",
   "/sites": "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   "/media": "M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9.5a1.5 1.5 0 1 0 0-.01",
   "/studio": "M4 20l4-1 11-11-3-3L5 16zM14 7l3 3",
@@ -57,7 +59,7 @@ function useTheme(): [string, () => void] {
 
 const NAV: { group: string; items: { to: string; label: string; perm?: string }[] }[] = [
   { group: "Operate", items: [{ to: "/", label: "Dashboard" }, { to: "/monitoring", label: "Monitoring wall" }, { to: "/players", label: "Players" },
-    { to: "/displays", label: "Displays" }, { to: "/sites", label: "Sites and groups" }] },
+    { to: "/displays", label: "Displays" }, { to: "/walls", label: "Screen walls" }, { to: "/sites", label: "Sites and groups" }] },
   { group: "Content", items: [{ to: "/media", label: "Media library" }, { to: "/studio", label: "Studio" }, { to: "/playlists", label: "Playlists" },
     { to: "/schedule", label: "Schedule" }, { to: "/campaigns", label: "Campaigns" }, { to: "/qr", label: "QR codes" }] },
   { group: "Respond", items: [{ to: "/emergency", label: "Emergency messages" }] },
@@ -116,6 +118,7 @@ export default function App() {
               <Route path="/users" element={<Users />} />
               <Route path="/integrations" element={<Integrations />} />
               <Route path="/notifications" element={<Notifications />} />
+              <Route path="/walls" element={<Walls />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/system" element={<System />} />
               <Route path="/emergency" element={<Broadcasts />} />

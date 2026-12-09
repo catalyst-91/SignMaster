@@ -755,7 +755,7 @@ class PlayerApp {
         case "reload": await ack(); location.reload(); return;
         case "reboot": await ack(); await this.platform.reboot(); return;
         case "sync_now": this.sync(); break;
-        case "identify": this.identify(); break;
+        case "identify": this.identify(typeof c.payload?.text === "string" ? c.payload.text : undefined); break;
         case "set_volume": if (this.manifest) this.manifest.player.volume = Number(c.payload?.volume ?? 100); break;
         case "clear_cache":
           await ack();
@@ -800,8 +800,8 @@ class PlayerApp {
     setTimeout(() => location.reload(), 2000);
   }
 
-  identify() {
-    const el = h("div", "sm-identify", this.manifest?.player.name || "SIGNMASTER");
+  identify(text?: string) {
+    const el = h("div", "sm-identify", (text || this.manifest?.player.name || "SIGNMASTER").slice(0, 120));
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 15000);
   }

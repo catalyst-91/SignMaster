@@ -5,7 +5,7 @@ import { useAuth } from "../auth";
 import { Modal, useAction, useToast } from "../ui";
 import { buildElement, renderLayout, type Widget } from "../../../player/src/renderer";
 import "../../../player/src/renderer.css";
-import { CATALOG, compatibility, type Doc, type El, uid } from "./catalog";
+import { CATALOG, compatibility, type Doc, type El, type WallGuides, uid } from "./catalog";
 import { Inspector } from "./Inspector";
 import { drawThumbnail, makeContext, type StudioData } from "./runtime";
 import { PRESETS } from "../pages/StudioList";
@@ -42,8 +42,9 @@ export default function Studio() {
     get<any>(`/layouts/${id}`).then((l) => {
       setMeta({ name: l.name, width: l.width, height: l.height, duration_ms: l.duration_ms, version: l.version, is_template: l.is_template, template_category: l.template_category, approval_status: l.approval_status });
       const d = l.document || {};
-      setDocState({ version: 1, background: d.background || { color: "#101820" }, elements: d.elements || [] });
-      savedJson.current = JSON.stringify({ d: { version: 1, background: d.background || { color: "#101820" }, elements: d.elements || [] }, m: [l.name, l.width, l.height, l.duration_ms, l.is_template, l.template_category] });
+      const loaded: Doc = { version: 1, background: d.background || { color: "#101820" }, elements: d.elements || [], ...(d.wall_guides ? { wall_guides: d.wall_guides } : {}) };
+      setDocState(loaded);
+      savedJson.current = JSON.stringify({ d: loaded, m: [l.name, l.width, l.height, l.duration_ms, l.is_template, l.template_category] });
     }).catch((e) => toast(e.message, "error"));
   }, [id]);
   useEffect(() => {
@@ -368,6 +369,7 @@ export default function Studio() {
                 <span className="h h-rot" onPointerDown={(e) => onPointerDown(e, single, "rotate")} title="Rotate (Shift snaps to 15°)" />
               </div>)}
             {selected.length > 1 && <div className="st-multi" style={{ ...boxStyle(bbox(selected)), ["--s" as any]: 1 / scale }} />}
+            {doc.wall_guides && <WallGuideLines g={doc.wall_guides} w={meta.width} h={meta.height} scale={scale} />}
             {guides.map((g, i) => <div key={i} className={`guide ${g.axis}`} style={g.axis === "x" ? { left: g.at, ["--s" as any]: 1 / scale } : { top: g.at, ["--s" as any]: 1 / scale }} />)}
             {marquee && <div className="marquee" style={{ ...boxStyle(marquee), ["--s" as any]: 1 / scale }} />}
           </div>
@@ -575,4 +577,19 @@ const ICONS: Record<string, string> = {
 };
 function ElementIcon({ k }: { k: string }) {
   return <svg className="el-icon" viewBox="0 0 24 24" aria-hidden><path d={ICONS[k] || ICONS.rect} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+
+/** Where each screen of a screen wall starts and ends, and the strips hidden behind the frames. */
+function WallGuideLines({ g, w, h, scale }: { g: WallGuides; w: number; h: number; scale: number }) {
+  // Only draw when the layout is still the wall's size: after a resize the lines would mislead.
+  if (w !== g.cols * g.screen_w + (g.cols - 1) * g.bezel_h_px || h !== g.rows * g.screen_h + (g.rows - 1) * g.bezel_v_px) return null;
+  const cells = [];
+  for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
+    cells.push(<div key={`${r}-${c}`} className="wall-guide" style={{ left: c * (g.screen_w + g.bezel_h_px), top: r * (g.screen_h + g.bezel_v_px), width: g.screen_w, height: g.screen_h, ["--s" as any]: 1 / scale }}>
+      <span style={{ transform: `scale(${1 / scale})` }}>Screen {r * g.cols + c + 1}</span></div>);
+  }
+  const gaps = [];
+  for (let c = 1; c < g.cols && g.bezel_h_px; c++) gaps.push(<div key={`v${c}`} className="wall-bezel" style={{ left: c * (g.screen_w + g.bezel_h_px) - g.bezel_h_px, top: 0, width: g.bezel_h_px, height: h }} />);
+  for (let r = 1; r < g.rows && g.bezel_v_px; r++) gaps.push(<div key={`h${r}`} className="wall-bezel" style={{ top: r * (g.screen_h + g.bezel_v_px) - g.bezel_v_px, left: 0, height: g.bezel_v_px, width: w }} />);
+  return <div className="wall-guides" aria-hidden>{gaps}{cells}</div>;
 }
