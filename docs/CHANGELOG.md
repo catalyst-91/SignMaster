@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Menu prices from your till.** New point-of-sale data sources for Square, Shopify and
+  Lightspeed Retail (X-Series). A menu can take its whole item list from the till, or keep its own
+  design and take only prices and sold-out items, matched by name or SKU.
 - **Notifications.** Send alerts by email, to a Microsoft Teams or Slack channel, or by text
   message (Twilio) when a screen has been offline for a set number of minutes (and again when it's
   back), when a player health alert opens, when an emergency message goes out or is cleared, or

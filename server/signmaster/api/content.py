@@ -419,7 +419,9 @@ def _validate_ds(body: DataSourceIn) -> None:
             "ms_graph": ["tenant_id", "client_id", "client_secret", "path"],
             "salesforce": ["my_domain", "client_id", "client_secret", "soql"],
             "instagram": ["access_token"], "instagram_business": ["ig_user_id", "access_token"],
-            "linkedin": ["organization_id", "access_token"], "x": ["username", "bearer_token"]}.get(body.kind, [])
+            "linkedin": ["organization_id", "access_token"], "x": ["username", "bearer_token"],
+            "square": ["access_token"], "shopify": ["shop", "access_token"],
+            "lightspeed": ["domain_prefix", "access_token"]}.get(body.kind, [])
     if body.kind == "youtube" and not any(body.config.get(k) for k in ("channel_id", "playlist_id", "handle")):
         raise HTTPException(422, "config requires a channel_id, playlist_id or handle")
     if body.kind == "youtube" and body.config.get("handle") and not body.config.get("api_key"):

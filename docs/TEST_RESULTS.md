@@ -5,8 +5,8 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **150 passed**, 0 failed |
-| Player unit tests | `cd player && npm test` | **18 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **155 passed**, 0 failed |
+| Player unit tests | `cd player && npm test` | **19 passed**, 0 failed |
 | Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
 | Electron native helpers and updater | `cd platforms/electron && npm test` | **10 passed**, 0 failed |
@@ -16,7 +16,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 
 ## What the suites cover
 
-**Server, 150 tests**
+**Server, 155 tests**
 
 | File | Tests | Covers |
 |---|---|---|
@@ -32,6 +32,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_notify.py` | 8 | Channel validation and secret masking, Slack, Teams card, Twilio SMS and SMTP email payloads, failures logged rather than raised, offline after N minutes once per outage and back-online notices, site filtering, daily summary timing, disabled channels and permissions |
 | `test_options_health_emergency.py` | 6 | Fallback, screensaver, health alerts, emergency broadcasts, new widget types, touch action validation |
 | `test_pairing.py` | 7 | Pairing codes, claim, polling secret, enrolment keys, rate limits |
+| `test_pos.py` | 5 | Square catalogue (categories, variations, per-location sold out and availability, pagination), Shopify GraphQL (inventory policy, store address validation), Lightspeed Retail (tax-inclusive prices, outlet stock, paging), POS data sources through the API with masked tokens |
 | `test_recommend.py` | 9 | Template library validity (243 templates), recommendations, reasons that don't repeat the chosen filters, text size rule, design check, contrast, QR tool, device CORS |
 | `test_schedule_engine.py` | 10 | Priorities, dayparts, overnight windows, holidays, time zones |
 | `test_secrets.py` | 5 | Credentials encrypted at rest (AES-256-GCM), key file permissions, wrong-key handling, migration of existing rows |
@@ -39,9 +40,9 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_token_renewal.py` | 5 | Instagram and LinkedIn token renewal timing, retries and error reporting (recorded responses) |
 | `test_updates.py` | 18 | Release check, SHA-256 verified downloads, refusing releases without checksums, Windows scheduled-task install, Ubuntu updater switch-over and rollback (code and database), player update commands, update window, the Updates API |
 
-**Player, 18 tests:** fallback and screensaver choice, quote rotation, shared schedule test
+**Player, 19 tests:** fallback and screensaver choice, quote rotation, shared schedule test
 vectors (also run by the server, so both sides agree), Brisbane local time, sync position,
-SHA-256 against Node's crypto, widget rendering.
+SHA-256 against Node's crypto, widget rendering, menu prices matched from a till.
 
 **Dashboard, 5 tests:** QR code payloads for links, Wi-Fi, contacts, email, phone and SMS.
 

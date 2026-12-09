@@ -16,14 +16,15 @@ import feedparser
 import httpx
 from sqlalchemy.orm import Session
 
-from . import integrations
+from . import integrations, pos
 from .models import DataSource
 
 log = logging.getLogger("signmaster.datasources")
 
 USER_AGENT = "SIGNMASTER/0.1 (+self-hosted digital signage)"
 KINDS = ("rss", "weather", "json_url", "google_sheet", "push", "powerbi", "quotes",
-         "ical", "ms_graph", "salesforce", "instagram", "instagram_business", "linkedin", "x", "youtube")
+         "ical", "ms_graph", "salesforce", "instagram", "instagram_business", "linkedin", "x", "youtube",
+         "square", "shopify", "lightspeed")
 
 WMO_CODES = {
     0: "Clear", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Rime fog",
@@ -146,6 +147,8 @@ def fetch(ds: DataSource) -> Any:
     if ds.kind == "quotes":
         # organisation's own quote list, entered in the dashboard: [{"text", "author"}]
         return {"items": [q for q in cfg.get("quotes", []) if isinstance(q, dict) and q.get("text")]}
+    if ds.kind in pos.FETCHERS:
+        return pos.FETCHERS[ds.kind](cfg)
     if ds.kind in integrations.FETCHERS:
         return integrations.FETCHERS[ds.kind](cfg)
     raise ValueError(f"unknown data source kind {ds.kind}")

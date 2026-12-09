@@ -49,6 +49,20 @@ sources**, then set the menu element's data source to that sheet. Columns named 
 automatically; write `no` or `sold out` under `available` to show an item as sold out. Updates reach screens within a few
 minutes.
 
+**Prices from your till.** Connect **Square**, **Shopify** or **Lightspeed Retail (X-Series)**
+under **Integrations → Data sources → Point of sale**, then pick it as the menu element's data
+source. Under **Use it for**, choose:
+
+- **The whole menu**: every item comes from the till, grouped by its category.
+- **Prices and sold-out only, keep my items**: your own wording, order and photos stay; prices and
+  sold-out come from the till. Items are matched by name. Where your board says "Large latte" and
+  the till says "Latte (Large)", type the till's name or SKU in the item's **Till name or SKU**
+  box.
+
+When something sells out at the till, it shows as sold out (or disappears, if you untick **Keep
+sold-out items visible**) at the next refresh. Set the data source's refresh time to a minute or
+two for busy counters.
+
 ## Touch screens
 
 In the Studio, select an element and open the **Touch** section. A tap can:
