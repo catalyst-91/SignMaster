@@ -1090,3 +1090,13 @@ body.phone-body { background: var(--ink); }
 .qr-bar.on { background: var(--hover); border-radius: 3px 3px 0 0; }
 .qr-bars-axis { display: flex; justify-content: space-between; gap: 6px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) { .qr-link-list > li { grid-template-columns: 1fr; } .qr-link-actions { justify-content: flex-start; max-width: none; } }
+
+/* What's new / update available (after signing in) */
+.wn { max-height: min(62vh, 560px); overflow-y: auto; }
+.wn-lead { margin-top: 0; }
+.wn h3 { font-size: 15px; margin: 16px 0 4px; }
+.wn-list { margin: 6px 0 0; padding-left: 20px; }
+.wn-list li { margin: 0 0 8px; line-height: 1.5; }
+.wn code { font-size: .92em; padding: 1px 4px; border-radius: 4px; background: var(--hover); }
+.wn-update.boxed { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--rule); }
+.wn details summary { cursor: pointer; margin: 6px 0; }

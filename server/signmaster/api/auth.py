@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -466,3 +467,39 @@ def my_sessions(actor: Actor = Depends(current_actor), db: Session = Depends(get
                                                 UserSession.expires_at > datetime.now(timezone.utc)))
     return [{"id": s.id, "created_at": s.created_at.isoformat(), "last_seen_at": s.last_seen_at.isoformat(),
              "ip": s.ip, "user_agent": s.user_agent} for s in rows]
+
+
+@router.get("/whats-new")
+def whats_new(actor: Actor = Depends(current_actor), db: Session = Depends(get_db)):
+    """For the pop-up after signing in: changes since this person last looked, and (for admins) a
+    waiting or just-finished server update."""
+    from .. import __version__, updates, whatsnew
+    out: dict[str, Any] = {"current": __version__, "sections": [], "update": None}
+    if actor.user is not None:
+        out["sections"] = whatsnew.unseen(actor.user.seen_version, __version__)
+    if actor.can("system.manage"):
+        st = updates.load_state()
+        inst = st.get("install") or {}
+        if st.get("available") or inst.get("status") == "failed":
+            kind = updates.install_kind()
+            p = updates.prefs(db)
+            out["update"] = {
+                "available": bool(st.get("available")), "latest": st.get("latest"),
+                "notes": whatsnew.release_notes(st.get("latest")) or st.get("notes") or "",
+                "html_url": st.get("html_url"), "published_at": st.get("published_at"),
+                "auto": p.get("server") == "auto" and updates.can_self_install(kind),
+                "window": [p.get("window_start", 2), p.get("window_end", 5)],
+                "can_self_install": updates.can_self_install(kind), "manual_command": updates.manual_instructions(kind),
+                "failed": inst.get("error") if inst.get("status") == "failed" else None,
+            }
+    return out
+
+
+@router.post("/whats-new/seen")
+def whats_new_seen(actor: Actor = Depends(current_actor), db: Session = Depends(get_db)):
+    from .. import __version__
+    if actor.user is not None:
+        user = db.get(User, actor.user.id)
+        user.seen_version = __version__
+        db.commit()
+    return {"ok": True}

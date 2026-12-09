@@ -26,6 +26,11 @@ from sqlalchemy.types import TypeDecorator
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
+def _running_version() -> str:
+    from . import __version__
+    return __version__
+
+
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -133,6 +138,8 @@ class User(Base):
     mfa_recovery: Mapped[list | None] = mapped_column(JSON, nullable=True)  # sha256 of unused recovery codes
     mfa_last_step: Mapped[int | None] = mapped_column(Integer, nullable=True)  # replay protection
     sso_subject: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    # last version this person saw What's new for; new accounts start at the running version
+    seen_version: Mapped[str | None] = mapped_column(String(40), nullable=True, default=lambda: _running_version())
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
     last_login_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
 

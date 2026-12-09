@@ -5,18 +5,18 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **186 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **189 passed**, 0 failed |
 | Player unit tests | `cd player && npm test` | **22 passed**, 0 failed |
 | Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
 | Electron native helpers and updater | `cd platforms/electron && npm test` | **12 passed**, 0 failed |
 | Player end to end | `node e2e/player.e2e.mjs` | **7 of 7 checks passed** |
-| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **23 of 23 checks passed** |
+| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **24 of 24 checks passed** |
 | Template text fit | `node tools/fit_template_text.mjs --check` | 1008 text elements in 243 templates, 0 overflowing |
 
 ## What the suites cover
 
-**Server, 186 tests**
+**Server, 189 tests**
 
 | File | Tests | Covers |
 |---|---|---|
@@ -47,6 +47,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_security.py` | 7 | Argon2id, pairing code alphabet and normalisation, password policy, roles, client address behind trusted proxies |
 | `test_show_now.py` | 2 | Show something now: the takeover in the manifest and now playing, beating the schedule, other screens unaffected, back to the schedule when time is up, stopping early, finished takeovers tidied, checks on screens, length and content |
 | `test_token_renewal.py` | 5 | Instagram and LinkedIn token renewal timing, retries and error reporting (recorded responses) |
+| `test_whats_new.py` | 3 | What's new: the shipped changelog matches docs, unseen releases picked by version (several at once, none when up to date, the running version for people with nothing recorded, local build suffixes), the pop-up data for admins and others, new accounts not shown their starting version, marking it seen |
 | `test_walls.py` | 3 | Screen walls: each player's tile, orientation and sync group in its manifest, the wall's player group, wall-sized layout with screen guides, screen numbers sent to each player, removing a screen and deleting the wall clear the settings, positions outside the wall, a player used twice or already in another wall |
 | `test_trash.py` | 2 | Recently deleted: deleted playlists and media leave lists and screens but schedules stay, restoring brings everything back, editors can restore but only admins delete for good, the 30-day clean-up, shared media files kept until the last copy goes |
 | `test_updates.py` | 18 | Release check, SHA-256 verified downloads, refusing releases without checksums, Windows scheduled-task install, Ubuntu updater switch-over and rollback (code and database), player update commands, update window, the Updates API |
@@ -61,10 +62,10 @@ SHA-256 against Node's crypto, widget rendering, menu prices matched from a till
 checksum verification, the silent Windows installer, AppImage replacement and relaunch, and
 leaving the installed copy alone when a download is tampered with.
 
-**Dashboard end to end, 23 checks** (a real server and Chromium): first-run setup, every page
+**Dashboard end to end, 24 checks** (a real server and Chromium): first-run setup, every page
 opens without errors, sign out and in, pairing a screen, media upload, template to Studio,
 scheduling to a screen, an emergency message reaching the screen and clearing, the QR tool, the
-Updates tab, a saved integration secret never reaching the browser, adding an email alert channel (and the test explaining that no email server is set up), giving a layout an end date in the Studio and seeing it under Coming down soon, adding a switch condition (its private link shown once and working without signing in), setting up a screen wall and opening its wall-sized layout with screen guides in the Studio, turning on two-factor sign-in then signing in with a code, writing help (off without a key, then suggestions put into a text box; the two writing-help requests are answered by the test because Anthropic isn't reachable from it), Show something now taking over a screen and handing back to the schedule, deleting a playlist and restoring it from Recently deleted, quick search with Ctrl+K opening a screen and a page, a preview link opened signed out in a separate browser with feedback appearing back in the Studio, a QR code that counts scans (short link made, one real scan followed, counted and shown per day), and the phone view on an emulated iPhone 13 (signing in, the home-screen manifest, sending an emergency message that reaches the screen, and clearing it).
+Updates tab, a saved integration secret never reaching the browser, adding an email alert channel (and the test explaining that no email server is set up), giving a layout an end date in the Studio and seeing it under Coming down soon, adding a switch condition (its private link shown once and working without signing in), setting up a screen wall and opening its wall-sized layout with screen guides in the Studio, turning on two-factor sign-in then signing in with a code, writing help (off without a key, then suggestions put into a text box; the two writing-help requests are answered by the test because Anthropic isn't reachable from it), Show something now taking over a screen and handing back to the schedule, deleting a playlist and restoring it from Recently deleted, quick search with Ctrl+K opening a screen and a page, a preview link opened signed out in a separate browser with feedback appearing back in the Studio, a QR code that counts scans (short link made, one real scan followed, counted and shown per day), the pop-up after signing in (what's new and an update waiting, with the server's answer supplied by the test; closing it marks it seen), and the phone view on an emulated iPhone 13 (signing in, the home-screen manifest, sending an emergency message that reaches the screen, and clearing it).
 
 **Not tested here:** automatic updates against a real published release (none exists yet), the
 Windows installer path on Windows, the Ubuntu updater on a real Ubuntu host with systemd, and

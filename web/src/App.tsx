@@ -30,6 +30,7 @@ import Walls from "./pages/Walls";
 import Conditions from "./pages/Conditions";
 import Trash from "./pages/Trash";
 import QuickSearch from "./QuickSearch";
+import WhatsNew from "./WhatsNew";
 
 // 24px outline icons (stroke = currentColor), one per section.
 const ICON: Record<string, string> = {
@@ -112,6 +113,7 @@ export default function App() {
         </aside>
         <div className="main">
           <TopBar me={me} onLogout={logout} />
+          <WhatsNew userId={me.user.id} />
           <QuickSearch pages={NAV.flatMap((g) => g.items).filter((i) => !i.perm || can(i.perm))} />
           <main className="content">
             <Routes key={loc.search}>

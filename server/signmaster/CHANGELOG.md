@@ -1,0 +1,138 @@
+# Changelog
+
+## Unreleased
+
+- **Show something now.** Put a design, playlist or file on chosen screens for 15 minutes to 2
+  hours, from **Displays** or the phone view. Screens go back to their schedule by themselves when
+  the time is up, even offline. Emergency messages still take priority.
+- **Recently deleted.** Deleted media, layouts and playlists are kept for 30 days under
+  **Content → Recently deleted**. Restore one and it goes straight back into the playlists and
+  schedules that used it. Admins can delete items for good sooner; after 30 days they're removed
+  automatically.
+- **Share a preview.** In the Studio, **Share preview** makes a private link that plays the layout
+  without signing in, for a manager or client to check. They can press **Looks good** or **Needs
+  changes** with a comment, and it shows up back in the Studio. Links work for 1 to 30 days and can
+  be stopped at any time; you can see how often each was opened.
+- **QR codes that count scans.** Under **QR codes → Codes that count scans**, make a short link that
+  counts each scan and sends the phone on to your web address. See scans today, this week, in 30
+  days and per day, change the address later without reprinting, and pick the link for a QR code in
+  the Studio. Only a count per day is stored: no addresses, devices or cookies.
+- **Pop-up after signing in.** After an update, everyone sees what's new once. Admins also hear
+  when an update is waiting, with its notes, when it will install by itself, and **Install now**.
+- **Quick search.** Press **Ctrl+K** (**⌘K** on a Mac), or **Search** at the top, and type part of
+  a name to jump to any screen, layout, playlist, media file, schedule, site or page.
+
+## 1.1.0 (9 December 2026)
+
+- **Phone view.** Open `/m` on a phone for the urgent things: which screens are offline or have a
+  problem (reload, show name, screenshot, restart), send or clear an emergency message for every
+  screen or one site, flip condition switches, and approve or reject waiting content. It can be
+  added to the home screen like an app, and uses the same sign-in and permissions as the dashboard.
+- **Writing help in the Studio.** Text and tickers get a **Help me write** button: write new
+  wording from a short description (sized to fit the box), make text shorter, friendlier or bolder,
+  fix spelling, or translate it, with three suggestions to pick from. It uses Claude through an
+  Anthropic API key an admin saves under **Settings → Writing help**; it's off until then. The key is
+  stored encrypted, and only the words being worked on and other words on the same layout are sent.
+- **Content that ends on a date.** Layouts can now have an end date like media, and players stop
+  showing expired media and layouts on time by themselves, even offline (before, expired media
+  only dropped out at the next publish). The Dashboard has a **Coming down soon** panel, the Media
+  library and Studio mark items ending soon, and notification channels can get a **Monday digest**
+  of what's ending, what expired but is still in use, and what's waiting for approval.
+- **Sharing downloads between players.** Turn it on for a site and Windows and Linux players pass
+  new content to each other over the local network, so each file comes over the internet once.
+  Peers need the site's key, every file is still checked against its SHA-256, and anything a peer
+  can't provide comes from the server. The Sites page shows how much came over the local network.
+- **Conditional content.** Schedules can play only while a condition is true (or false): the
+  weather (rain, snow, storms, sunshine, temperature, wind, humidity, chance of rain), a value in
+  any data source, a switch turned on from the dashboard or by a private link, or a sensor reading
+  posted to a private link. Switches can turn themselves off, and sensors can count as not true when
+  readings stop. Players get changes straight away and keep the last states offline. Set them up
+  under **Content → Conditions**, then pick one under **Only play when** in a schedule.
+- **Screen walls.** Join several screens into one picture, like fast-food menu boards. Pick an
+  arrangement (for example three portrait screens in a row), choose which player is in each spot
+  and set the frame gaps. Saving sets every player's position, orientation and sync group, and
+  makes a player group for scheduling. **Show screen numbers** puts each screen's number on it,
+  and **Design a layout for this wall** opens a wall-sized layout in the Studio with each screen
+  outlined. Find it under **Operate → Screen walls**.
+- **Menu prices from your till.** New point-of-sale data sources for Square, Shopify and
+  Lightspeed Retail (X-Series). A menu can take its whole item list from the till, or keep its own
+  design and take only prices and sold-out items, matched by name or SKU.
+- **Notifications.** Send alerts by email, to a Microsoft Teams or Slack channel, or by text
+  message (Twilio) when a screen has been offline for a set number of minutes (and again when it's
+  back), when a player health alert opens, when an emergency message goes out or is cleared, or
+  when a screen can't apply new content. Channels can also get a daily summary, and can be limited
+  to particular sites. Set them up under **Administer → Notifications**.
+- **A friendlier dashboard.** New light look by default: a blueberry menu, sunflower buttons,
+  rounder shapes, the Bricolage Grotesque and Figtree typefaces, and a greeting on the Dashboard
+  that says how your screens are doing. The dark theme (moon button, top right) uses the same
+  colours at night.
+- **Two-factor sign-in.** Anyone can turn it on under **Settings → Your account** with an
+  authenticator app (Microsoft Authenticator, Google Authenticator, 1Password and others). Ten
+  single-use recovery codes cover a lost phone, and an administrator can reset it from **Users**.
+  Administrators can require it for admins or for everyone (**Settings → Sign-in security**).
+- **Single sign-on** with Microsoft 365 (Entra ID), Google Workspace or any OpenID Connect
+  provider. People are matched by email; new accounts can be created on first sign-in, limited to
+  your email domains.
+
+## 1.0.2 (9 December 2026)
+
+- New guide: [Run SIGNMASTER in the cloud](install/cloud-docker.md), with a ready-made Compose file
+  and Caddyfile (`packaging/docker/cloud/`) that give the server automatic HTTPS for players at
+  other sites.
+- New guide: [Run SIGNMASTER on Oracle Cloud](install/oracle-cloud.md), including the free Ampere
+  instances.
+- The Docker image is now built for arm64 as well as x86 (Oracle Cloud Ampere, AWS Graviton,
+  Raspberry Pi 4 and 5). CI builds and health-checks the arm64 image.
+- `SIGNMASTER_TRUSTED_PROXIES`: behind a reverse proxy, rate limits and the audit log now use each
+  visitor's real address. Before, every player behind the proxy shared one pairing rate limit.
+
+## 1.0.0 (8 December 2026)
+
+First major release.
+
+**Updates**
+
+- The server checks GitHub Releases twice a day and installs new versions in a nightly window:
+  silently on Windows, with automatic rollback on Ubuntu; Docker installs are told the command.
+  Every download is checked against the release's SHA256SUMS.txt, and a backup is taken first.
+- Windows and Linux (AppImage) players and the sideloaded Android APK update themselves from files
+  the server caches; browser players reload after a server update. System → Updates in the
+  dashboard shows the state and settings.
+
+**Server**
+
+- Windows service installer, Ubuntu install script and Docker image.
+- Accounts with roles and site access, audit log, API keys, webhooks and MQTT events.
+- Pairing codes, enrolment keys for bulk provisioning, LAN discovery.
+- Media library with ffmpeg thumbnails and PDF conversion.
+- Playlists with rotation, schedules with priorities, dayparts and public holidays
+  (Australia/Brisbane by default), direct scheduling of a layout or a single file.
+- Fallback content per player, site or server, then screensavers (clock, clock on wallpaper,
+  wallpaper, quotes, black).
+- Staged deployments with preflight checks and approval, campaigns, proof-of-play reports.
+- Emergency messages with presets, full screen or banner, by site, group or player.
+- Player health alerts: storage, dropped frames, stalls, playback failures, memory, downloads.
+- Wayfinding from destination positions and each screen's location and facing.
+- Integrations: RSS, Open-Meteo weather, RainViewer radar, JSON, push data, quotes, Google
+  Sheets, Google Slides, iCal calendars, Microsoft Graph, Power BI, Microsoft 365 embeds,
+  Salesforce, Instagram, Instagram Business, LinkedIn, X, YouTube.
+- 243 templates in landscape and portrait, purpose-based recommendations and design check.
+- QR code generator.
+- Encrypted backups, automatic backups, `signmaster doctor`.
+
+**Player**
+
+- One HTML5 player for every platform, with offline playback from IndexedDB and SHA-256 checks.
+- Widgets: clock, date, countdown, count-up, weather, radar, feeds, tickers, calendars, tables,
+  menus, social posts, quotes, QR codes, wayfinding arrows, YouTube, Google Slides, Office, Power
+  BI, web pages, background audio.
+- Touch actions, video wall tiling with bezel compensation, sync groups, audio output selection.
+- Packages for Windows and Linux (Electron), Android, Samsung Tizen, LG webOS and BrightSign.
+
+**Dashboard**
+
+- Dashboard, monitoring wall, players, displays, sites and groups, media, Studio, playlists,
+  schedule, campaigns, QR codes, emergency messages, deployments, reports, users, integrations,
+  settings, system.
+- Studio with timeline, undo, touch actions, font library of 54 fonts and live preview.
+- Dark and light themes.
