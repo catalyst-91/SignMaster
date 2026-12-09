@@ -41,7 +41,7 @@ signmaster = "signmaster.cli:main"
 include = ["signmaster*"]
 
 [tool.setuptools.package-data]
-signmaster = ["templates_lib/*.json", "static/**/*", "migrations/**/*", "alembic.ini"]
+signmaster = ["templates_lib/*.json", "static/**/*", "migrations/**/*", "alembic.ini", "CHANGELOG.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

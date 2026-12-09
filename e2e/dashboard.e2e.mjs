@@ -23,7 +23,9 @@ let server;
 function startServer() {
   server = spawn(join(root, ".venv/bin/python"), ["-m", "signmaster", "run", "--port", String(PORT), "--log-level", "warning"], {
     cwd: join(root, "server"), env: { ...process.env, SIGNMASTER_DATA_DIR: dataDir, SIGNMASTER_AUTO_BACKUP_HOURS: "0",
-      SIGNMASTER_DISCOVERY_ENABLED: "false", SIGNMASTER_HEARTBEAT_INTERVAL: "3" }, stdio: "inherit" });
+      SIGNMASTER_DISCOVERY_ENABLED: "false", SIGNMASTER_HEARTBEAT_INTERVAL: "3",
+      // no contact with the real release feed, so a published release never pops up mid-test
+      SIGNMASTER_UPDATE_CHECK: "false" }, stdio: "inherit" });
   return waitFor(async () => (await fetch(BASE + "/healthz")).ok, 20000);
 }
 async function stopServer() { if (!server) return; server.kill("SIGTERM"); await new Promise((r) => server.once("exit", r)); server = null; }
@@ -301,6 +303,31 @@ try {
     await row.locator(".qr-bar").last().hover();
     await row.getByText(/: 1 scan$/).waitFor();
     await dash.screenshot({ path: join(root, "e2e", "last-qr.png"), fullPage: true });
+  });
+
+  await check("after an update, the sign-in pop-up shows what's new and an update waiting", async () => {
+    let seen = 0;
+    await dash.route("**/api/v1/auth/whats-new", (r) => r.fulfill({ json: {
+      current: "9.1.0", sections: [{ version: "9.1.0", date: "1 March", body: "- **Brighter screens.** Everything glows.\n  Even more.\n- Faster `menus`." }],
+      update: { available: true, latest: "9.2.0", notes: "- Next thing", html_url: null, auto: true, window: [2, 5],
+        can_self_install: true, manual_command: "", failed: null } } }));
+    await dash.route("**/api/v1/auth/whats-new/seen", (r) => { seen++; return r.fulfill({ json: { ok: true } }); });
+    await dash.goto(BASE + "/");
+    const modal = dash.locator(".modal", { hasText: "What's new in Signmaster 9.1.0" });
+    await modal.getByText("Brighter screens.").waitFor();
+    await modal.getByText(/Everything glows\. Even more\./).waitFor();
+    await modal.getByText("Version 9.2.0 is available").waitFor();
+    await modal.getByText(/installs by itself tonight/).waitFor();
+    await modal.getByRole("button", { name: "Install now" }).waitFor();
+    await dash.screenshot({ path: join(root, "e2e", "last-whats-new.png") });
+    await modal.getByRole("button", { name: "Got it" }).click();
+    await modal.waitFor({ state: "detached" });
+    assert.equal(seen, 1);
+    await dash.unroute("**/api/v1/auth/whats-new");
+    await dash.unroute("**/api/v1/auth/whats-new/seen");
+    await dash.reload();
+    await dash.getByRole("button", { name: /Search/ }).waitFor();
+    assert.equal(await dash.locator(".modal").count(), 0);
   });
 
   await check("the Updates tab shows the version and update settings", async () => {

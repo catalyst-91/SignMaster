@@ -17,6 +17,8 @@
   counts each scan and sends the phone on to your web address. See scans today, this week, in 30
   days and per day, change the address later without reprinting, and pick the link for a QR code in
   the Studio. Only a count per day is stored: no addresses, devices or cookies.
+- **Pop-up after signing in.** After an update, everyone sees what's new once. Admins also hear
+  when an update is waiting, with its notes, when it will install by itself, and **Install now**.
 - **Quick search.** Press **Ctrl+K** (**⌘K** on a Mac), or **Search** at the top, and type part of
   a name to jump to any screen, layout, playlist, media file, schedule, site or page.
 

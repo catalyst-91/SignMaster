@@ -33,6 +33,18 @@ Each version is tried automatically once. If an install fails, the tab shows why
 keeps running the previous version; **Install now** tries again. Every install starts with a backup
 (kind `pre-update` on the Backup and restore tab).
 
+### Pop-up after signing in
+
+- **An update is waiting:** admins see a pop-up the first time they sign in (once per browser
+  session) with the new version, its notes, when it will install by itself, and **Install now**
+  where the server can install updates. If the last install failed, it says why.
+- **After an update:** everyone sees **What's new** once, the next time they open the dashboard,
+  with the changes since their last visit (several releases if they've been away). **Got it**
+  hides it until the next update. New accounts don't get it for the version they started on.
+
+The notes come from `server/signmaster/CHANGELOG.md`, a copy of `docs/CHANGELOG.md` shipped inside
+the server, so they work offline. A test fails if the two differ.
+
 On Ubuntu you can also check or install from a shell:
 
 ```bash
@@ -67,7 +79,9 @@ player that fails to update is not asked again for six hours.
 
 ## Publishing a release
 
-Push a tag such as `v1.1.0`. The release workflow stamps that version into every package
+Give the **Unreleased** section of `docs/CHANGELOG.md` its version heading (for example
+`## 1.2.0 (9 January 2027)`), copy the file to `server/signmaster/CHANGELOG.md`, then push a tag
+such as `v1.2.0`. The release workflow stamps that version into every package
 (`tools/set_version.mjs`), builds the server installers, the players and the Docker image, and
 publishes them with `SHA256SUMS.txt`. Servers pick the release up within 12 hours.
 
