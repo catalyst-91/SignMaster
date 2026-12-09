@@ -57,6 +57,12 @@ secret: it holds 24 random bytes, only its SHA-256 hash is stored, it's shown on
 one stops the old one working. Requests are rate limited per address. A link can only change its
 own condition's state.
 
+**Writing help** (off until an admin saves an Anthropic API key) sends the words in the text box,
+the request typed, the layout's name and other words on the same layout to Anthropic's API over
+HTTPS. Nothing else, such as media, player details or user names, is sent. The key is encrypted like
+other integration secrets, is checked before it's saved, and only `system.manage` can change it.
+Requests need `content.write` and are rate limited per person (20 a minute, 200 an hour).
+
 **Backups** can be encrypted with a password: AES-256-GCM, with the key derived by scrypt.
 
 ## Things to know

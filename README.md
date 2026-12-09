@@ -77,6 +77,9 @@ re-make them after the app changes.
   screen size. Signmaster suggests templates and gives the text sizes and word count that will
   read well. **Design check** reviews any layout for small text, poor contrast, too many words and
   unfinished widgets.
+- **Writing help** (optional): **Help me write** on text and tickers suggests wording that fits
+  the box, makes text shorter or friendlier, fixes spelling and translates, using Claude with your
+  own Anthropic API key. Off until an admin adds a key.
 - **Font library**: 54 open-licence fonts, bundled so players work offline.
 - **Touch screens**: buttons and pop-up panels in the Studio; a tap can show or hide elements, or
   jump to another layout, playlist or file. Players return to the schedule after a quiet period.

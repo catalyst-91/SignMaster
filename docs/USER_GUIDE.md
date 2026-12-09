@@ -37,6 +37,27 @@ times, and play a different item each time through ("rotation").
 Every template comes in landscape and portrait. Fonts come from the built-in library of 54
 open-licence fonts, which are sent to players so they work offline.
 
+### Writing help
+
+Text and ticker elements have a **Help me write** button once an admin turns writing help on. It
+uses Claude, from Anthropic, to suggest wording:
+
+- **Write new**: describe what the sign is for ("lunch special, soup and a roll, $9.50") and get
+  three ideas sized to fit the box at its current font size.
+- **Shorter**, **Friendlier**, **Bolder**: three rewrites of the text already in the box.
+- **Fix spelling**: corrects spelling and grammar, changing as little as possible.
+- **Translate**: into any language you type.
+
+Click **Use this** to put a suggestion in the box; **Undo** brings the old text back. Suggestions
+keep the prices, times and names you gave, but always check them before publishing.
+
+**Turning it on (admins):** **Settings → Writing help**, paste an Anthropic API key and **Save
+key**. Get a key from the Claude Console (console.anthropic.com) under **API keys**; usage is billed
+to that Anthropic account. The key is checked, stored encrypted and never shown again. Only the
+words in the box, what was typed in the request, the layout's name and other words on the same
+layout are sent to Anthropic. Editors and admins can use it; viewers can't. Each person can ask
+up to 20 times a minute.
+
 ## Menu boards
 
 Start from a template under **Studio → Templates → Menu board**. The **Menu** element holds

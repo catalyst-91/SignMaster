@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Writing help in the Studio.** Text and tickers get a **Help me write** button: write new
+  wording from a short description (sized to fit the box), make text shorter, friendlier or bolder,
+  fix spelling, or translate it, with three suggestions to pick from. It uses Claude through an
+  Anthropic API key an admin saves under **Settings → Writing help**; it's off until then. The key is
+  stored encrypted, and only the words being worked on and other words on the same layout are sent.
 - **Content that ends on a date.** Layouts can now have an end date like media, and players stop
   showing expired media and layouts on time by themselves, even offline (before, expired media
   only dropped out at the next publish). The Dashboard has a **Coming down soon** panel, the Media
