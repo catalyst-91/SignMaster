@@ -45,7 +45,8 @@ Playwright with Chromium, ffmpeg and uv.
    MOTION_REEL=$S ./render_all.sh
    ```
 
-   Finished files: `out/<film>/final.mp4` (16:9) and `out/<film>/final_9x16.mp4`.
+   Finished files: `out/<film>/final.mp4` (16:9) and `out/<film>/final_9x16.mp4`. The 16:9 versions
+   are published in `docs/videos/` and linked from the main README; copy new renders there.
 
 To preview a film while editing, serve this folder (for example `npx serve training-videos`) and
 open `/<film>/index.html`; add `?format=9x16` for the vertical cut.

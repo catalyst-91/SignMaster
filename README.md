@@ -48,6 +48,20 @@ Then open `http://<server-ip>:8080`, create the administrator account, and open
 On Windows, run `SIGNMASTER-Server-Setup.exe` instead. It installs a Windows service, opens the
 firewall ports and asks for the administrator account.
 
+## Training videos
+
+Four short videos with captions show how it all works. Click a picture to play it.
+
+| | |
+|---|---|
+| [![How SIGNMASTER works](docs/videos/1-how-it-works.jpg)](docs/videos/1-how-it-works.mp4)<br>**1. How SIGNMASTER works** (1 min) | [![Set up the cloud server](docs/videos/2-cloud-setup.jpg)](docs/videos/2-cloud-setup.mp4)<br>**2. Set up the cloud server** (1.5 min) |
+| [![Connect and pair a player](docs/videos/3-pair-players.jpg)](docs/videos/3-pair-players.mp4)<br>**3. Connect and pair a player** (1 min) | [![Create and publish content](docs/videos/4-publish-content.jpg)](docs/videos/4-publish-content.mp4)<br>**4. Create and publish content** (1.5 min) |
+
+The written guides go into more detail: [cloud server](docs/install/cloud-docker.md),
+[Oracle Cloud](docs/install/oracle-cloud.md) and the [user guide](docs/USER_GUIDE.md). The videos
+are made from real screenshots; [`training-videos/`](training-videos/README.md) explains how to
+re-make them after the app changes.
+
 ## What it does
 
 ### Design
