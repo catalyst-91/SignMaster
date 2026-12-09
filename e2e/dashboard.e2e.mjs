@@ -167,6 +167,23 @@ try {
     await screen.getByText("Today's menu").first().waitFor({ timeout: 20000 });
   });
 
+  await check("show something now takes over a screen, then goes back to the schedule", async () => {
+    await dash.goto(BASE + "/displays");
+    await dash.locator(".display-card", { hasText: "Lobby screen" }).click();
+    await dash.getByRole("button", { name: "Show something now" }).click();
+    const modal = dash.locator(".modal");
+    await modal.getByLabel("Content type").selectOption("media");
+    await modal.getByLabel("Content", { exact: true }).selectOption({ label: "e2e-teal" });
+    await modal.getByRole("button", { name: "15 minutes" }).click();
+    await modal.getByRole("button", { name: "Show it now" }).click();
+    await screen.getByText("Today's menu").first().waitFor({ state: "detached", timeout: 20000 });
+    const panel = dash.locator(".showing-now");
+    await panel.getByText("e2e-teal").waitFor();
+    await panel.getByRole("button", { name: "Stop now" }).click();
+    await screen.getByText("Today's menu").first().waitFor({ timeout: 20000 });
+    await panel.waitFor({ state: "detached" });
+  });
+
   await check("the phone view signs in, sends an emergency message to the screen and clears it", async () => {
     const phoneCtx = await browser.newContext(devices["iPhone 13"]);
     const phone = await phoneCtx.newPage();

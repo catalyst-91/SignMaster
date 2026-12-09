@@ -235,6 +235,108 @@ def set_display_state(body: DisplayIn, actor: Actor = Depends(require("display.c
     return {"updated": len(ids), "state": body.state, "until": iso(until)}
 
 
+# ------------------------------------------------------------- show this now
+class ShowNowIn(BaseModel):
+    player_ids: list[str] = []
+    group_ids: list[int] = []
+    all_players: bool = False
+    content_type: Literal["playlist", "layout", "media"]
+    content_id: int
+    minutes: int = Field(ge=1, le=24 * 60)
+
+
+class StopShowIn(BaseModel):
+    player_ids: list[str] = []
+    all_players: bool = False
+
+
+def _target_ids(db: Session, player_ids: list[str], group_ids: list[int], all_players: bool) -> set[str]:
+    ids = set(player_ids)
+    if group_ids:
+        ids |= set(db.scalars(select(PlayerGroupMember.player_id).where(PlayerGroupMember.group_id.in_(group_ids))))
+    if all_players:
+        ids |= set(db.scalars(select(Player.id).where(Player.revoked_at.is_(None))))
+    return ids
+
+
+def _takeover_at(manifest: dict[str, Any], instant: datetime) -> dict[str, Any] | None:
+    t = manifest["player"].get("takeover")
+    return t if t and t["until_ms"] > instant.timestamp() * 1000 else None
+
+
+def takeover_active(p: Player, now: datetime | None = None) -> dict[str, Any] | None:
+    t = p.takeover or None
+    if not t or not t.get("until"):
+        return None
+    until = datetime.fromisoformat(t["until"])
+    return t if until > (now or datetime.now(timezone.utc)) else None
+
+
+@router.post("/show-now")
+def show_now(body: ShowNowIn, actor: Actor = Depends(require("display.control")), db: Session = Depends(get_db)):
+    """Show content on chosen players for a set time, then go back to the schedule by itself."""
+    from ..models import Layout, MediaAsset, Playlist
+    from ..store import get_setting
+    model = {"playlist": Playlist, "layout": Layout, "media": MediaAsset}[body.content_type]
+    obj = db.get(model, body.content_id)
+    if obj is None or getattr(obj, "deleted_at", None) is not None:
+        raise HTTPException(404, f"That {body.content_type} doesn't exist")
+    if get_setting(db, "require_approval") and getattr(obj, "approval_status", "approved") != "approved":
+        raise HTTPException(409, f"{obj.name} is waiting for approval, so it can't be shown yet")
+    if body.content_type == "media" and getattr(obj, "status", "ready") != "ready":
+        raise HTTPException(409, f"{obj.name} is still being processed")
+    ids = _target_ids(db, body.player_ids, body.group_ids, body.all_players)
+    if not ids:
+        raise HTTPException(422, "Choose at least one screen")
+    now = datetime.now(timezone.utc)
+    until = now + timedelta(minutes=body.minutes)
+    t = {"type": body.content_type, "id": obj.id, "name": obj.name, "until": until.isoformat(),
+         "started": now.isoformat(), "by": actor.name}
+    for pid in sorted(ids):
+        p = get_or_404(db, Player, pid, "Player")
+        _visible(actor, p)
+        p.takeover = dict(t)
+        publish_player(db, p, created_by=actor.user.id if actor.user else None, note=f"show now: {obj.name}")
+    audit(db, actor, "player.show_now", body.content_type, obj.id,
+          {"players": sorted(ids), "minutes": body.minutes, "name": obj.name})
+    db.commit()
+    hub.emit("show_now", {"players": len(ids), "name": obj.name})
+    return {"updated": len(ids), "until": iso(until), "name": obj.name}
+
+
+@router.post("/show-now/stop")
+def stop_show_now(body: StopShowIn, actor: Actor = Depends(require("display.control")), db: Session = Depends(get_db)):
+    ids = _target_ids(db, body.player_ids, [], body.all_players)
+    stopped = 0
+    for pid in sorted(ids):
+        p = db.get(Player, pid)
+        if p is None or not p.takeover:
+            continue
+        _visible(actor, p)
+        p.takeover = None
+        stopped += 1
+        publish_player(db, p, created_by=actor.user.id if actor.user else None, note="show now stopped")
+    if stopped:
+        audit(db, actor, "player.show_now_stop", "player", None, {"players": sorted(ids)})
+    db.commit()
+    if stopped:
+        hub.emit("show_now", {"players": stopped, "stopped": True})
+    return {"stopped": stopped}
+
+
+@router.get("/show-now/active")  # two segments, so it does not match /{player_id}
+def list_show_now(actor: Actor = Depends(require("players.read")), db: Session = Depends(get_db)):
+    """What is being shown now, grouped by content and end time."""
+    groups: dict[tuple, dict[str, Any]] = {}
+    for p in db.scalars(select(Player).where(Player.takeover.is_not(None)).order_by(Player.name)):
+        t = takeover_active(p)
+        if not t or not actor.can_site(p.site_id):
+            continue
+        g = groups.setdefault((t["type"], t["id"], t["until"]), {**t, "players": []})
+        g["players"].append({"id": p.id, "name": p.name})
+    return sorted(groups.values(), key=lambda g: g["until"])
+
+
 # ------------------------------------------------------------------ commands
 class CommandIn(BaseModel):
     command: str
@@ -319,7 +421,8 @@ def now_playing(player_id: str, at: datetime | None = None, actor: Actor = Depen
                   manual_state=manual["state"] if manual else None,
                   manual_until=to_local(datetime.fromtimestamp(manual["until_ms"] / 1000, timezone.utc), tz)
                   if manual and manual.get("until_ms") else None,
-                  fallback_playlist_id=p.default_playlist_id, conditions=condition_states(db))
+                  fallback_playlist_id=p.default_playlist_id, conditions=condition_states(db),
+                  takeover=_takeover_at(m, instant))
     out = res.as_dict()
     out["local_time"] = local.isoformat()
     out["timezone"] = tz

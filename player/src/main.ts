@@ -437,9 +437,11 @@ class PlayerApp {
     // Content past its expiry time drops out here, so it stops on time even while offline.
     const live = (type: string | null | undefined, id: any) => !type || this.contentLive(type, id, now);
     const fb = p.fallback && live(p.fallback.type, p.fallback.id) ? p.fallback : null;
+    // "Show this now" ends by itself at until_ms, even while offline.
+    const to = p.takeover && now < p.takeover.until_ms && live(p.takeover.type, p.takeover.id) ? p.takeover : null;
     const res = resolve(this.rules.filter((r) => live(r.contentType, r.contentId)), local, this.holidays, {
       manualState: md ? md.state : null, manualActive, fallbackPlaylistId: p.default_playlist_id && live("playlist", p.default_playlist_id) ? p.default_playlist_id : null,
-      fallback: fb, conditions: this.conditions,
+      fallback: fb, conditions: this.conditions, takeover: to,
     });
     this.renderEmergency(now);
     const key = `${res.state}|${res.content_type}|${res.content_id}|${res.schedule_id}`;

@@ -120,6 +120,9 @@ Media is stored in IndexedDB, keyed by SHA-256. The last manifest is kept and ev
 the player's clock (corrected by `/device/time`), so schedules, dayparts and fallback content
 keep working with no server. Media and layout entries can carry `expires_ms` (epoch milliseconds):
 from then on the player skips that item in playlists, treats schedules and fallback content for it
-as inactive, and leaves expired media inside layouts empty, without waiting for a new manifest. Events queue locally and upload when the server is back. The service
+as inactive, and leaves expired media inside layouts empty, without waiting for a new manifest. `player.takeover` (`{"type", "id", "name", "until_ms"}`, or null) is "show
+this now" content: until `until_ms` it plays in place of schedules, manual display states and
+fallback content (emergency schedules and messages still win), and after that the player goes back
+to the schedule by itself. Events queue locally and upload when the server is back. The service
 worker that caches the player itself only runs in a secure context (HTTPS, `localhost`, `app://`,
 Android asset loader); it isn't used from `file://`.

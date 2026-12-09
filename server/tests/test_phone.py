@@ -18,6 +18,7 @@ def test_summary_lists_offline_players_broadcasts_switches_and_approvals(client,
     assert s["broadcasts"][0]["title"] == "Fire drill"
     assert s["switches"] == [{"id": sw["id"], "name": "Happy hour", "state": False, "on_until": None}]
     assert all(s["can"].values()) and s["presets"]
+    assert {x["name"] for x in s["screens"]} == {"Lobby", "Window"} and s["showing"] == []
 
     make_user(client, "editor2", "editor")
     login_as(client, "editor2", "Passw0rdLong")

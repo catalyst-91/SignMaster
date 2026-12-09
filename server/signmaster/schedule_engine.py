@@ -166,13 +166,19 @@ def winning_rule(rules: Iterable[Rule], local: datetime, holidays: set[date],
 
 def resolve(rules: Iterable[Rule], local: datetime, holidays: set[date] | None = None, *,
             manual_state: str | None = None, manual_until: datetime | None = None,
-            fallback_playlist_id: Any = None, conditions: dict[str, bool] | None = None) -> Resolution:
-    """Resolve what a player should display at ``local`` (a naive local datetime)."""
+            fallback_playlist_id: Any = None, conditions: dict[str, bool] | None = None,
+            takeover: dict[str, Any] | None = None) -> Resolution:
+    """Resolve what a player should display at ``local`` (a naive local datetime).
+
+    ``takeover`` is "show this now" content ({"type", "id"}) that the caller has already checked is
+    still within its time; it beats everything except emergency schedules."""
     holidays = holidays or set()
     rules = list(rules)
     win = winning_rule(rules, local, holidays, conditions)
     if win is not None and win.is_emergency:
         return _from_rule(win, "emergency")
+    if takeover and takeover.get("type") in ("playlist", "layout", "media") and takeover.get("id") is not None:
+        return Resolution(ACTIVE, "takeover", takeover["type"], takeover["id"])
     if manual_state and (manual_until is None or local < manual_until):
         if manual_state in (BLACKOUT, DISPLAY_OFF):
             return Resolution(manual_state, "manual")

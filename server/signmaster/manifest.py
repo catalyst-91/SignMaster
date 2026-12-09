@@ -285,12 +285,23 @@ def build_manifest(db: Session, player: Player) -> dict[str, Any]:
             manual = {"state": player.manual_display_state,
                       "until_ms": int(until.timestamp() * 1000) if until else None}
 
+    takeover = None
+    t = player.takeover or None
+    if t and t.get("until") and datetime.fromisoformat(t["until"]) > datetime.now(timezone.utc):
+        add = {"playlist": col.add_playlist, "layout": col.add_layout, "media": col.add_media}.get(t.get("type"))
+        if add and add(int(t["id"])):
+            takeover = {"type": t["type"], "id": int(t["id"]), "name": t.get("name"),
+                        "until_ms": int(datetime.fromisoformat(t["until"]).timestamp() * 1000)}
+        else:
+            col.warnings.append("show-now content unavailable")
+
     body = {
         "protocol": PROTOCOL_VERSION,
         "player": {
             "id": player.id, "name": player.name, "timezone": tz, "orientation": player.orientation,
             "resolution_override": player.resolution_override, "volume": player.volume,
             "default_playlist_id": player.default_playlist_id, "sync": sync, "manual_display": manual,
+            "takeover": takeover,
             "heartbeat_interval": get_settings().heartbeat_interval, "maintenance": player.maintenance or {},
             "wall": player.wall or {},
             "idle_message": get_setting(db, "idle_message"),

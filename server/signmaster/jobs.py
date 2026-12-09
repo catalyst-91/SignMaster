@@ -122,6 +122,23 @@ def check_offline_players(db: Session) -> list[str]:
     return went_offline
 
 
+def clear_finished_takeovers(db) -> int:
+    """Players drop "show this now" content by themselves when it ends, even offline; this tidies the
+    record and publishes a manifest without it."""
+    from .manifest import publish_player
+    now = datetime.now(timezone.utc)
+    n = 0
+    for p in db.scalars(select(Player).where(Player.takeover.is_not(None))).all():
+        t = p.takeover or {}
+        if not t.get("until") or datetime.fromisoformat(t["until"]) <= now:
+            p.takeover = None
+            publish_player(db, p, note="show now ended")
+            n += 1
+    if n:
+        db.commit()
+    return n
+
+
 def periodic_tick(state: dict[str, float]) -> None:
     from .backup import create_backup, prune_backups
     from .datasources import refresh
@@ -136,6 +153,11 @@ def periodic_tick(state: dict[str, float]) -> None:
             state["datasources"] = now
             for ds in db.scalars(select(DataSource)).all():
                 refresh(db, ds)
+        try:
+            clear_finished_takeovers(db)
+        except Exception:
+            log.exception("show-now cleanup failed")
+            db.rollback()
         try:
             from . import conditions
             conditions.tick(db)
