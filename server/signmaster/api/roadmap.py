@@ -39,7 +39,7 @@ from ..security import token_hash
 from ..store import get_setting, set_setting
 from .common import get_or_404
 
-router = APIRouter()
+router = APIRouter(tags=["optional features"])
 public = APIRouter(include_in_schema=False)
 
 
@@ -697,6 +697,8 @@ class CueIn(BaseModel):
 @router.post("/venue-systems/cue", dependencies=[feat("venue_systems")])
 def send_cue(body: CueIn, actor: Actor = Depends(require("display.control"))):
     """Send a lighting cue now (to test a rig). Art-Net goes out over UDP on this server's network."""
+    if body.driver == "ArtNetDmx" and not actor.can("system.manage"):
+        raise HTTPException(403, "Only an admin can send to real lighting equipment")  # it sends UDP to a host you name
     cfg = {"host": body.host} if body.driver == "ArtNetDmx" and body.host else {}
     drv = drivers.make(body.driver, **cfg)
     return drv.send(drivers.Cue(body.name, body.universe, {int(k): int(v) for k, v in body.channels.items()}))

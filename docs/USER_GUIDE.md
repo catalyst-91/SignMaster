@@ -505,3 +505,196 @@ the provider). Behind a reverse proxy, set **Public address of this server**.
 The server makes a backup every 24 hours and keeps the last 14 (change with
 `SIGNMASTER_AUTO_BACKUP_HOURS` and `SIGNMASTER_BACKUP_RETENTION`). Make one now, download it, or
 restore one under **System → Backups**. Backups can be encrypted with a password.
+
+## Setting up a screen on the spot
+
+Installers can set a screen up from the screen itself, without the dashboard.
+
+- **Open the setup panel:** press **Ctrl+Alt+S** on a keyboard, or tap the same corner of the screen
+  five times within three seconds.
+- **PIN:** a paired screen asks for its setup PIN first. Until you set one, it's the last four
+  characters of the player's ID (shown on the pairing screen and under **Players**), in capitals.
+  Change it, or lock the panel completely, from **Players → (screen) → Screen setup**.
+- **What you can set:**
+  - orientation: landscape, portrait, and both upside down, for screens mounted the other way up;
+  - sizing: fit, fill, stretch, or custom scale and position;
+  - a safe area for screens whose edges are hidden by a frame;
+  - text size and the output resolution;
+  - which server profile to use, and whether to start with the computer.
+- **Test pattern:** shows the edges, the centre and the safe area, so you can check the picture
+  lines up before you leave.
+
+Settings made on the screen survive restarts and are reported back to the dashboard. From
+**Screen setup** an admin can also:
+
+- **Lock** the screen, so the panel can't change anything.
+- **Push** settings to it. A push applies even when the screen is locked.
+
+## Two servers for one screen
+
+Under **Settings → Server profiles**, add a profile with a primary and a secondary server address.
+Make it the default, or choose it per site or per screen.
+
+- **If the primary stops answering**, screens carry on through the secondary. They try the primary
+  again every five minutes and move back when it answers.
+- **Both servers must share the same database and media**, for example two machines using one
+  PostgreSQL database and one shared media folder, or a cloud server as the backup.
+- **Each screen's current server** is shown under **Players → (screen) → Screen setup**.
+
+## Starting with the computer
+
+Players start when the computer or media player starts, and pick up their content again after a
+restart or power cut. To turn this off for one screen, use its setup panel or **Screen setup** in
+the dashboard.
+
+- **Windows and macOS:** this uses the login item.
+- **Linux:** this uses an autostart entry.
+- **Android:** this uses the boot receiver.
+
+After a software update, Android players always restart.
+
+## Blank screens now
+
+On the **Emergency messages** page, **Blank screens** turns chosen screens (or every screen) black
+within seconds, above every schedule, for wrong content on air or a take-down request.
+
+- **No setup needed:** it's always available to people who can control displays, with no feature
+  to turn on.
+- **Emergency messages** still show on top.
+- **To end it,** clear it from **On screens now**.
+- **The reason** is kept in the audit log.
+
+## Optional features
+
+Under **Settings → Advanced**, an admin can turn on features for particular kinds of venue. Each
+one is off until turned on.
+
+- **Turning one off** hides its pages and stops it changing what screens play, but keeps its data.
+- **With a feature off,** manifests and screens are exactly as they would be without it.
+
+### Venue Event Mode
+
+**Venue events** in the menu. For conference centres, hotels, universities and offices.
+
+- **Rooms and levels:** the rooms people book, grouped by level.
+- **Bookings:** the client, an optional event name and logo, the room, the date and times.
+  - Times are local to the site and can run past midnight.
+  - A booking shows on screens a set time before it starts (30 minutes unless changed) and
+    disappears when it ends. Drafts and cancelled bookings never show.
+- **Screens:** make a player a **room door screen** (today's bookings for one room) or a
+  **wayfinding screen** (every current event, with an arrow pointing the way). Long lists page
+  through by themselves.
+- **Wayfinding routes:** for each wayfinding screen, the arrow to each room, written as a person
+  standing in front of the screen sees it. If you rotate a screen, arrows still point the right way
+  in the room. Routes can be exported and imported as CSV.
+- **Backgrounds, Preview and Settings:** choose backgrounds, preview any screen at its real size and
+  rotation, and set the default timings.
+
+Screens keep showing today's bookings while offline.
+
+### Advertiser rules
+
+**Advertiser rules** in the menu.
+
+- **Advertisers and categories:** set who each advert belongs to, its category (cola, banks, cars),
+  and optionally the share of the loop it was sold.
+  - Adverts in the same category never play back to back, including where the loop starts again.
+  - Short adverts are repeated through the loop to reach their share.
+  - Shuffled playlists are left alone.
+- **Check a loop:** shows a playlist in the order screens will play it, the share each advertiser
+  gets, and any promise that can't be met.
+- **Bookings:** book a share of airtime on chosen screens for a date range. A booking that would
+  take any screen over 100% on any day is refused, with the days that clash.
+- **Schedule from a sentence:** type, for example, "Show Summer menu on Foyer TV weekdays 7am to
+  11am until 31 March". You see what was understood and anything that wasn't. Nothing is saved
+  until you press **Create this schedule**.
+
+### Content rules by place and time
+
+**Content rules** in the menu.
+
+- **Place and time rules:** stop content flagged as alcohol, gambling, age 18+, political or
+  tobacco from playing at sites with a tag (for example `near_school`) during hours and days you
+  choose.
+  - Give a site its tags under **Sites**.
+  - Screens check the rule against their own clock, so it holds offline too.
+- **Layout checks:** lists text with too little contrast, text too small to read, text outside the
+  safe area near the edges, and fast flashing animations.
+- **Where content came from:** each media file's fingerprint, who uploaded it, and any recorded
+  source and whether it was made with AI.
+
+### Extra reliability
+
+The **Reliability** panel under **Settings**.
+
+- **Startup spread:** after a power cut, screens that already have content keep playing it and
+  wait a fixed, per-screen delay (up to the time you set) before downloading. A whole site doesn't
+  hit the server at once.
+- **Fallback after no contact:** after a set number of hours without reaching any server, screens
+  stop trusting their cached schedule and show their fallback content. Emergency messages still
+  show.
+- **Burn-in protection:** the picture moves by a few pixels, one pixel at a time, every few minutes.
+- **Roll back failing content:** if a newly downloaded version causes repeated playback errors
+  straight after it starts, the screen goes back to the previous version and reports why. It stays
+  on the previous version until the content changes again.
+- **Spare screens:** tick **This is a spare** in a player's playback options. If a screen at the
+  same site is offline for five minutes, the spare shows that screen's content until it returns.
+- **Grouped outage alerts:** when several screens at one site go offline together, you get one
+  "possible outage" alert instead of one per screen.
+- **Remote hands:** a one-time link for someone on site (a cleaner, a store manager) to see what a
+  screen should be showing and report back.
+
+### Analytics and proof of play
+
+**Insights** in the menu.
+
+- **Proof of play:** each finished day's plays are sealed into a chain of fingerprints every hour.
+  - **Check** shows whether any sealed play has since been changed or deleted, and on which day.
+  - A receipt for a single play can be checked on its own.
+- **Unusual days:** daily plays, QR scans or people counted, with days well above or below normal
+  marked.
+- **Cost and return:** total cost of ownership, return and months to pay back.
+- **Airtime suggestions** (with **Learn from results** on): suggested shares from plays and
+  recorded results, within a floor and cap. Suggestions only.
+- **Audience** (with **Audience sensors** on): people counts and dwell time per hour.
+  - Counts only: no images, faces or identities are stored.
+  - Counts are deleted after 90 days.
+  - **Add simulated counts** makes test data, and such data is labelled as simulated wherever it's
+    shown.
+
+### Live polls
+
+**Live polls** in the menu (with **Interactive extras** on).
+
+- People vote from their phones at the poll's link, one vote per phone (a phone can change its
+  vote).
+- Results are at the poll's `results.json` link. Show them on screen with a web page or data
+  widget.
+
+### Requests and photo wall
+
+**Requests** in the menu.
+
+- **Staff requests:** staff send content change requests and see their own requests. Approvers see
+  them all and mark them done.
+- **Photo wall:** an approver can make a photo-wall link for a site. The public send photos
+  (JPEG or PNG) from their phones. A photo can't play anywhere until someone approves it here.
+
+### Several languages
+
+1. In the Studio, a text element gets **Add language** under **Text**. Type a language code such as
+   `fr` and the translation.
+2. Set a screen's language in its playback options.
+
+Text with a translation in that language is shown in it; everything else stays as written.
+
+### Lighting, sound and building links
+
+The **Building systems** panel under **Settings**.
+
+- **Building events** (a lift out of service, a fire panel test) can turn a switch condition on or
+  off, so schedules react.
+  - Systems send these to `POST /api/v1/venue-systems/building-event` with an API key from
+    **Integrations → API keys**.
+- **Lighting cues** can be sent over Art-Net. See [Hardware and drivers](HARDWARE_DRIVERS.md) for
+  what is simulated and what talks to real equipment.
