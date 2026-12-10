@@ -14,12 +14,12 @@ const num = (v: string, d = 0) => (v === "" || isNaN(Number(v)) ? d : Number(v))
 
 export function Inspector(p: Props) {
   const { sel, write } = p;
+  const languages = useFeatures().on("languages");
   if (!sel.length) return <LayoutPanel {...p} />;
   const e = sel[0];
   const multi = sel.length > 1;
   const same = (k: (x: El) => any) => sel.every((x) => JSON.stringify(k(x)) === JSON.stringify(k(e)));
   const setStyle = (k: string, v: any) => p.onEls((x) => { x.style = { ...(x.style || {}), [k]: v }; if (v === "" || v === undefined) delete x.style![k]; });
-  const languages = useFeatures().on("languages");
   const setProp = (k: string, v: any) => p.onEls((x) => { x.props = { ...(x.props || {}), [k]: v }; });
   const st = e.style || {};
   const pr = e.props || {};
