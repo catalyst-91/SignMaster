@@ -16,7 +16,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -267,7 +267,7 @@ def queue_take(tok: str, request: Request, db: Session = Depends(get_db)):
     if not limiter.hit(f"queue:{client_ip(request)}", 10, 600):
         raise HTTPException(429, "Too many numbers taken from here. Ask staff for help.")
     b, new = _browser(request)
-    t = extras.take_number(db, q, b)
+    extras.take_number(db, q, b)
     extras.sync_queue(db, q)
     db.commit()
     resp = RedirectResponse(f"/queue/{q.token}", status_code=303)

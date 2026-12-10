@@ -14,6 +14,7 @@ import { VENUE_CSS, VenueView } from "./venue";
 import { adoptServer, effective, geometry, loadLocal, type LocalDisplay, type LocalServerBlock, orientFixed, saveLocal, serverList } from "./local";
 import { PANEL_CSS, SetupPanel, testPattern } from "./setup-panel";
 import { deadmanTripped, pixelShift, Quarantine, type ReliabilityBlock, staggerMs } from "./reliability";
+import { ambientActive, ambientMayRun, type Command, detectSwipe, parsePhrase, swipeCommand } from "./controls";
 
 declare const __PLAYER_VERSION__: string;
 const VERSION = typeof __PLAYER_VERSION__ !== "undefined" ? __PLAYER_VERSION__ : "dev";
@@ -48,6 +49,8 @@ class PlayerApp {
   slide: Slide | null = null;
   state: PlayState = { key: "", res: null };
   seqTimer: any = null;
+  /** move a playlist on or back (voice "next"/"back", swipes); null when what's showing isn't a playlist */
+  skip: ((dir: 1 | -1) => void) | null = null;
   currentPlay: { started: number; item?: PlaylistItem; playlist?: number; res: Resolution; name?: string } | null = null;
   deployment: { status: string; failed?: string; reason?: string; progress?: Progress } = { status: "active" };
   displayPower: "on" | "standby" | "unknown" = "unknown";
@@ -342,6 +345,7 @@ class PlayerApp {
     this.startDataSources();
     this.cast.configure(man.player.cast, man.player.name, this.api.now());
     this.configureVenue(man);
+    this.configureControls(man);
     this.state.key = ""; // force re-render with new content
     this.tick();
     setTimeout(() => oldUrls.forEach((u) => URL.revokeObjectURL(u)), 5000);
@@ -519,10 +523,11 @@ class PlayerApp {
     };
     const res = { state: "ACTIVE", source: "touch", content_type: null, content_id: null, schedule_id: null } as any;
     if (a.do === "back") return this.endInteractive();
+    if (a.do === "call_staff") return void this.callStaff("touch");
     if (a.do === "go_layout") {
       const lay = man.layouts[String(a.target)];
       if (!lay) return this.log("warn", `touch target layout ${a.target} is not on this player`);
-      hold(); this.endPlay(true); clearTimeout(this.seqTimer);
+      hold(); this.endPlay(true); clearTimeout(this.seqTimer); this.skip = null;
       this.show(renderLayout(this.ctx, lay), "fade");
       this.beginPlay({ ...res, content_type: "layout", content_id: lay.id }, { name: lay.name });
     } else if (a.do === "go_playlist") {
@@ -533,7 +538,7 @@ class PlayerApp {
     } else if (a.do === "play_media") {
       const m = man.media[String(a.target)];
       if (!m) return;
-      hold(); this.endPlay(true); clearTimeout(this.seqTimer);
+      hold(); this.endPlay(true); clearTimeout(this.seqTimer); this.skip = null;
       this.show(renderMedia(this.ctx, m, "contain", false), "fade");
       this.beginPlay({ ...res, content_type: "media", content_id: m.id }, { name: m.name });
     } else if (a.do === "open_url" && a.url && /^https?:/.test(a.url)) {
@@ -544,6 +549,88 @@ class PlayerApp {
       f.src = a.url;
       el.appendChild(f);
       this.show({ el, dispose: () => { f.src = "about:blank"; } }, "fade");
+    }
+  }
+
+  // ------------------------------------------------------------ call staff, voice and swipes
+  lastCall = 0;
+
+  async callStaff(source: "touch" | "voice") {
+    if (!this.manifest?.player.call_staff) return this.log("warn", "call staff isn't turned on for this screen");
+    if (Date.now() - this.lastCall < 5000) return; // a double press is one call
+    this.lastCall = Date.now();
+    this.notice("Calling staff…");
+    try {
+      await this.api.post("/api/v1/device/call-staff", { source });
+      this.notice("Staff have been called. Someone will be with you shortly.");
+    } catch (e) {
+      this.log("warn", `call staff failed: ${e}`);
+      this.notice("Couldn't reach staff from this screen. Please ask at the counter.");
+    }
+  }
+
+  noticeEl: HTMLElement | null = null;
+  noticeTimer: any = null;
+
+  /** A short message across the bottom of the screen (for people standing at it). */
+  notice(text: string) {
+    if (!this.noticeEl) {
+      this.noticeEl = h("div", "sm-notice");
+      this.noticeEl.setAttribute("role", "status");
+      document.body.appendChild(this.noticeEl);
+    }
+    this.noticeEl.textContent = text;
+    this.noticeEl.style.display = "block";
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = setTimeout(() => { if (this.noticeEl) this.noticeEl.style.display = "none"; }, 6000);
+  }
+
+  userCommand(c: Command, source: "voice" | "touch") {
+    this.log("info", `${source} command: ${c}`);
+    if (c === "help") return void this.callStaff(source === "voice" ? "voice" : "touch");
+    if (c === "home") return this.endInteractive();
+    if (c === "back" && this.interactiveUntil > this.api.now()) return this.endInteractive();
+    if (this.skip) this.skip(c === "back" ? -1 : 1);
+  }
+
+  controlsKey = "";
+  swipeStart: { x: number; y: number; t: number } | null = null;
+  recognizer: any = null;
+
+  configureControls(man: Manifest) {
+    const c = man.player.controls;
+    const key = JSON.stringify(c || null);
+    if (key === this.controlsKey) return;
+    this.controlsKey = key;
+    this.recognizer?.abort?.();
+    this.recognizer = null;
+    if (c?.gestures && !(this as any)._swipeBound) {
+      (this as any)._swipeBound = true;
+      document.addEventListener("pointerdown", (e) => { this.swipeStart = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { passive: true });
+      document.addEventListener("pointerup", (e) => {
+        const s = this.swipeStart;
+        this.swipeStart = null;
+        if (!s || !this.manifest?.player.controls?.gestures) return;
+        const cmd = swipeCommand(detectSwipe(s.x, s.y, e.clientX, e.clientY, Date.now() - s.t));
+        if (cmd && (cmd !== "help" || this.manifest.player.call_staff)) this.userCommand(cmd, "touch");
+      }, { passive: true });
+    }
+    const SR = (globalThis as any).SpeechRecognition || (globalThis as any).webkitSpeechRecognition;
+    if (c?.voice) {
+      if (!SR) { this.log("warn", "voice control is on but this device's browser has no speech recognition"); return; }
+      const rec = new SR();
+      rec.lang = c.lang || "en-AU";
+      rec.continuous = true;
+      rec.interimResults = false;
+      rec.onresult = (ev: any) => {
+        const r = ev.results[ev.results.length - 1];
+        const cmd = r && r.isFinal ? parsePhrase(r[0].transcript) : null;
+        if (cmd) this.userCommand(cmd, "voice");
+      };
+      rec.onend = () => { if (this.recognizer === rec) setTimeout(() => { try { rec.start(); } catch { /* already running */ } }, 1000); };
+      rec.onerror = (ev: any) => this.log("warn", `voice control: ${ev.error || "error"}`);
+      this.recognizer = rec;
+      try { rec.start(); } catch (e) { this.log("warn", `voice control could not start: ${e}`); }
     }
   }
 
@@ -589,8 +676,21 @@ class PlayerApp {
       if (venueOn) this.venue.tick(now); else this.venue.hide();
       this.stage.style.visibility = venueOn ? "hidden" : "";
     }
-    const key = `${res.state}|${res.content_type}|${res.content_id}|${res.schedule_id}`;
     const interactive = this.interactiveUntil > now && res.state === "ACTIVE" && res.source !== "emergency";
+    // Ambient mode: calm content (dimmed) at quiet times. Emergencies, "show this now", manual
+    // display states and someone using the screen always win.
+    const amb = p.ambient;
+    const ambientOn = !!amb && !dm && ambientMayRun(res.source, res.state, interactive) && ambientActive(amb, local, this.conditions)
+      && live(amb.content.type, amb.content.id);
+    if (ambientOn && amb) {
+      res.source = "ambient"; res.content_type = amb.content.type; res.content_id = amb.content.id; res.schedule_id = null;
+    }
+    const dim = ambientOn ? String(Math.max(0.1, Math.min(1, amb?.dim ?? 0.6))) : "";
+    if (this.stage.dataset.dim !== dim) {
+      this.stage.dataset.dim = dim;
+      this.stage.style.filter = dim ? `brightness(${dim})` : "";
+    }
+    const key = `${res.state}|${res.content_type}|${res.content_id}|${res.schedule_id}`;
     if (key !== this.state.key && !interactive) {
       this.state = { key, res };
       this.switchTo(res);
@@ -599,6 +699,7 @@ class PlayerApp {
   }
 
   async switchTo(res: Resolution) {
+    this.skip = null;
     this.endPlay(false);
     clearTimeout(this.seqTimer);
     if (res.state !== "ACTIVE") {
@@ -671,6 +772,11 @@ class PlayerApp {
     let order = pl.shuffle && !sync ? shuffled(liveItems()) : liveItems();
     let idx = 0;
     const step = () => {
+      this.skip = sync ? null : (dir) => {  // synchronised walls keep their shared timing
+        clearTimeout(this.seqTimer);
+        if (dir < 0) idx = (idx - 2 + order.length * 2) % Math.max(1, order.length);
+        step();
+      };
       let it: PlaylistItem;
       let elapsed = 0;
       let remaining: number;

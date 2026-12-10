@@ -24,7 +24,7 @@ export interface RenderContext {
 
 /** Interactive actions attached to an element. Local ones (show/hide/toggle) run inside the layout. */
 export interface TouchAction {
-  do: "go_layout" | "go_playlist" | "play_media" | "back" | "show" | "hide" | "toggle" | "open_url";
+  do: "go_layout" | "go_playlist" | "play_media" | "back" | "show" | "hide" | "toggle" | "open_url" | "call_staff";
   target?: string | number; url?: string; duration_s?: number;
 }
 

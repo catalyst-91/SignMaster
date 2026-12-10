@@ -44,6 +44,12 @@ export interface Manifest {
     autostart?: boolean;
     reliability?: import("./reliability").ReliabilityBlock;
     standing_in_for?: string;
+    /** voice and swipe control (feature "controls") */
+    controls?: import("./controls").ControlsBlock;
+    /** a "call staff" touch button or voice command may be used (feature "queues") */
+    call_staff?: boolean;
+    /** ambient mode: hours, optional condition, the calm content and how much to dim (feature "ambient") */
+    ambient?: import("./controls").AmbientBlock | null;
   };
   schedules: RuleInput[]; holidays: string[];
   playlists: Record<string, Playlist>; layouts: Record<string, Layout>; media: Record<string, MediaEntry>;
