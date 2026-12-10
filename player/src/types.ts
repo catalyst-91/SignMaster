@@ -34,6 +34,11 @@ export interface Manifest {
     maintenance: Record<string, any>; wall: WallConfig; idle_message?: string;
     fallback?: { type: string; id: number } | null; screensaver?: Screensaver; wayfinding?: any; touch?: Record<string, any>;
     audio?: { output?: string; mute?: boolean };
+    /** server profile: addresses to use and fail over between (null = no profiles set up) */
+    servers?: { profile_id: number | null; urls: string[]; profiles: { id: number; name: string; environment: string; urls: string[] }[] } | null;
+    /** on-screen settings: lock, PIN hash, dashboard push, backup for a replacement device */
+    local?: import("./local").LocalServerBlock;
+    autostart?: boolean;
   };
   schedules: RuleInput[]; holidays: string[];
   playlists: Record<string, Playlist>; layouts: Record<string, Layout>; media: Record<string, MediaEntry>;

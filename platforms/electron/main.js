@@ -9,6 +9,7 @@ const { pathToFileURL } = require("url");
 const native = require("./native");
 const updater = require("./updater");
 const { AirPlayReceiver, findUxplay } = require("./airplay");
+const autostart = require("./autostart");
 
 protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, allowServiceWorkers: true, stream: true } }]);
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
@@ -72,7 +73,10 @@ app.whenReady().then(async () => {
     return net.fetch(pathToFileURL(file).toString()).catch(() => new Response("not found", { status: 404 }));
   });
   powerSaveBlocker.start("prevent-display-sleep");
-  if (cfg.autostart !== false && process.platform !== "linux") app.setLoginItemSettings({ openAtLogin: true });
+  // Launch on startup: the screen's last choice, else the provisioning file, else on.
+  const autoOpts = () => ({ app, home: os.homedir(), execPath: process.execPath });
+  const autoSaved = autostart.loadState(app.getPath("userData"));
+  let autoResult = app.isPackaged ? autostart.setAutostart(autoSaved ?? cfg.autostart !== false, autoOpts()) : { requested: false, applied: null, method: "development" };
 
   const audioNative = process.platform === "linux" && (await native.run("pactl", ["info"])).ok;
   const updaterKind = updater.updaterKind({ isPackaged: app.isPackaged });
@@ -88,6 +92,13 @@ app.whenReady().then(async () => {
     };
   });
   ipcMain.handle("sm:deviceInfo", async () => ({ uid: await native.machineId(), model: `${os.type()} ${os.arch()}`, os_version: `${os.type()} ${os.release()}`, serial: os.hostname() }));
+  ipcMain.handle("sm:autostart", (_e, on) => {
+    if (typeof on === "boolean" && app.isPackaged) {
+      autostart.saveState(app.getPath("userData"), on);
+      autoResult = autostart.setAutostart(on, autoOpts());
+    }
+    return autoResult;
+  });
   ipcMain.handle("sm:setDisplayPower", (_e, on) => native.setDisplayPower(on));
   ipcMain.handle("sm:reboot", () => native.reboot());
   ipcMain.handle("sm:screenshot", async () => (win ? (await win.webContents.capturePage()).resize({ width: 960 }).toDataURL() : null));

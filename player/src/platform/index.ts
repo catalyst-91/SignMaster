@@ -34,6 +34,8 @@ export interface NativeBridge {
   /** AirPlay receiving through a helper app (Linux players with UxPlay installed): start or stop it. */
   /** Optional AirPlay receiver (Linux players with UxPlay installed). Resolves to whether it is running. */
   airplay?(enabled: boolean, name: string): Promise<boolean>;
+  /** Launch on system startup: true/false to change it. Resolves to what the OS reports. */
+  setAutostart?(on?: boolean): Promise<{ requested: boolean; applied: boolean | null; method: string; error?: string }>;
   serverUrl?(): string | null; // pre-provisioned server URL
   enrollmentKey?(): string | null; // pre-provisioned bulk enrolment key
 }

@@ -62,6 +62,9 @@ def _apply_patch(db: Session, p: Player, patch: dict[str, Any]) -> None:
         except Exception:
             raise HTTPException(422, "Unknown timezone")
     gids = patch.pop("group_ids", None)
+    if patch.get("options") is not None and "local" in (p.options or {}):
+        # the on-screen lock, PIN and pushes are changed only through PUT /players/{id}/local
+        patch["options"] = {**patch["options"], "local": p.options["local"]}
     for k, v in patch.items():
         if k == "resolution_override" and v == "":
             v = None

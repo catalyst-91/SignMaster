@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld("signmasterNative", {
     });
   } : undefined,
   airplay: boot.capabilities.airplay ? (enabled, name) => call("airplay", !!enabled, name || "") : undefined,
+  /** Launch on startup: pass true/false to change it, nothing to read it. */
+  setAutostart: (on) => call("autostart", typeof on === "boolean" ? on : undefined),
   serverUrl: () => boot.server || null,
   enrollmentKey: () => boot.enrollment_key || null,
 });

@@ -11,6 +11,8 @@ import { HealthMonitor } from "./health";
 import { CastReceiver } from "./cast";
 import { quoteFor } from "./quotes";
 import { VENUE_CSS, VenueView } from "./venue";
+import { adoptServer, effective, geometry, loadLocal, type LocalDisplay, type LocalServerBlock, orientFixed, saveLocal, serverList } from "./local";
+import { PANEL_CSS, SetupPanel, testPattern } from "./setup-panel";
 
 declare const __PLAYER_VERSION__: string;
 const VERSION = typeof __PLAYER_VERSION__ !== "undefined" ? __PLAYER_VERSION__ : "dev";
@@ -66,6 +68,11 @@ class PlayerApp {
   peerBytes = 0;
   deadPeers = new Set<string>();
   emergencyKey = "";
+  /** on-screen display settings (see local.ts); preview is what the setup panel is showing unsaved */
+  local: LocalDisplay = loadLocal();
+  localPreview: { v: LocalDisplay; pattern: boolean } | null = null;
+  panel: SetupPanel | null = null;
+  autostartResult: any = null;
   cast = new CastReceiver(() => this.api, (l, m) => this.log(l, m), () => $("app"),
     (on, name) => { this.platform.native?.airplay?.(on, name).catch(() => undefined); });
 
@@ -80,10 +87,17 @@ class PlayerApp {
     if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
       navigator.serviceWorker.register("sw.js").catch(() => undefined);
     }
+    this.initSetupPanel();
+    this.applyDisplayGeometry();
     let server = settings.get("server") || this.platform.native?.serverUrl?.() || null;
     if (!server && /^https?:$/.test(location.protocol) && location.pathname.indexOf("/player") === 0) server = location.origin;
     if (!server) return this.setupScreen();
     this.api = new Api(server, settings.get("token"));
+    this.api.onSwitch = (base) => {
+      this.log("warn", `now using server ${base}`);
+      this.ws?.close();  // reconnects to the new address
+      setTimeout(() => this.heartbeat(), 500);
+    };
     if (!this.api.token) return this.pairing();
     return this.run();
   }
@@ -287,6 +301,9 @@ class PlayerApp {
     this.manifest = man;
     this.rules = man.schedules.map((s) => new Rule(s));
     this.holidays = new Set(man.holidays);
+    if (adoptServer(man.player.local as LocalServerBlock | undefined)) this.local = loadLocal();
+    this.applyServers();
+    this.applyAutostart();
     this.applyDisplayGeometry();
     const out = (man.player.audio?.output || "auto") as any;
     if (out !== this.audioOutput) {
@@ -325,32 +342,87 @@ class PlayerApp {
         return { url, video: (this.manifest?.media[String(id)]?.kind || "") === "video" };
       });
     }
-    this.venue.setOptions({ orientation: this.manifest?.player.orientation || "landscape" });
+    const eff = effective(this.manifest?.player, this.local, !!this.manifest?.player.local?.locked);
+    this.venue.setOptions({ orientation: eff.orientation, textScale: eff.textScale });
     this.venue.set(man.venue);
   }
 
+  /** Turn, size and inset the content to the dashboard's player settings and the on-screen ones
+   *  (local.ts). The pairing and setup screens turn with it so they're readable on a turned screen. */
   applyDisplayGeometry() {
     const app = $("app");
     const p = this.manifest?.player;
-    const o = p?.orientation || "landscape";
+    const locked = !!p?.local?.locked;
+    const pv = this.localPreview;
+    const eff = effective(p, pv ? pv.v : this.local, locked && !pv);
     const W = window.innerWidth, H = window.innerHeight;
-    const rot = o === "portrait" ? 90 : o === "landscape_flipped" ? 180 : o === "portrait_flipped" ? 270 : 0;
-    const swap = rot === 90 || rot === 270;
-    let lw = swap ? H : W, lh = swap ? W : H;
-    let scale = 1;
-    if (p?.resolution_override && /^\d+x\d+$/.test(p.resolution_override)) {
-      const [rw, rh] = p.resolution_override.split("x").map(Number);
-      scale = Math.min(lw / rw, lh / rh);
-      lw = rw; lh = rh;
-    }
-    app.style.width = `${lw}px`;
-    app.style.height = `${lh}px`;
+    const g = geometry(W, H, eff);
+    app.style.width = `${g.width}px`;
+    app.style.height = `${g.height}px`;
     app.style.transformOrigin = "0 0";
-    const sw = lw * scale, sh = lh * scale;
-    const tx = rot === 90 ? (W + sh) / 2 : rot === 180 ? (W + sw) / 2 : rot === 270 ? (W - sh) / 2 : (W - sw) / 2;
-    const ty = rot === 90 ? (H - sw) / 2 : rot === 180 ? (H + sh) / 2 : rot === 270 ? (H + sw) / 2 : (H - sh) / 2;
-    app.style.transform = `translate(${tx}px, ${ty}px) rotate(${rot}deg) scale(${scale})`;
-    this.applyWall(lw, lh);
+    app.style.transform = g.transform;
+    document.documentElement.style.setProperty("--sm-text-scale", String(eff.textScale));
+    for (const id of ["screen", "blackout"]) orientFixed($(id), W, H, g.rot);
+    this.venue?.setOptions({ orientation: eff.orientation, textScale: eff.textScale });
+    const old = document.getElementById("sm-pattern");
+    if (old) old.remove();
+    if (pv?.pattern) {
+      const svg = testPattern(eff, g.width, g.height, `${eff.orientation.replace("_", " ")} · ${eff.fit} · output ${W}×${H}`);
+      svg.id = "sm-pattern";
+      app.appendChild(svg);
+    }
+    this.applyWall(g.width, g.height);
+  }
+
+  initSetupPanel() {
+    if (this.panel) return;
+    const st = document.createElement("style");
+    st.textContent = PANEL_CSS;
+    document.head.appendChild(st);
+    this.panel = new SetupPanel({
+      local: () => this.local,
+      locked: () => !!this.manifest?.player.local?.locked,
+      pinHash: () => this.manifest?.player.local?.pin_hash || "",
+      preview: (v, pattern) => { this.localPreview = this.panel?.isOpen ? { v, pattern } : null; this.applyDisplayGeometry(); },
+      save: (v) => {
+        const before = this.local.server_profile;
+        this.local = v;
+        saveLocal(v);
+        this.localPreview = null;
+        this.applyDisplayGeometry();
+        if (before !== v.server_profile) this.applyServers();
+        this.applyAutostart();
+        this.log("info", "on-screen display settings saved");
+        this.heartbeat();
+      },
+      servers: () => (this.manifest?.player.servers?.profiles || []) as any,
+      serverInUse: () => this.api?.base || "not set up",
+      canAutostart: () => !!this.platform.native?.setAutostart,
+      info: () => {
+        const id = this.manifest?.player.id || settings.get("player_id") || "not paired";
+        return `${this.manifest?.player.name || "Unpaired screen"} · player ${id} · ${window.innerWidth}×${window.innerHeight} · ${this.platform.name} ${VERSION}`;
+      },
+      orient: (el) => {
+        const eff = effective(this.manifest?.player, this.localPreview?.v || this.local, false);
+        orientFixed(el, window.innerWidth, window.innerHeight, geometry(1, 1, eff).rot);
+      },
+    });
+  }
+
+  /** Server profiles: the addresses to use and fail over between (api.ts). */
+  applyServers() {
+    if (!this.api) return;
+    const sv = this.manifest?.player.servers;
+    if (!sv) return;  // no profiles: keep the address the player was set up with
+    this.api.setBases(serverList(settings.get("server") || this.api.base, sv, this.local.server_profile));
+  }
+
+  /** Launch on startup: the on-screen choice wins, else the dashboard's (on by default). */
+  async applyAutostart() {
+    const fn = this.platform.native?.setAutostart;
+    if (!fn) return;
+    const want = typeof this.local.autostart === "boolean" ? this.local.autostart : this.manifest?.player.autostart !== false;
+    try { this.autostartResult = await fn(want); } catch (e) { this.autostartResult = { requested: want, applied: null, error: String(e) }; }
   }
 
   /** Video wall (multi_player): the stage is sized to the whole wall, including bezel gaps, and
@@ -835,6 +907,7 @@ class PlayerApp {
       health: this.health.report(),
       audio: { requested: this.audioOutput || "auto", applied: this.audioResult || "auto", method: this.platform.audioMethod },
       clock_offset_ms: this.api.clockOffsetMs, capabilities: this.platform.capabilities(), errors: this.errors.slice(-5),
+      local_display: this.local, server_url: this.api.base, autostart: this.autostartResult,
     };
     try {
       const t0 = Date.now();
@@ -880,7 +953,7 @@ class PlayerApp {
     };
     ws.onclose = (ev) => {
       clearInterval(ping);
-      if (ev.code === 4401) return this.onAuthError();
+      if (ev.code === 4401 && this.api.onPrimary) return this.onAuthError();
       setTimeout(() => this.connectWs(), 5000 + Math.random() * 5000);
     };
     ws.onerror = () => ws.close();

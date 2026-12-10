@@ -11,7 +11,7 @@ import segno
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from . import PROTOCOL_VERSION
+from . import PROTOCOL_VERSION, fleet
 from .config import get_settings
 from .events import hub
 from .models import (
@@ -323,6 +323,9 @@ def build_manifest(db: Session, player: Player) -> dict[str, Any]:
             "fallback": fallback, "screensaver": screensaver, "wayfinding": wayfinding,
             "touch": opts.get("touch") or {},
             "audio": opts.get("audio") or {"output": "auto"},
+            "servers": fleet.servers_block(db, player),
+            "local": fleet.local_block(player),
+            "autostart": fleet.autostart(player),
         },
         "schedules": sorted(rules, key=lambda r: r["id"]),
         "holidays": sorted(h.isoformat() for h in hols),
