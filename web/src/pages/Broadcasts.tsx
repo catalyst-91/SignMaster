@@ -1,3 +1,4 @@
+import { KillSwitch } from "./Tools";
 import { useState } from "react";
 import { ago, post, useApi, useEvents } from "../api";
 import { useAuth } from "../auth";
@@ -20,7 +21,7 @@ export default function Broadcasts() {
   return (
     <>
       <PageHead title="Emergency messages" sub="Show an urgent message over all content within seconds. It works with auto-publish off, and screens that are blacked out or off are woken up for full-screen messages."
-        actions={allowed && <button className="btn solid-danger" onClick={() => setDraft({ title: "", message: "", level: "critical", scope: "all", target_ids: [], style: { layout: "fullscreen", flash: false }, duration_minutes: "" })}>New emergency message</button>} />
+        actions={allowed && <><KillSwitch /><button className="btn solid-danger" onClick={() => setDraft({ title: "", message: "", level: "critical", scope: "all", target_ids: [], style: { layout: "fullscreen", flash: false }, duration_minutes: "" })}>New emergency message</button></>} />
       {live && live.length > 0 && <section className="panel" style={{ marginBottom: 16, borderColor: "color-mix(in srgb, var(--fault) 45%, transparent)" }}>
         <div className="panel-head"><h3>On screens now</h3></div>
         {live.map((b) => <div key={b.id} className={`list-row em-level ${b.level}`}>

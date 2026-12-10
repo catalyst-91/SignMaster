@@ -5,7 +5,7 @@ import logging
 import mimetypes
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -31,6 +31,9 @@ def create_app(start_background: bool | None = None) -> FastAPI:
     from .api import qrlinks
     from .api import cast as cast_api
     from .api import passkeys as passkeys_api
+    from .api import venue as venue_api
+    from .api import fleet as fleet_api
+    from .api import roadmap as roadmap_api
     from .backup import apply_pending_restore
     from .db import migrate
     from .discovery import DiscoveryResponder
@@ -99,15 +102,18 @@ def create_app(start_background: bool | None = None) -> FastAPI:
         resp = await call_next(request)
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("Referrer-Policy", "same-origin")
-        if not request.url.path.startswith("/player"):
+        if not request.url.path.startswith(("/player", "/venue/display/")):  # these may be shown in other signage systems
             resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         return resp
 
     api_prefix = "/api/v1"
     for r in (auth, users, sites, pairing, players, device, media, content, schedules, deployments, ops, system, emergency,
-              notifications, walls, conditions, expiring, ai, phone, trash_api, search_api, previews, qrlinks, cast_api, passkeys_api):
+              notifications, walls, conditions, expiring, ai, phone, trash_api, search_api, previews, qrlinks, cast_api, passkeys_api, venue_api, fleet_api, roadmap_api):
         app.include_router(r.router, prefix=api_prefix)
     app.include_router(qrlinks.public)
+    app.include_router(venue_api.features_router, prefix=api_prefix)
+    app.include_router(venue_api.public)
+    app.include_router(roadmap_api.public)
 
     @app.get("/healthz", include_in_schema=False)
     def healthz():

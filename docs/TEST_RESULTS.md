@@ -1,22 +1,34 @@
 # Test results
 
-Last full run: 9 December 2026, on Linux (Python 3.13, Node.js 22, Chromium from Playwright), from
+Last full run: 10 December 2026, on Linux (Python 3.13, Node.js 22, Chromium from Playwright), from
 a source checkout. Every number below comes from a run; nothing here was estimated.
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **202 passed**, 0 failed |
-| Player unit tests | `cd player && npm test` | **22 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **254 passed**, 0 failed |
+| Server lint (unused or undefined names) | `ruff check --select F,E9 server` | 2 unused variables in tests, nothing else |
+| Player unit tests | `cd player && npm test` | **41 passed**, 0 failed |
+| Player type check | `cd player && npm run typecheck` | No errors |
 | Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
-| Electron native helpers and updater | `cd platforms/electron && npm test` | **18 passed**, 0 failed |
+| Electron native helpers, startup and updater | `cd platforms/electron && npm test` | **22 passed**, 0 failed (also on Windows in CI on every push) |
 | Player end to end | `node e2e/player.e2e.mjs` | **9 of 9 checks passed** |
 | Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **27 of 27 checks passed** |
-| Template text fit | `node tools/fit_template_text.mjs --check` | 1008 text elements in 243 templates, 0 overflowing |
+| Venue Event Mode end to end | `node e2e/venue.e2e.mjs` | **6 of 6 checks passed** |
+| Fleet, kill switch and optional pages end to end | `node e2e/fleet.e2e.mjs` | **6 of 6 checks passed** |
 
 ## What the suites cover
 
-**Server, 202 tests**
+**Server, 254 tests.** New in 1.2:
+
+| File | Tests | Covers |
+|---|---|---|
+| `test_venue.py` | 14 | Venue Event Mode: bookings across midnight and daylight saving, display windows, arrows for every mounting and rotation, CSV import and export, display links, the feature hidden while off |
+| `test_fleet.py` | 7 | Server profiles (one default, per site and per screen), on-screen settings reported and clamped, lock, PIN and pushes, launch on startup, audit entries |
+| `test_rules.py` | 12 | Category separation including the loop wrap, share of voice within 3 points with repeats spread out, dependencies, reservation capacity, place-and-time rules, the sentence parser (times, days, dates, unknown words reported) |
+| `test_roadmap.py` | 19 | Every optional feature off by default with its routes hidden and manifests unchanged; separation and share in real manifests; overbooking refused; sentence schedules only after confirming; place-and-time windows reaching the right screens only; the kill switch with no feature on; reliability settings and the startup spread; a spare taking over and handing back; outage grouping; the proof-of-play chain catching an edited play; anomaly, ROI, what-if and optimiser maths; audience counts only, simulated data labelled; one poll vote per browser; staff requests and the moderated photo wall; building events turning a condition; the Art-Net packet; layout checks; retention; per-screen language |
+
+Earlier files:
 
 | File | Tests | Covers |
 |---|---|---|
@@ -55,13 +67,13 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | `test_trash.py` | 2 | Recently deleted: deleted playlists and media leave lists and screens but schedules stay, restoring brings everything back, editors can restore but only admins delete for good, the 30-day clean-up, shared media files kept until the last copy goes |
 | `test_updates.py` | 18 | Release check, SHA-256 verified downloads, refusing releases without checksums, Windows scheduled-task install, Ubuntu updater switch-over and rollback (code and database), player update commands, update window, the Updates API |
 
-**Player, 22 tests:** fallback and screensaver choice, quote rotation, shared schedule test
+**Player, 41 tests.** New: local display settings and geometry for every orientation, failover between servers and back, blocked windows on the player clock, pixel shift, startup stagger, the dead-man's switch, quarantine rollback. Earlier: fallback and screensaver choice, quote rotation, shared schedule test
 vectors (also run by the server, so both sides agree, including conditional schedules and Show something now), Brisbane local time, sync position,
 SHA-256 against Node's crypto, widget rendering, menu prices matched from a till, content expiry.
 
 **Dashboard, 5 tests:** QR code payloads for links, Wi-Fi, contacts, email, phone and SMS.
 
-**Electron, 18 tests:** the optional AirPlay receiver (offered only on Linux with UxPlay installed; started once, restarted under a new name, stopped when turned off, with a stand-in for UxPlay), audio output selection, the macOS hardware ID, sharing downloads (only LAN addresses offered; the peer server answers only with the site key, in ranges, refuses unknown files and paths, and follows a key change), and the self-updater: which installs can update,
+**Electron, 22 tests:** launch on startup (the Linux autostart entry, the Windows and macOS login item, the saved choice), the optional AirPlay receiver (offered only on Linux with UxPlay installed; started once, restarted under a new name, stopped when turned off, with a stand-in for UxPlay), audio output selection, the macOS hardware ID, sharing downloads (only LAN addresses offered; the peer server answers only with the site key, in ranges, refuses unknown files and paths, and follows a key change), and the self-updater: which installs can update,
 checksum verification, the silent Windows installer, AppImage replacement and relaunch, and
 leaving the installed copy alone when a download is tampered with, and the macOS updater (which copies can update, unpacking beside the app, refusing to update from the disk image or an unwritable folder, and the swap script run for real with stand-in `open` and `xattr`).
 
@@ -97,11 +109,13 @@ turning it off) and a wrong code refused. Headless Chromium has no screen picker
 
 ## Not tested
 
-- Any physical signage hardware: Samsung, LG, BrightSign, Android devices, Raspberry Pi.
-- The Electron app itself (no display or Electron binary in the test environment).
-- The Android build (no Android SDK in the test environment).
-- The Windows installer and Ubuntu install script on clean machines.
-- The full Docker image build.
+- Any physical signage hardware: Samsung, LG, BrightSign, Android devices, Raspberry Pi, or a real
+  screen mounted upside down. Orientation is checked in Chromium screenshots.
+- Lighting, people counters, beacons and building systems: only the simulated drivers and the
+  Art-Net packet format are tested. See [HARDWARE_DRIVERS.md](HARDWARE_DRIVERS.md).
+- Launch on startup on a real Windows, Mac or Android device (unit-tested; the Android part is
+  compiled in CI only).
+- Failover between two servers sharing a PostgreSQL database. The e2e check uses two server
+  processes sharing one SQLite data folder on one machine.
+- The Windows installer and Ubuntu install script on clean machines outside CI.
 - Integrations against live third-party services (only recorded responses).
-- The GitHub Actions workflows have not run yet; they will on the first push to GitHub and the
-  first version tag.

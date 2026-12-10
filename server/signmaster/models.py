@@ -15,6 +15,7 @@ from sqlalchemy import (
     Boolean,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     LargeBinary,
@@ -796,3 +797,213 @@ class QrScanDay(Base):
     link_id: Mapped[int] = mapped_column(ForeignKey("qr_links.id", ondelete="CASCADE"), primary_key=True)
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+# --------------------------------------------------------------------------
+# Venue Event Mode (optional; see venue.py). Data is kept when the mode is turned off.
+# --------------------------------------------------------------------------
+class VenueLevel(Base):
+    __tablename__ = "venue_levels"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"), index=True)
+    label: Mapped[str] = mapped_column(String(80))
+    order: Mapped[int] = mapped_column(Integer, default=0)  # 0 = ground, negative = basement
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class VenueRoom(Base):
+    __tablename__ = "venue_rooms"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"), index=True)
+    level_id: Mapped[int | None] = mapped_column(ForeignKey("venue_levels.id", ondelete="SET NULL"), nullable=True)
+    name: Mapped[str] = mapped_column(String(120))
+    capacity: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    x: Mapped[float | None] = mapped_column(Float, nullable=True)  # site plan metres, north-up
+    y: Mapped[float | None] = mapped_column(Float, nullable=True)
+    background_id: Mapped[int | None] = mapped_column(ForeignKey("venue_backgrounds.id", ondelete="SET NULL"), nullable=True)
+    closed: Mapped[bool] = mapped_column(Boolean, default=False)  # live closure: routes avoid it
+    deleted_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class VenueLocation(Base):
+    """Where a wayfinding screen stands. Sets its level, its facing and its route table."""
+    __tablename__ = "venue_locations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"), index=True)
+    level_id: Mapped[int | None] = mapped_column(ForeignKey("venue_levels.id", ondelete="SET NULL"), nullable=True)
+    name: Mapped[str] = mapped_column(String(120))
+    x: Mapped[float | None] = mapped_column(Float, nullable=True)
+    y: Mapped[float | None] = mapped_column(Float, nullable=True)
+    facing_deg: Mapped[float | None] = mapped_column(Float, nullable=True)  # compass direction the screen faces
+    lift_arrow: Mapped[str | None] = mapped_column(String(12), nullable=True)  # way to the nearest lift
+    stairs_arrow: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    accessible_only: Mapped[bool] = mapped_column(Boolean, default=False)  # always prefer lifts
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class VenueRoute(Base):
+    __tablename__ = "venue_routes"
+    __table_args__ = (UniqueConstraint("location_id", "room_id", name="uq_venue_route"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    location_id: Mapped[int] = mapped_column(ForeignKey("venue_locations.id", ondelete="CASCADE"), index=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("venue_rooms.id", ondelete="CASCADE"), index=True)
+    arrow: Mapped[str] = mapped_column(String(12))  # up|down|left|right|up_left|up_right|down_left|down_right
+    via: Mapped[str] = mapped_column(String(8), default="same")  # same|lift|stairs
+    target_level_id: Mapped[int | None] = mapped_column(ForeignKey("venue_levels.id", ondelete="SET NULL"), nullable=True)
+    note: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class VenueBackground(Base):
+    __tablename__ = "venue_backgrounds"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(10))  # media|color|gradient
+    media_id: Mapped[int | None] = mapped_column(ForeignKey("media_assets.id", ondelete="SET NULL"), nullable=True)
+    value: Mapped[str | None] = mapped_column(String(300), nullable=True)  # colour or CSS gradient
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class VenueBooking(Base):
+    __tablename__ = "venue_bookings"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"), index=True)
+    client_name: Mapped[str] = mapped_column(String(200))
+    title: Mapped[str | None] = mapped_column(String(200), nullable=True)  # optional event name
+    logo_media_id: Mapped[int | None] = mapped_column(ForeignKey("media_assets.id", ondelete="SET NULL"), nullable=True)
+    day: Mapped[date] = mapped_column(Date, index=True)          # local date in the site's time zone
+    start_time: Mapped[str] = mapped_column(String(5))          # HH:MM local
+    end_time: Mapped[str] = mapped_column(String(5))            # at or before start = next day
+    show_before_min: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None = venue default
+    hide_after_min: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    background_id: Mapped[int | None] = mapped_column(ForeignKey("venue_backgrounds.id", ondelete="SET NULL"), nullable=True)
+    status: Mapped[str] = mapped_column(String(12), default="scheduled")  # draft|scheduled|cancelled (active/ended derived)
+    source: Mapped[str | None] = mapped_column(String(40), nullable=True)  # manual|csv|ics|api, for later integrations
+    external_id: Mapped[str | None] = mapped_column(String(300), nullable=True, index=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow, onupdate=utcnow)
+
+    rooms: Mapped[list["VenueBookingRoom"]] = relationship(cascade="all, delete-orphan", lazy="selectin")
+
+
+class VenueBookingRoom(Base):
+    __tablename__ = "venue_booking_rooms"
+    booking_id: Mapped[int] = mapped_column(ForeignKey("venue_bookings.id", ondelete="CASCADE"), primary_key=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("venue_rooms.id", ondelete="CASCADE"), primary_key=True)
+
+
+class VenueDisplayLink(Base):
+    """A revocable secret address for a room door or wayfinding page, for use as a web page or a
+    web zone in another signage system. Only a hash of the token is kept."""
+    __tablename__ = "venue_display_links"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    kind: Mapped[str] = mapped_column(String(12))  # door|wayfinding
+    target_id: Mapped[int] = mapped_column(Integer)  # room id or location id
+    name: Mapped[str] = mapped_column(String(200))
+    created_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+    revoked_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+
+
+class ServerProfile(Base):
+    """A pair of server addresses players use: primary, and secondary to fail over to. Profiles are
+    assigned to a site (venue) or chosen per player, and are sent to players in their manifest, so a
+    move to new hosting (another building, or a cloud provider) is a profile change, not a rebuild.
+    Both addresses must reach the same SIGNMASTER data (a standby restored from backup, a replica,
+    or the same server under another name), because player credentials live in that data."""
+    __tablename__ = "server_profiles"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    primary_url: Mapped[str] = mapped_column(String(500))
+    secondary_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    environment: Mapped[str] = mapped_column(String(20), default="local")  # local|cloud|staging
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id", ondelete="SET NULL"), nullable=True)
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class ProofBlock(Base):
+    """One sealed day of playback records (proof.py): Merkle root of the day's plays, chained to the
+    previous day's block so any later change shows."""
+    __tablename__ = "proof_blocks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, unique=True, index=True)
+    count: Mapped[int] = mapped_column(Integer, default=0)
+    root: Mapped[str] = mapped_column(String(64))
+    prev_hash: Mapped[str] = mapped_column(String(64))
+    block_hash: Mapped[str] = mapped_column(String(64))
+    sealed_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class AdReservation(Base):
+    """A booked share of airtime for an advertiser on chosen players between two dates."""
+    __tablename__ = "ad_reservations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    advertiser: Mapped[str] = mapped_column(String(200))
+    share: Mapped[float] = mapped_column(Float)  # % of loop airtime
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date)
+    player_ids: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(20), default="confirmed")  # held|confirmed|cancelled
+    content_keys: Mapped[list[Any]] = mapped_column(JSON, default=list)  # "media:5", "layout:2"
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class Poll(Base):
+    """A question shown on screens; people answer on their phone through a QR code."""
+    __tablename__ = "polls"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question: Mapped[str] = mapped_column(String(300))
+    options: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    token: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    open: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class PollVote(Base):
+    __tablename__ = "poll_votes"
+    __table_args__ = (UniqueConstraint("poll_id", "voter", name="uq_poll_voter"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    poll_id: Mapped[int] = mapped_column(ForeignKey("polls.id", ondelete="CASCADE"), index=True)
+    option: Mapped[int] = mapped_column(Integer)
+    voter: Mapped[str] = mapped_column(String(64))  # salted hash of a browser cookie: one vote each, nobody identified
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class AudienceSample(Base):
+    """Anonymous audience counts from a player's sensor, per time bucket. Counts only: no images,
+    faces or device identifiers are ever stored."""
+    __tablename__ = "audience_samples"
+    __table_args__ = (Index("ix_audience_player_time", "player_id", "bucket"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    player_id: Mapped[str] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"))
+    bucket: Mapped[datetime] = mapped_column(TZDateTime())  # start of the 15-minute bucket (UTC)
+    people: Mapped[int] = mapped_column(Integer, default=0)
+    near: Mapped[int] = mapped_column(Integer, default=0)
+    dwell_s: Mapped[float] = mapped_column(Float, default=0)
+    source: Mapped[str] = mapped_column(String(40), default="sensor")  # sensor|simulated
+
+
+class ContentRequest(Base):
+    """The request and approval inbox: staff ask for a change ("update the lunch menu"), and the public
+    send photos to a moderated photo wall. Nothing reaches a screen until someone approves it."""
+    __tablename__ = "content_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), default="request")  # request|submission
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text, default="")
+    media_id: Mapped[int | None] = mapped_column(ForeignKey("media_assets.id", ondelete="SET NULL"), nullable=True)
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id", ondelete="SET NULL"), nullable=True)
+    submitted_by: Mapped[str] = mapped_column(String(200))  # a username, or "public: <name given>"
+    status: Mapped[str] = mapped_column(String(20), default="new")  # new|approved|rejected|done
+    decided_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)

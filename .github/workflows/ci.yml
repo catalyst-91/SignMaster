@@ -30,6 +30,10 @@ jobs:
           node e2e/player.e2e.mjs
       - name: Dashboard end-to-end
         run: node e2e/dashboard.e2e.mjs
+      - name: Venue event mode end-to-end
+        run: node e2e/venue.e2e.mjs
+      - name: Screen setup and server failover end-to-end
+        run: node e2e/fleet.e2e.mjs
       - name: Template text fits its boxes
         run: node tools/fit_template_text.mjs --check
   docker:
@@ -54,6 +58,19 @@ jobs:
           docker exec sm uname -m
           for i in $(seq 1 60); do curl -fs localhost:8080/healthz && exit 0; sleep 3; done
           docker logs sm; exit 1
+  electron-windows:
+    # The Electron player's unit tests on Windows on every push, so a Windows-only failure shows up
+    # here and not first in a release build (that is how the 1.1.1 release failed).
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Player unit tests
+        working-directory: platforms/electron
+        run: npm install && npm test
+      - name: Release version stamping accepts the tag forms people type
+        run: node tools/set_version.mjs --check
   macos:
     # The macOS player (built, signature checked, started) and the macOS server install script,
     # on GitHub's Apple silicon machines. No real screen is attached.

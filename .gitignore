@@ -46,3 +46,6 @@ e2e/last-phone.png
 e2e/last-preview.png
 e2e/last-qr.png
 e2e/last-whats-new.png
+player/dist-venue/
+server/signmaster/static/venue/
+e2e/screens/

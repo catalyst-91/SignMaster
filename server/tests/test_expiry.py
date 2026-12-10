@@ -5,7 +5,6 @@ import json
 from datetime import datetime, timedelta, timezone
 
 import httpx
-import pytest
 
 from conftest import dev, pair_player, upload_png
 from signmaster import expiry, notify

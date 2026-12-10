@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useApi } from "../api";
 import { ANIMS, BOXISH, FONTS, TEXTISH, type Doc, type El } from "./catalog";
 import { WriteHelp, WriteHelpCtx } from "./WriteHelp";
+import { useFeatures } from "../features";
 
 interface Props {
   doc: Doc; meta: any; sel: El[]; write: boolean; media: any[]; playlists: any[]; datasources: any[]; presets: [string, number, number][];
@@ -13,6 +14,7 @@ const num = (v: string, d = 0) => (v === "" || isNaN(Number(v)) ? d : Number(v))
 
 export function Inspector(p: Props) {
   const { sel, write } = p;
+  const languages = useFeatures().on("languages");
   if (!sel.length) return <LayoutPanel {...p} />;
   const e = sel[0];
   const multi = sel.length > 1;
@@ -76,6 +78,7 @@ export function Inspector(p: Props) {
       {textish && <Section title="Text">
         {!multi && e.type === "text" && <textarea id="insp-text" className="input" rows={3} value={pr.text || ""} onChange={(ev) => setProp("text", ev.target.value)} aria-label="Text" />}
         {!multi && e.type === "text" && write && <WriteHelp el={e} text={pr.text || ""} kind="text" onUse={(t) => setProp("text", t)} />}
+        {!multi && e.type === "text" && languages && <Translations value={pr.i18n || {}} onChange={(v) => setProp("i18n", v)} />}
         <FontPicker value={st.fontFamily || FONTS[0][0]} onChange={(v) => setStyle("fontFamily", v)} />
         <div className="grid2">
           <Num label="Size" v={st.fontSize || 40} on={(v) => setStyle("fontSize", Math.max(6, v))} />
@@ -407,4 +410,20 @@ function QrCountPick({ value, onPick }: { value: string; onPick: (url: string) =
     <option value="">Don't count scans</option>
     {links.filter((l) => l.active || l === cur).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
   </select></label>;
+}
+
+
+/** Translations of a text element, shown on screens set to that language (Several languages feature). */
+function Translations({ value, onChange }: { value: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
+  const [code, setCode] = useState("");
+  const set = (k: string, t: string) => onChange({ ...value, [k]: t });
+  const drop = (k: string) => { const v = { ...value }; delete v[k]; onChange(v); };
+  return <div className="insp-translations">
+    {Object.entries(value).map(([k, t]) => <label key={k} className="insp-row" style={{ alignItems: "flex-start" }}>{k.toUpperCase()}
+      <textarea className="input" rows={2} value={t} onChange={(ev) => set(k, ev.target.value)} aria-label={`Text in ${k}`} />
+      <button className="btn small ghost" onClick={() => drop(k)} aria-label={`Remove ${k}`}>×</button></label>)}
+    <div className="insp-row">Add language
+      <input className="input" style={{ width: 70 }} placeholder="fr" value={code} onChange={(ev) => setCode(ev.target.value.toLowerCase().replace(/[^a-z-]/g, "").slice(0, 8))} aria-label="Language code" />
+      <button className="btn small" disabled={!code || code in value} onClick={() => { set(code, ""); setCode(""); }}>Add</button></div>
+  </div>;
 }

@@ -183,6 +183,15 @@ def periodic_tick(state: dict[str, float]) -> None:
                 log.exception("Recently deleted clean-up failed")
                 db.rollback()
         try:
+            from . import roadmap
+            roadmap.hot_swap_tick(db)
+            if now - state.get("roadmap_hourly", 0) > 3600:
+                state["roadmap_hourly"] = now
+                roadmap.hourly(db)
+        except Exception:
+            log.exception("reliability and analytics jobs failed")
+            db.rollback()
+        try:
             from . import notify
             notify.tick(db)
         except Exception:

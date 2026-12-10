@@ -26,6 +26,7 @@ EVENTS = [
     "player.online", "player.offline", "player.paired", "player.revoked", "deployment.published",
     "deployment.active", "deployment.failed", "media.uploaded", "schedule.changed", "emergency.activated",
     "emergency.cleared", "alert.raised", "backup.completed", "trigger.received",
+    "venue.booking.created", "venue.booking.updated", "venue.booking.deleted", "venue.booking.imported",
 ]
 
 

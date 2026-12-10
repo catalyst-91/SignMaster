@@ -84,6 +84,14 @@ class SignmasterBridge(private val activity: Activity, private val web: WebView)
         return "requested"
     }
 
+    /** "true"/"false" changes launch-on-boot, "" reads it. BootReceiver checks the same preference. */
+    @JavascriptInterface fun setAutostart(on: String): String {
+        val prefs = activity.getSharedPreferences(BootReceiver.PREFS, Context.MODE_PRIVATE)
+        if (on == "true" || on == "false") prefs.edit().putBoolean(BootReceiver.KEY_AUTOSTART, on == "true").apply()
+        val v = prefs.getBoolean(BootReceiver.KEY_AUTOSTART, true)
+        return JSONObject().put("requested", v).put("applied", v).put("method", "boot-receiver").toString()
+    }
+
     @JavascriptInterface fun reboot(): Boolean {
         if (Build.VERSION.SDK_INT >= 24 && dpm.isDeviceOwnerApp(activity.packageName)) { dpm.reboot(admin); return true }
         return false

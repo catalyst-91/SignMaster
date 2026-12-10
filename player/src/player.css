@@ -64,3 +64,10 @@ body.sm-debug::after { content: "debug"; position: fixed; right: 8px; bottom: 8p
 .sm-cast-qr svg { width: 100%; height: 100%; display: block; }
 .sm-cast-l1 { font-weight: 700; font-size: 2.1vh; }
 .sm-cast-code { font-weight: 800; font-size: 3.6vh; letter-spacing: .12em; margin-top: .4vh; font-variant-numeric: tabular-nums; }
+/* On-screen text size (setup panel / dashboard push): pairing, setup and emergency text follow it.
+   Layout text keeps its designed size; it scales with the picture. */
+.sm-card { font-size: calc(2.4vh * var(--sm-text-scale, 1)); }
+.sm-em-fullscreen .sm-em-msg { font-size: calc(5vh * var(--sm-text-scale, 1)); }
+.sm-em-banner .sm-em-title { font-size: calc(4.5vh * var(--sm-text-scale, 1)); }
+/* kill switch: an empty black layer above content */
+.sm-em-blank { background: #000; z-index: 260; }

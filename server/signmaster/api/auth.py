@@ -16,7 +16,7 @@ from ..audit import audit
 from ..config import get_settings
 from ..db import get_db
 from ..deps import SESSION_COOKIE, Actor, client_ip, current_actor, mfa_enrolment_required, require
-from ..models import Organization, Passkey, PasswordReset, Site, User, UserIdentity, UserSession
+from ..models import Organization, PasswordReset, Site, User, UserIdentity, UserSession
 from ..ratelimit import limiter
 from ..security import (
     ROLE_PERMISSIONS, hash_password, needs_rehash, new_token, token_hash, validate_password_strength,

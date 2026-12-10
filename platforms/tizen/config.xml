@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Samsung Tizen (SSSP 4 and later) web app. Package with platforms/package.mjs tizen, then sign
      with a Samsung signage certificate in Tizen Studio. Untested on hardware in this repository. -->
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://signmaster.io/player" version="1.0.0" viewmodes="maximized">
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://signmaster.io/player" version="1.2.0" viewmodes="maximized">
   <tizen:application id="SgnMstrPly.Player" package="SgnMstrPly" required_version="4.0"/>
   <name>Signmaster Player</name>
   <content src="index.html"/>

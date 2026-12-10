@@ -11,7 +11,7 @@ import segno
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from . import PROTOCOL_VERSION
+from . import PROTOCOL_VERSION, fleet
 from .config import get_settings
 from .events import hub
 from .models import (
@@ -304,6 +304,9 @@ def build_manifest(db: Session, player: Player) -> dict[str, Any]:
         else:
             col.warnings.append("show-now content unavailable")
 
+    from .venue_data import manifest_block as _venue_block
+    venue_block = _venue_block(db, player, col.add_media)
+
     from .cast import manifest_entry as _cast_entry
     cast = _cast_entry(player)
 
@@ -320,6 +323,9 @@ def build_manifest(db: Session, player: Player) -> dict[str, Any]:
             "fallback": fallback, "screensaver": screensaver, "wayfinding": wayfinding,
             "touch": opts.get("touch") or {},
             "audio": opts.get("audio") or {"output": "auto"},
+            "servers": fleet.servers_block(db, player),
+            "local": fleet.local_block(player),
+            "autostart": fleet.autostart(player),
         },
         "schedules": sorted(rules, key=lambda r: r["id"]),
         "holidays": sorted(h.isoformat() for h in hols),
@@ -329,6 +335,10 @@ def build_manifest(db: Session, player: Player) -> dict[str, Any]:
         "datasources": {str(k): v for k, v in sorted(col.datasources.items())},
         "warnings": sorted(set(col.warnings)),
     }
+    if venue_block:  # only screens with a venue role carry it, so other manifests are unchanged
+        body["venue"] = venue_block
+    from . import roadmap
+    roadmap.apply(db, player, body)  # optional features; changes nothing while they're off
     version = hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
     body["version"] = version
     body["generated_at"] = datetime.now(timezone.utc).isoformat()

@@ -10,6 +10,10 @@ import { type EmergencyBroadcast, isExpired, itemLive, type Manifest, type Playl
 import { HealthMonitor } from "./health";
 import { CastReceiver } from "./cast";
 import { quoteFor } from "./quotes";
+import { VENUE_CSS, VenueView } from "./venue";
+import { adoptServer, effective, geometry, loadLocal, type LocalDisplay, type LocalServerBlock, orientFixed, saveLocal, serverList } from "./local";
+import { PANEL_CSS, SetupPanel, testPattern } from "./setup-panel";
+import { deadmanTripped, pixelShift, Quarantine, type ReliabilityBlock, staggerMs } from "./reliability";
 
 declare const __PLAYER_VERSION__: string;
 const VERSION = typeof __PLAYER_VERSION__ !== "undefined" ? __PLAYER_VERSION__ : "dev";
@@ -55,6 +59,8 @@ class PlayerApp {
   audioOutput = "";
   audioResult = "";
   emergency: EmergencyBroadcast[] = [];
+  /** Venue Event Mode: room door or wayfinding screen, drawn over scheduled content */
+  venue: VenueView | null = null;
   /** last condition states from the server, by condition id (kept across restarts for offline use) */
   conditions: Record<string, boolean> = {};
   /** site-local sharing: other players at the site to fetch from, the site key, and what we serve on */
@@ -63,6 +69,15 @@ class PlayerApp {
   peerBytes = 0;
   deadPeers = new Set<string>();
   emergencyKey = "";
+  quarantine = new Quarantine();
+  shiftKey = "0,0";
+  deadman = false;
+  syncNotBefore = 0;
+  /** on-screen display settings (see local.ts); preview is what the setup panel is showing unsaved */
+  local: LocalDisplay = loadLocal();
+  localPreview: { v: LocalDisplay; pattern: boolean } | null = null;
+  panel: SetupPanel | null = null;
+  autostartResult: any = null;
   cast = new CastReceiver(() => this.api, (l, m) => this.log(l, m), () => $("app"),
     (on, name) => { this.platform.native?.airplay?.(on, name).catch(() => undefined); });
 
@@ -77,10 +92,17 @@ class PlayerApp {
     if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
       navigator.serviceWorker.register("sw.js").catch(() => undefined);
     }
+    this.initSetupPanel();
+    this.applyDisplayGeometry();
     let server = settings.get("server") || this.platform.native?.serverUrl?.() || null;
     if (!server && /^https?:$/.test(location.protocol) && location.pathname.indexOf("/player") === 0) server = location.origin;
     if (!server) return this.setupScreen();
     this.api = new Api(server, settings.get("token"));
+    this.api.onSwitch = (base) => {
+      this.log("warn", `now using server ${base}`);
+      this.ws?.close();  // reconnects to the new address
+      setTimeout(() => this.heartbeat(), 500);
+    };
     if (!this.api.token) return this.pairing();
     return this.run();
   }
@@ -205,8 +227,20 @@ class PlayerApp {
     setInterval(() => this.sync(), 5 * 60 * 1000);
     window.addEventListener("online", () => { this.sync(); this.connectWs(); });
     this.connectWs();
-    await this.sync();
+    // After a power cut a whole site restarts at once. Screens that already have content keep
+    // playing it and wait their turn (a fixed per-player delay) before downloading anything.
+    const wait = staggerMs(saved?.player.reliability as ReliabilityBlock | undefined, !!saved);
+    if (wait) {
+      this.syncNotBefore = Date.now() + wait;
+      this.log("info", `startup stagger: first download in ${Math.round(wait / 1000)}s`);
+      setTimeout(() => this.sync(), wait + 50);
+    } else await this.sync();
   }
+
+  /** Reliability settings from the server (only present when that feature is on). */
+  get rel(): ReliabilityBlock | undefined { return this.manifest?.player.reliability as ReliabilityBlock | undefined; }
+
+  noteContact() { settings.set("last_contact", String(Date.now())); }
 
   scheduleHeartbeat(ms: number) {
     clearTimeout(this.hbTimer);
@@ -227,15 +261,17 @@ class PlayerApp {
 
   /** Fetch the latest manifest, download everything, verify, then atomically activate. */
   async sync() {
-    if (this.syncing || !this.api?.token) return;
+    if (this.syncing || !this.api?.token || Date.now() < this.syncNotBefore) return;
     this.syncing = true;
     try {
       const headers: Record<string, string> = {};
       if (this.manifest) headers["If-None-Match"] = `"${this.manifest.version}"`;
       const r = await this.api.request("/api/v1/device/manifest", { headers });
-      if (r.status === 304) return;
+      if (r.status === 304) return this.noteContact();
       if (!r.ok) throw new Error(`manifest HTTP ${r.status}`);
+      this.noteContact();
       const man: Manifest = await r.json();
+      if (man.version === settings.get("quarantined")) return; // stays on the last good version until the content changes
       if (this.manifest && man.version === this.manifest.version) return;
       if (this.deployment.failed === man.version && Date.now() - Number(settings.get("failed_at") || 0) < 10 * 60000) return;
       this.deployment = { status: "downloading" };
@@ -266,7 +302,7 @@ class PlayerApp {
     }
   }
 
-  async activate(man: Manifest, persist: boolean) {
+  async activate(man: Manifest, persist: boolean, watch = persist) {
     const urls = new Map<number, string>();
     for (const m of Object.values(man.media)) {
       const blob: Blob | undefined = await store.get("blobs", m.sha256);
@@ -282,8 +318,16 @@ class PlayerApp {
     const oldUrls = this.blobUrls;
     this.blobUrls = urls;
     this.manifest = man;
+    // A newly downloaded version is on trial: if it keeps failing straight away, roll back.
+    if (watch && prev && prev.version !== man.version) {
+      this.quarantine.cfg = (man.player.reliability as ReliabilityBlock | undefined)?.quarantine || { enabled: false };
+      this.quarantine.watch(man.version, Date.now());
+    }
     this.rules = man.schedules.map((s) => new Rule(s));
     this.holidays = new Set(man.holidays);
+    if (adoptServer(man.player.local as LocalServerBlock | undefined)) this.local = loadLocal();
+    this.applyServers();
+    this.applyAutostart();
     this.applyDisplayGeometry();
     const out = (man.player.audio?.output || "auto") as any;
     if (out !== this.audioOutput) {
@@ -297,34 +341,114 @@ class PlayerApp {
     }
     this.startDataSources();
     this.cast.configure(man.player.cast, man.player.name, this.api.now());
+    this.configureVenue(man);
     this.state.key = ""; // force re-render with new content
     this.tick();
     setTimeout(() => oldUrls.forEach((u) => URL.revokeObjectURL(u)), 5000);
     if (persist) garbageCollect([man, prev]).catch(() => undefined);
   }
 
+  configureVenue(man: Manifest) {
+    if (!man.venue) {
+      if (this.venue) this.venue.set(null), this.venue.hide();
+      return;
+    }
+    if (!this.venue) {
+      if (!document.getElementById("sm-venue-css")) {
+        const st = document.createElement("style");
+        st.id = "sm-venue-css";
+        st.textContent = VENUE_CSS;
+        document.head.appendChild(st);
+      }
+      this.venue = new VenueView($("app"), (id) => {
+        const url = this.blobUrls.get(id);
+        if (!url) return null;
+        return { url, video: (this.manifest?.media[String(id)]?.kind || "") === "video" };
+      });
+    }
+    const eff = effective(this.manifest?.player, this.local, !!this.manifest?.player.local?.locked);
+    this.venue.setOptions({ orientation: eff.orientation, textScale: eff.textScale });
+    this.venue.set(man.venue);
+  }
+
+  /** Turn, size and inset the content to the dashboard's player settings and the on-screen ones
+   *  (local.ts). The pairing and setup screens turn with it so they're readable on a turned screen. */
   applyDisplayGeometry() {
     const app = $("app");
     const p = this.manifest?.player;
-    const o = p?.orientation || "landscape";
+    const locked = !!p?.local?.locked;
+    const pv = this.localPreview;
+    const eff = effective(p, pv ? pv.v : this.local, locked && !pv);
     const W = window.innerWidth, H = window.innerHeight;
-    const rot = o === "portrait" ? 90 : o === "landscape_flipped" ? 180 : o === "portrait_flipped" ? 270 : 0;
-    const swap = rot === 90 || rot === 270;
-    let lw = swap ? H : W, lh = swap ? W : H;
-    let scale = 1;
-    if (p?.resolution_override && /^\d+x\d+$/.test(p.resolution_override)) {
-      const [rw, rh] = p.resolution_override.split("x").map(Number);
-      scale = Math.min(lw / rw, lh / rh);
-      lw = rw; lh = rh;
-    }
-    app.style.width = `${lw}px`;
-    app.style.height = `${lh}px`;
+    const g = geometry(W, H, eff);
+    app.style.width = `${g.width}px`;
+    app.style.height = `${g.height}px`;
     app.style.transformOrigin = "0 0";
-    const sw = lw * scale, sh = lh * scale;
-    const tx = rot === 90 ? (W + sh) / 2 : rot === 180 ? (W + sw) / 2 : rot === 270 ? (W - sh) / 2 : (W - sw) / 2;
-    const ty = rot === 90 ? (H - sw) / 2 : rot === 180 ? (H + sh) / 2 : rot === 270 ? (H + sw) / 2 : (H - sh) / 2;
-    app.style.transform = `translate(${tx}px, ${ty}px) rotate(${rot}deg) scale(${scale})`;
-    this.applyWall(lw, lh);
+    const [dx, dy] = pixelShift(Date.now(), this.rel?.pixel_shift);
+    this.shiftKey = `${dx},${dy}`;
+    app.style.transform = (dx || dy ? `translate(${dx}px, ${dy}px) ` : "") + g.transform;
+    document.documentElement.style.setProperty("--sm-text-scale", String(eff.textScale));
+    for (const id of ["screen", "blackout"]) orientFixed($(id), W, H, g.rot);
+    this.venue?.setOptions({ orientation: eff.orientation, textScale: eff.textScale });
+    const old = document.getElementById("sm-pattern");
+    if (old) old.remove();
+    if (pv?.pattern) {
+      const svg = testPattern(eff, g.width, g.height, `${eff.orientation.replace("_", " ")} · ${eff.fit} · output ${W}×${H}`);
+      svg.id = "sm-pattern";
+      app.appendChild(svg);
+    }
+    this.applyWall(g.width, g.height);
+  }
+
+  initSetupPanel() {
+    if (this.panel) return;
+    const st = document.createElement("style");
+    st.textContent = PANEL_CSS;
+    document.head.appendChild(st);
+    this.panel = new SetupPanel({
+      local: () => this.local,
+      locked: () => !!this.manifest?.player.local?.locked,
+      pinHash: () => this.manifest?.player.local?.pin_hash || "",
+      preview: (v, pattern) => { this.localPreview = this.panel?.isOpen ? { v, pattern } : null; this.applyDisplayGeometry(); },
+      save: (v) => {
+        const before = this.local.server_profile;
+        this.local = v;
+        saveLocal(v);
+        this.localPreview = null;
+        this.applyDisplayGeometry();
+        if (before !== v.server_profile) this.applyServers();
+        this.applyAutostart();
+        this.log("info", "on-screen display settings saved");
+        this.heartbeat();
+      },
+      servers: () => (this.manifest?.player.servers?.profiles || []) as any,
+      serverInUse: () => this.api?.base || "not set up",
+      canAutostart: () => !!this.platform.native?.setAutostart,
+      info: () => {
+        const id = this.manifest?.player.id || settings.get("player_id") || "not paired";
+        return `${this.manifest?.player.name || "Unpaired screen"} · player ${id} · ${window.innerWidth}×${window.innerHeight} · ${this.platform.name} ${VERSION}`;
+      },
+      orient: (el) => {
+        const eff = effective(this.manifest?.player, this.localPreview?.v || this.local, false);
+        orientFixed(el, window.innerWidth, window.innerHeight, geometry(1, 1, eff).rot);
+      },
+    });
+  }
+
+  /** Server profiles: the addresses to use and fail over between (api.ts). */
+  applyServers() {
+    if (!this.api) return;
+    const sv = this.manifest?.player.servers;
+    if (!sv) return;  // no profiles: keep the address the player was set up with
+    this.api.setBases(serverList(settings.get("server") || this.api.base, sv, this.local.server_profile));
+  }
+
+  /** Launch on startup: the on-screen choice wins, else the dashboard's (on by default). */
+  async applyAutostart() {
+    const fn = this.platform.native?.setAutostart;
+    if (!fn) return;
+    const want = typeof this.local.autostart === "boolean" ? this.local.autostart : this.manifest?.player.autostart !== false;
+    try { this.autostartResult = await fn(want); } catch (e) { this.autostartResult = { requested: want, applied: null, error: String(e) }; }
   }
 
   /** Video wall (multi_player): the stage is sized to the whole wall, including bezel gaps, and
@@ -436,19 +560,35 @@ class PlayerApp {
     const now = this.api.now();
     const p = this.manifest.player;
     const local = localTimeIn(now, p.timezone);
-    const md = p.manual_display;
+    const ps = pixelShift(Date.now(), this.rel?.pixel_shift);
+    if (`${ps[0]},${ps[1]}` !== this.shiftKey) this.applyDisplayGeometry();
+    // Dead-man's switch: after too long without hearing from any server, stop trusting the cached
+    // schedule and show the fallback content (emergency messages still show).
+    const dm = deadmanTripped(Number(settings.get("last_contact") || 0), Date.now(), this.rel);
+    if (dm !== this.deadman) {
+      this.deadman = dm;
+      this.log("warn", dm ? `no server contact for over ${this.rel?.deadman_hours}h: showing fallback content` : "server contact restored: back to the schedule");
+    }
+    const md = dm ? undefined : p.manual_display;
     const manualActive = !!md && (md.until_ms === null || now < md.until_ms);
     // Content past its expiry time drops out here, so it stops on time even while offline.
     const live = (type: string | null | undefined, id: any) => !type || this.contentLive(type, id, now);
     const fb = p.fallback && live(p.fallback.type, p.fallback.id) ? p.fallback : null;
     // "Show this now" ends by itself at until_ms, even while offline.
-    const to = p.takeover && now < p.takeover.until_ms && live(p.takeover.type, p.takeover.id) ? p.takeover : null;
-    const res = resolve(this.rules.filter((r) => live(r.contentType, r.contentId)), local, this.holidays, {
+    const to = !dm && p.takeover && now < p.takeover.until_ms && live(p.takeover.type, p.takeover.id) ? p.takeover : null;
+    const res = resolve(dm ? [] : this.rules.filter((r) => live(r.contentType, r.contentId)), local, this.holidays, {
       manualState: md ? md.state : null, manualActive, fallbackPlaylistId: p.default_playlist_id && live("playlist", p.default_playlist_id) ? p.default_playlist_id : null,
       fallback: fb, conditions: this.conditions, takeover: to,
     });
     this.renderEmergency(now);
     this.cast.tick(now, p.name);
+    // Venue screens show bookings instead of scheduled content. Emergency messages, "show this
+    // now", emergency schedules and display off / blackout still win.
+    if (this.venue) {
+      const venueOn = !to && !manualActive && res.state === "ACTIVE" && res.source !== "emergency" && this.venue.wantsScreen(now);
+      if (venueOn) this.venue.tick(now); else this.venue.hide();
+      this.stage.style.visibility = venueOn ? "hidden" : "";
+    }
     const key = `${res.state}|${res.content_type}|${res.content_id}|${res.schedule_id}`;
     const interactive = this.interactiveUntil > now && res.state === "ACTIVE" && res.source !== "emergency";
     if (key !== this.state.key && !interactive) {
@@ -713,8 +853,16 @@ class PlayerApp {
     this.emergencyKey = key;
     document.getElementById("sm-emergency")?.remove();
     if (!live.length) { this.state.key = ""; return; }
-    const order = { evacuation: 3, critical: 2, warning: 1, info: 0 } as Record<string, number>;
+    const order = { blank: 4, evacuation: 3, critical: 2, warning: 1, info: 0 } as Record<string, number>;
     const b = live.slice().sort((x, y) => (order[y.level] || 0) - (order[x.level] || 0))[0];
+    if (b.level === "blank") { // kill switch: plain black above everything, no words on screen
+      const el = h("div", "sm-emergency sm-em-blank sm-em-fullscreen");
+      el.id = "sm-emergency";
+      el.setAttribute("aria-label", "Screen blanked");
+      $("app").appendChild(el);
+      this.log("warn", `screen blanked: ${b.title}`);
+      return;
+    }
     const layout = b.style?.layout || (b.level === "info" || b.level === "warning" ? "banner" : "fullscreen");
     const el = h("div", `sm-emergency sm-em-${b.level} sm-em-${layout}${b.style?.flash ? " sm-em-flash" : ""}`);
     el.id = "sm-emergency";
@@ -751,8 +899,26 @@ class PlayerApp {
   }
 
   log(level: string, message: string, context: any = {}) {
-    if (level === "error") { this.errors.push(message); this.errors = this.errors.slice(-10); }
+    if (level === "error") {
+      this.errors.push(message);
+      this.errors = this.errors.slice(-10);
+      if (this.quarantine.error(Date.now())) this.rollback().catch(() => undefined);
+    }
     store.put("queue", undefined, { kind: "log", level, message: String(message).slice(0, 3900), context, at: new Date().toISOString() }).catch(() => undefined);
+  }
+
+  /** Quarantine: go back to the previous content and tell the server why. */
+  async rollback() {
+    const bad = this.manifest;
+    const prev: Manifest | undefined = await store.get("kv", "manifest:previous").catch(() => undefined);
+    if (!bad || !prev || prev.version === bad.version) return;
+    const q = this.quarantine.cfg || {};
+    const reason = `quarantined: ${q.errors ?? 3} playback errors within ${q.window_s ?? 120}s of activation; rolled back to ${prev.version.slice(0, 8)}`;
+    settings.set("quarantined", bad.version);
+    await this.activate(prev, true, false);
+    this.deployment = { status: "failed", failed: bad.version, reason };
+    this.log("warn", reason);
+    this.heartbeat();
   }
 
   async flushQueue() {
@@ -802,11 +968,13 @@ class PlayerApp {
       health: this.health.report(),
       audio: { requested: this.audioOutput || "auto", applied: this.audioResult || "auto", method: this.platform.audioMethod },
       clock_offset_ms: this.api.clockOffsetMs, capabilities: this.platform.capabilities(), errors: this.errors.slice(-5),
+      local_display: this.local, server_url: this.api.base, autostart: this.autostartResult,
     };
     try {
       const t0 = Date.now();
       const r = await this.api.post("/api/v1/device/heartbeat", body);
       this.api.learnClock(t0, Date.now(), r.server_time_ms);
+      this.noteContact();
       if (r.manifest_version && r.manifest_version !== this.manifest?.version && this.deployment.status !== "downloading") this.sync();
       for (const c of r.commands || []) this.command(c);
       if (Array.isArray(r.emergency)) this.setEmergency(r.emergency);
@@ -847,7 +1015,7 @@ class PlayerApp {
     };
     ws.onclose = (ev) => {
       clearInterval(ping);
-      if (ev.code === 4401) return this.onAuthError();
+      if (ev.code === 4401 && this.api.onPrimary) return this.onAuthError();
       setTimeout(() => this.connectWs(), 5000 + Math.random() * 5000);
     };
     ws.onerror = () => ws.close();

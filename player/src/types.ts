@@ -1,5 +1,6 @@
 // Player Protocol v1 manifest types (see docs/PLAYER_PROTOCOL.md)
-import type { RuleInput } from "./schedule";
+import { localTimeIn, type RuleInput } from "./schedule";
+import { blockedReason, type BlockedWindow } from "./reliability";
 
 export interface MediaEntry {
   id: number; name: string; kind: string; mime: string; sha256: string; size: number;
@@ -7,7 +8,9 @@ export interface MediaEntry {
   /** stop showing at this time (epoch ms); players enforce it themselves, offline too */
   expires_ms?: number | null;
 }
-export interface PlaylistItem { id: number; type: "media" | "layout"; ref: number; duration_ms: number; transition: string; fit?: string; }
+export interface PlaylistItem { id: number; type: "media" | "layout"; ref: number; duration_ms: number; transition: string; fit?: string;
+  /** place-and-time content rules: windows when this item must not play (checked on the player clock) */
+  blocked?: BlockedWindow[]; repeat_of?: number; }
 export interface Playlist { id: number; name: string; shuffle: boolean; items: PlaylistItem[]; }
 export interface LayoutElement {
   id: string; type: string; name?: string; x: number; y: number; w: number; h: number; rotation?: number; opacity?: number;
@@ -34,10 +37,18 @@ export interface Manifest {
     maintenance: Record<string, any>; wall: WallConfig; idle_message?: string;
     fallback?: { type: string; id: number } | null; screensaver?: Screensaver; wayfinding?: any; touch?: Record<string, any>;
     audio?: { output?: string; mute?: boolean };
+    /** server profile: addresses to use and fail over between (null = no profiles set up) */
+    servers?: { profile_id: number | null; urls: string[]; profiles: { id: number; name: string; environment: string; urls: string[] }[] } | null;
+    /** on-screen settings: lock, PIN hash, dashboard push, backup for a replacement device */
+    local?: import("./local").LocalServerBlock;
+    autostart?: boolean;
+    reliability?: import("./reliability").ReliabilityBlock;
+    standing_in_for?: string;
   };
   schedules: RuleInput[]; holidays: string[];
   playlists: Record<string, Playlist>; layouts: Record<string, Layout>; media: Record<string, MediaEntry>;
   datasources: Record<string, DataSourceDef>; warnings: string[];
+  venue?: import("./venue").VenueData | null;
 }
 
 /** Video wall: this player's tile in a rows x cols wall. multi_player = one tile per player (use a
@@ -48,12 +59,13 @@ export interface WallConfig {
 }
 export interface Screensaver { mode?: "off" | "clock" | "wallpaper" | "clock_wallpaper" | "quotes"; media_ids?: number[]; rotate_s?: number; show_name?: boolean; }
 export interface EmergencyBroadcast {
-  id: number; title: string; message: string; level: "info" | "warning" | "critical" | "evacuation";
+  id: number; title: string; message: string; level: "info" | "warning" | "critical" | "evacuation" | "blank";
   style: { layout?: "fullscreen" | "banner"; flash?: boolean }; ends_ms: number | null;
 }
 
 /** A playlist item whose media or layout has expired (or is missing) can't be shown. */
 export function itemLive(man: Manifest, it: PlaylistItem, now: number): boolean {
   const e = it.type === "media" ? man.media[String(it.ref)] : man.layouts[String(it.ref)];
-  return !!e && !isExpired(e, now);
+  if (!e || isExpired(e, now)) return false;
+  return !it.blocked?.length || !blockedReason(it.blocked, localTimeIn(now, man.player.timezone || "Australia/Brisbane"));
 }

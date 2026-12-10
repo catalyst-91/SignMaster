@@ -17,10 +17,11 @@ from sqlalchemy.orm import Session
 
 from .. import PROTOCOL_VERSION
 from ..config import get_settings
+from ..store import get_setting
 from ..datasources import payload as ds_payload, refresh as ds_refresh
 from ..db import SessionLocal, get_db
 from ..deps import client_ip, current_device
-from .. import health
+from .. import fleet, health
 from ..emergency import active_broadcasts_for
 from ..events import hub
 from ..manifest import latest_deployment, publish_player
@@ -115,6 +116,9 @@ class HeartbeatIn(BaseModel):
     health: dict[str, Any] | None = None
     audio: dict[str, Any] | None = None  # requested/applied output and method
     peer: dict[str, Any] | None = None  # LAN addresses and port this player shares its cache on
+    local_display: dict[str, Any] | None = None  # on-screen settings (orientation, sizing, safe area, ...)
+    server_url: str | None = Field(default=None, max_length=500)  # the address it is using now (failover)
+    autostart: dict[str, Any] | None = None  # {"requested": bool, "applied": bool|None, "method": str}
 
 
 @router.post("/heartbeat")
@@ -122,14 +126,21 @@ def heartbeat(body: HeartbeatIn, request: Request, player: Player = Depends(curr
     now = datetime.now(timezone.utc)
     was_online = (player.status or {}).get("online", False)
     st = dict(player.status or {})
-    st.update({k: v for k, v in body.model_dump(exclude={"capabilities", "app_version", "os_version", "peer"}).items()
+    prev_local = st.get("local_display")
+    st.update({k: v for k, v in body.model_dump(exclude={"capabilities", "app_version", "os_version", "peer",
+                                                          "local_display"}).items()
                if v is not None})
+    if body.local_display is not None:
+        st["local_display"] = fleet.clean_local(body.local_display)
     st["peer"] = peers.clean_report(body.peer)
     st["online"] = True
     issues = health.apply(db, player, st)
     st["health_issues"] = issues
     st["health_state"] = health.summary(issues)
     player.status = st
+    if body.local_display is not None and st["local_display"] != prev_local and get_setting(db, "auto_publish"):
+        # keep the backup in the manifest current, so a replacement device comes up the same
+        publish_player(db, player, note="local display settings changed")
     player.last_heartbeat_at = now
     player.last_ip = client_ip(request)
     if body.app_version:
