@@ -337,6 +337,8 @@ def build_manifest(db: Session, player: Player) -> dict[str, Any]:
     }
     if venue_block:  # only screens with a venue role carry it, so other manifests are unchanged
         body["venue"] = venue_block
+    from . import roadmap
+    roadmap.apply(db, player, body)  # optional features; changes nothing while they're off
     version = hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
     body["version"] = version
     body["generated_at"] = datetime.now(timezone.utc).isoformat()

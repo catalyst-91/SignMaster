@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 from . import secretbox
 from .config import get_settings
 from .db import session_scope
-from .models import Alert, NotifyChannel, NotifyLog, PlaybackEvent, Player
+from .models import Alert, NotifyChannel, NotifyLog, PlaybackEvent, Player, Site
 
 log = logging.getLogger("signmaster.notify")
 
@@ -273,6 +273,7 @@ def tick(db: Session, now: datetime | None = None) -> int:
     local = now.astimezone(_tz(db))
     for ch in chans:
         if "player_offline" in (ch.events or []):
+            sent += _outages(db, ch, offline, now, local)
             for p in offline:
                 if not _wants(ch, "player_offline", p.site_id):
                     continue
@@ -305,6 +306,38 @@ def tick(db: Session, now: datetime | None = None) -> int:
             if msg and deliver(db, ch, "weekly_digest", msg, f"weekly:{local.date().isoformat()}"):
                 sent += 1
     db.commit()
+    return sent
+
+
+def _outages(db: Session, ch: NotifyChannel, offline: list[Player], now: datetime, local: datetime) -> int:
+    """With Extra reliability on: several screens offline at one site is one "possible outage" notice,
+    not one message per screen. Each screen is recorded as covered, so it isn't sent again singly."""
+    from . import features, roadmap
+    if not features.is_on(db, "reliability"):
+        return 0
+    cfg = roadmap.reliability(db)
+    due = []
+    for p in offline:
+        if not _wants(ch, "player_offline", p.site_id) or now - p.last_heartbeat_at < timedelta(minutes=max(1, ch.offline_minutes)):
+            continue
+        key = f"offline:{p.id}:{int(p.last_heartbeat_at.timestamp())}"
+        if not db.scalar(select(NotifyLog.id).where(NotifyLog.channel_id == ch.id, NotifyLog.key == key)):
+            due.append(p)
+    groups, _ = roadmap.group_offline(due, int(cfg["group_outage_min"]))
+    sent = 0
+    for site_id, ps in groups.items():
+        site = db.get(Site, site_id)
+        first = min(p.last_heartbeat_at for p in ps)
+        names = ", ".join(p.name for p in sorted(ps, key=lambda x: x.name)[:8]) + (" and more" if len(ps) > 8 else "")
+        msg = Message(f"Possible outage at {site.name if site else 'a site'}: {len(ps)} screens offline",
+                      [f"{names} stopped reporting within minutes of each other, from {first.astimezone(local.tzinfo):%I:%M %p}.".replace(" 0", " "),
+                       "Check power and the network at the site before visiting each screen."], "warning", _link(db, "/players"))
+        if deliver(db, ch, "player_offline", msg, f"outage:{site_id}:{int(first.timestamp())}"):
+            sent += 1
+            for p in ps:  # covered by the outage notice; "back online" still reports each one
+                db.add(NotifyLog(channel_id=ch.id, event="player_offline", key=f"offline:{p.id}:{int(p.last_heartbeat_at.timestamp())}",
+                                 title=f"{p.name} (in outage notice)", ok=True))
+            db.flush()
     return sent
 
 

@@ -35,6 +35,18 @@ FLAGS: dict[str, tuple[str, str, str]] = {
     "venue_systems": ("Lighting, sound and building links",
                       "Send cues to DMX/Art-Net lighting and sound, and react to building systems such as lifts, "
                       "access control and HVAC.", "Interaction"),
+    "reliability": ("Extra reliability",
+                    "Burn-in protection, staggered start after a power cut, a safe screen when a player loses its "
+                    "server for too long, automatic rollback of a version that keeps failing, hot-swap spare "
+                    "screens, grouped outage alerts and a QR code for whoever is fixing a screen.", "Reliability"),
+    "insights": ("Analytics and proof of play",
+                 "Daily sealed proof-of-play records you can verify, unusual-change alerts, what-if on airtime and "
+                 "return on investment.", "Analytics"),
+    "staff": ("Requests and photo wall",
+              "Staff send content requests from their phone; the public send photos to a moderated photo wall. "
+              "Nothing reaches a screen until it's approved.", "Staff"),
+    "languages": ("Several languages",
+                  "Give layout text in more than one language and choose each screen's language.", "Scheduling"),
     "compliance": ("Content rules by place and time",
                    "Block age-restricted, alcohol, gambling or political content near schools or at set hours.",
                    "Governance"),

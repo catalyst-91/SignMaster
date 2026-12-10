@@ -925,3 +925,85 @@ class ServerProfile(Base):
     is_default: Mapped[bool] = mapped_column(Boolean, default=False)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class ProofBlock(Base):
+    """One sealed day of playback records (proof.py): Merkle root of the day's plays, chained to the
+    previous day's block so any later change shows."""
+    __tablename__ = "proof_blocks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, unique=True, index=True)
+    count: Mapped[int] = mapped_column(Integer, default=0)
+    root: Mapped[str] = mapped_column(String(64))
+    prev_hash: Mapped[str] = mapped_column(String(64))
+    block_hash: Mapped[str] = mapped_column(String(64))
+    sealed_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class AdReservation(Base):
+    """A booked share of airtime for an advertiser on chosen players between two dates."""
+    __tablename__ = "ad_reservations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    advertiser: Mapped[str] = mapped_column(String(200))
+    share: Mapped[float] = mapped_column(Float)  # % of loop airtime
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date)
+    player_ids: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(20), default="confirmed")  # held|confirmed|cancelled
+    content_keys: Mapped[list[Any]] = mapped_column(JSON, default=list)  # "media:5", "layout:2"
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class Poll(Base):
+    """A question shown on screens; people answer on their phone through a QR code."""
+    __tablename__ = "polls"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question: Mapped[str] = mapped_column(String(300))
+    options: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    token: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    open: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class PollVote(Base):
+    __tablename__ = "poll_votes"
+    __table_args__ = (UniqueConstraint("poll_id", "voter", name="uq_poll_voter"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    poll_id: Mapped[int] = mapped_column(ForeignKey("polls.id", ondelete="CASCADE"), index=True)
+    option: Mapped[int] = mapped_column(Integer)
+    voter: Mapped[str] = mapped_column(String(64))  # salted hash of a browser cookie: one vote each, nobody identified
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class AudienceSample(Base):
+    """Anonymous audience counts from a player's sensor, per time bucket. Counts only: no images,
+    faces or device identifiers are ever stored."""
+    __tablename__ = "audience_samples"
+    __table_args__ = (Index("ix_audience_player_time", "player_id", "bucket"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    player_id: Mapped[str] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"))
+    bucket: Mapped[datetime] = mapped_column(TZDateTime())  # start of the 15-minute bucket (UTC)
+    people: Mapped[int] = mapped_column(Integer, default=0)
+    near: Mapped[int] = mapped_column(Integer, default=0)
+    dwell_s: Mapped[float] = mapped_column(Float, default=0)
+    source: Mapped[str] = mapped_column(String(40), default="sensor")  # sensor|simulated
+
+
+class ContentRequest(Base):
+    """The request and approval inbox: staff ask for a change ("update the lunch menu"), and the public
+    send photos to a moderated photo wall. Nothing reaches a screen until someone approves it."""
+    __tablename__ = "content_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), default="request")  # request|submission
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text, default="")
+    media_id: Mapped[int | None] = mapped_column(ForeignKey("media_assets.id", ondelete="SET NULL"), nullable=True)
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id", ondelete="SET NULL"), nullable=True)
+    submitted_by: Mapped[str] = mapped_column(String(200))  # a username, or "public: <name given>"
+    status: Mapped[str] = mapped_column(String(20), default="new")  # new|approved|rejected|done
+    decided_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)

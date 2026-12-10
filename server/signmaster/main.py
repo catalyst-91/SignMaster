@@ -33,6 +33,7 @@ def create_app(start_background: bool | None = None) -> FastAPI:
     from .api import passkeys as passkeys_api
     from .api import venue as venue_api
     from .api import fleet as fleet_api
+    from .api import roadmap as roadmap_api
     from .backup import apply_pending_restore
     from .db import migrate
     from .discovery import DiscoveryResponder
@@ -107,11 +108,12 @@ def create_app(start_background: bool | None = None) -> FastAPI:
 
     api_prefix = "/api/v1"
     for r in (auth, users, sites, pairing, players, device, media, content, schedules, deployments, ops, system, emergency,
-              notifications, walls, conditions, expiring, ai, phone, trash_api, search_api, previews, qrlinks, cast_api, passkeys_api, venue_api, fleet_api):
+              notifications, walls, conditions, expiring, ai, phone, trash_api, search_api, previews, qrlinks, cast_api, passkeys_api, venue_api, fleet_api, roadmap_api):
         app.include_router(r.router, prefix=api_prefix)
     app.include_router(qrlinks.public)
     app.include_router(venue_api.features_router, prefix=api_prefix)
     app.include_router(venue_api.public)
+    app.include_router(roadmap_api.public)
 
     @app.get("/healthz", include_in_schema=False)
     def healthz():
