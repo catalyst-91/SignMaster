@@ -42,6 +42,19 @@ SIGNMASTER, what is added, and where it lives.
 - The local setup PIN defaults to the last 4 characters of the player's pairing ID until set.
 - Hardware features (camera counts, proximity, beacons, DMX/Art-Net, directional audio) get a driver interface and a **simulated driver**. Real hardware is untested and documented as such.
 
-## Items needing your input (on hold until the end)
+## Status (10 December 2026, release 1.2.0)
 
-See the final report.
+| Part | Status |
+|---|---|
+| Venue Event Mode | Done: server, player, dashboard, standalone display pages, CSV import and export. 14 server tests, 6 e2e checks. |
+| Foundations | Done: feature flags; on-screen setup with PIN, lock and push; server profiles with failover and return; launch on startup. 7 server tests, 8 player tests, 4 Electron tests, 4 e2e checks. |
+| Reliability | Done: dead-man's switch, startup stagger, quarantine rollback, pixel shift, hot-swap spare, grouped outage alerts, remote hands link, kill switch. |
+| Scheduling | Done: separation, share of voice, reservations, dependencies, sentence parser with confirmation, dayparts, optimiser suggestions, per-screen language. |
+| Interaction, analytics, governance | Done: driver interface with simulated drivers (people, DMX, building, beacon) and a real Art-Net sender; content checks; place-and-time rules; provenance; retention; proof-of-play chain; anomalies; ROI and what-if; polls; staff requests; moderated photo wall. |
+| Not built | Phone handoff, tap-to-queue and call-staff, voice and gesture control, a digital twin view, per-alert routing rules, config history with diff and restore, ambient mode and themes, beacon-triggered content. |
+
+## Items needing your input
+
+- Physical hardware to validate the drivers, upside-down screens on real devices, and two servers on
+  a shared PostgreSQL database.
+- Whether the features under **Not built** are wanted, and which first.

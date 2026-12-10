@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..db import get_db
 from ..deps import Actor, require
-from ..models import Alert, AuditLog, Layout, MediaAsset, PlaybackEvent, Player, PlayerGroupMember, Playlist
+from ..models import Alert, AuditLog, MediaAsset, PlaybackEvent, Player, PlayerGroupMember
 from .common import content_name, get_or_404, iso, player_online, ser_player
 
 router = APIRouter(tags=["operations"])

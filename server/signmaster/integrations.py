@@ -403,4 +403,4 @@ def renew_token(kind: str, cfg: dict[str, Any], now: datetime | None = None) -> 
 
 
 # Config keys that are secrets: never returned to the dashboard after saving, encrypted at rest.
-from .secretbox import SECRET_KEYS  # noqa: E402
+from .secretbox import SECRET_KEYS  # noqa: E402, F401  (re-exported: other modules import it from here)

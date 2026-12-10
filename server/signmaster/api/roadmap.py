@@ -30,7 +30,7 @@ from ..audit import audit
 from ..db import get_db
 from ..deps import Actor, current_device, require
 from ..events import hub
-from ..manifest import build_manifest, content_changed, publish_player
+from ..manifest import content_changed
 from ..models import (
     AdReservation, AudienceSample, Condition, ContentRequest, Deployment, EmergencyBroadcast, Layout, MediaAsset,
     PlaybackEvent, Player, PlayerGroup, PlayerLog, Playlist, Poll, PollVote, QrScanDay, Site,

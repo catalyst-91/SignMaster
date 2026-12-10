@@ -2,7 +2,7 @@
 switch, reliability (stagger, hot-swap, outage grouping), proof of play, analytics, audience,
 polls, requests and photo wall, building events, drivers and content checks."""
 import struct
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 from conftest import dev, login_as, make_user, pair_player, png_bytes, upload_png
 

@@ -12,7 +12,6 @@ Content carries rule metadata (see content_meta in rules_data.py):
 """
 from __future__ import annotations
 
-import math
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta

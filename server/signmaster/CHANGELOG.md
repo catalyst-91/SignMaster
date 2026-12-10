@@ -1,6 +1,76 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (10 December 2026)
+
+This release also contains everything listed for 1.1.1, whose downloads were never published
+because its build failed.
+
+- **Venue Event Mode** (turn it on under **Settings → Advanced**). Room door screens and wayfinding
+  screens driven by room bookings, for conference centres, hotels, universities and offices.
+  - Bookings can run past midnight and handle daylight-saving changes.
+  - Wayfinding arrows keep pointing the right way however the screen is rotated.
+  - Routes import and export as CSV.
+  - Screens keep showing today's bookings offline.
+- **Set a screen up from the screen.** Press **Ctrl+Alt+S**, or tap a corner five times, and enter
+  the setup PIN. Then set:
+  - orientation, including **upside down** for screens mounted the other way up;
+  - sizing, a safe area and text size;
+  - the server to use, and whether to start with the computer;
+  - a **test pattern** to check the picture lines up.
+
+  Admins can lock the panel, change the PIN and push settings from **Players → Screen setup**.
+- **Two servers per screen.** Server profiles under **Settings** give a primary and a secondary
+  address, by default, per site or per screen. Screens carry on through the secondary when the
+  primary stops answering, and go back when it returns.
+- **Start with the computer.** Players start at login or boot and resume playing after a restart or
+  power cut. It can be turned off per screen.
+- **Blank screens now.** A kill switch on the **Emergency messages** page turns chosen screens, or
+  every screen, black within seconds, above every schedule. It's always available to people who
+  can control displays.
+- **Advertiser rules** (optional):
+  - competing brands are kept apart, including where the loop restarts;
+  - advertisers get the share of airtime they were sold;
+  - airtime can be booked ahead with no overbooking;
+  - a loop can be checked before it plays;
+  - schedules can be written as a sentence and confirmed before they're saved.
+- **Content rules by place and time** (optional):
+  - keep alcohol, gambling, age-restricted, political or tobacco content away from tagged sites
+    during set hours, with screens checking their own clock so it holds offline;
+  - layout checks for contrast, text size, safe area and flashing;
+  - a record of where each file came from.
+- **Extra reliability** (optional):
+  - staggered downloads after a power cut;
+  - fallback content after too long without a server;
+  - burn-in protection;
+  - automatic rollback of new content that keeps failing;
+  - spare screens that cover for one that goes offline;
+  - one alert for a site-wide outage;
+  - a one-time link for whoever is on site.
+- **Insights** (optional):
+  - tamper-evident proof of play, sealed daily and checkable;
+  - unusual changes in plays, scans or people counted;
+  - cost and return;
+  - airtime suggestions learned from results;
+  - anonymous people counts, which are counts only and can be simulated for testing.
+- **Live polls, staff requests and a moderated photo wall** (optional). Nothing from the public
+  reaches a screen until it's approved.
+- **Several languages** (optional). Add translations to Studio text and choose each screen's
+  language.
+- **Lighting and building links** (optional):
+  - lighting cues over Art-Net;
+  - building events such as a lift out of service can turn a condition on or off.
+
+  Hardware drivers are simulated except Art-Net, which hasn't been tried with real equipment: see
+  [HARDWARE_DRIVERS.md](HARDWARE_DRIVERS.md).
+- **Releases.**
+  - The player's Windows tests now run on every change, which would have caught the failure that
+    stopped 1.1.1.
+  - One failing platform no longer cancels the others.
+  - A tag written as `v.1.2.0` or `V1.2.0` is read correctly, and a tag that isn't a version stops
+    the release with a clear message instead of building downloads with the wrong version.
+- **Fixed:** the macOS self-update test failed on Windows because of path separators.
+
+### Also in this release (first listed for 1.1.1)
 
 - **Passkeys.** Add a passkey under **Settings → Your account** and sign in with Face ID, Touch
   ID, Windows Hello, your phone or a security key, with no password or code. A passkey counts as

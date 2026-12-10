@@ -5,7 +5,6 @@ import platform
 import secrets
 import socket
 import time
-from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
