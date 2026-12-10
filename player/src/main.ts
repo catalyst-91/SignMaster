@@ -10,6 +10,7 @@ import { type EmergencyBroadcast, isExpired, itemLive, type Manifest, type Playl
 import { HealthMonitor } from "./health";
 import { CastReceiver } from "./cast";
 import { quoteFor } from "./quotes";
+import { VENUE_CSS, VenueView } from "./venue";
 
 declare const __PLAYER_VERSION__: string;
 const VERSION = typeof __PLAYER_VERSION__ !== "undefined" ? __PLAYER_VERSION__ : "dev";
@@ -55,6 +56,8 @@ class PlayerApp {
   audioOutput = "";
   audioResult = "";
   emergency: EmergencyBroadcast[] = [];
+  /** Venue Event Mode: room door or wayfinding screen, drawn over scheduled content */
+  venue: VenueView | null = null;
   /** last condition states from the server, by condition id (kept across restarts for offline use) */
   conditions: Record<string, boolean> = {};
   /** site-local sharing: other players at the site to fetch from, the site key, and what we serve on */
@@ -297,10 +300,33 @@ class PlayerApp {
     }
     this.startDataSources();
     this.cast.configure(man.player.cast, man.player.name, this.api.now());
+    this.configureVenue(man);
     this.state.key = ""; // force re-render with new content
     this.tick();
     setTimeout(() => oldUrls.forEach((u) => URL.revokeObjectURL(u)), 5000);
     if (persist) garbageCollect([man, prev]).catch(() => undefined);
+  }
+
+  configureVenue(man: Manifest) {
+    if (!man.venue) {
+      if (this.venue) this.venue.set(null), this.venue.hide();
+      return;
+    }
+    if (!this.venue) {
+      if (!document.getElementById("sm-venue-css")) {
+        const st = document.createElement("style");
+        st.id = "sm-venue-css";
+        st.textContent = VENUE_CSS;
+        document.head.appendChild(st);
+      }
+      this.venue = new VenueView($("app"), (id) => {
+        const url = this.blobUrls.get(id);
+        if (!url) return null;
+        return { url, video: (this.manifest?.media[String(id)]?.kind || "") === "video" };
+      });
+    }
+    this.venue.setOptions({ orientation: this.manifest?.player.orientation || "landscape" });
+    this.venue.set(man.venue);
   }
 
   applyDisplayGeometry() {
@@ -449,6 +475,13 @@ class PlayerApp {
     });
     this.renderEmergency(now);
     this.cast.tick(now, p.name);
+    // Venue screens show bookings instead of scheduled content. Emergency messages, "show this
+    // now", emergency schedules and display off / blackout still win.
+    if (this.venue) {
+      const venueOn = !to && !manualActive && res.state === "ACTIVE" && res.source !== "emergency" && this.venue.wantsScreen(now);
+      if (venueOn) this.venue.tick(now); else this.venue.hide();
+      this.stage.style.visibility = venueOn ? "hidden" : "";
+    }
     const key = `${res.state}|${res.content_type}|${res.content_id}|${res.schedule_id}`;
     const interactive = this.interactiveUntil > now && res.state === "ACTIVE" && res.source !== "emergency";
     if (key !== this.state.key && !interactive) {

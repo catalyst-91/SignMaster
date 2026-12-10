@@ -38,6 +38,7 @@ export interface Manifest {
   schedules: RuleInput[]; holidays: string[];
   playlists: Record<string, Playlist>; layouts: Record<string, Layout>; media: Record<string, MediaEntry>;
   datasources: Record<string, DataSourceDef>; warnings: string[];
+  venue?: import("./venue").VenueData | null;
 }
 
 /** Video wall: this player's tile in a rows x cols wall. multi_player = one tile per player (use a
