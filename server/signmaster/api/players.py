@@ -109,8 +109,12 @@ def update_player(player_id: str, body: PlayerPatch, actor: Actor = Depends(requ
     p = get_or_404(db, Player, player_id, "Player")
     _visible(actor, p)
     patch = body.model_dump(exclude_unset=True)
+    from .extras import track as _track
+    _track(db, "player", p.id, actor)
     _apply_patch(db, p, dict(patch))
     audit(db, actor, "player.update", "player", p.id, patch)
+    db.flush()
+    _track(db, "player", p.id, actor)
     db.commit()
     content_changed(db)  # only players whose manifest actually changed receive a deployment
     return ser_player(p, player_group_ids(db, p.id))

@@ -34,7 +34,7 @@ from .models import Alert, NotifyChannel, NotifyLog, PlaybackEvent, Player, Site
 log = logging.getLogger("signmaster.notify")
 
 KINDS = ("email", "teams", "slack", "sms")
-EVENTS = ("player_offline", "health", "emergency", "deployment_failed", "daily_summary", "weekly_digest")
+EVENTS = ("player_offline", "health", "emergency", "deployment_failed", "call_staff", "daily_summary", "weekly_digest")
 SMTP_KEY = "_smtp"
 SMTP_DEFAULT: dict[str, Any] = {"host": "", "port": 587, "security": "starttls", "username": "", "password": "",
                                 "from_addr": ""}
@@ -238,6 +238,35 @@ def _tz(db: Session) -> ZoneInfo:
 _ANY = object()
 
 
+def _local_now(db: Session, site_id: Any = None, now: datetime | None = None) -> datetime:
+    """Now on the clock of the site (when it has a timezone), else the server's default timezone."""
+    now = now or datetime.now(timezone.utc)
+    if isinstance(site_id, int):
+        site = db.get(Site, site_id)
+        if site is not None and getattr(site, "timezone", None):
+            try:
+                return now.astimezone(ZoneInfo(site.timezone))
+            except Exception:
+                pass
+    return now.astimezone(_tz(db))
+
+
+def _hears(db: Session, ch: NotifyChannel, kind: str, site_id: Any, level: str, now: datetime | None = None) -> bool:
+    """With alert routing on and a rule matching, the rules choose the channels; otherwise each
+    channel's own alert choices and sites apply."""
+    from .extras import route_targets
+    targets = route_targets(db, kind, None if site_id is _ANY else site_id, level, _local_now(db, site_id, now))
+    if targets is None:
+        return _wants(ch, kind, site_id)
+    return ch.enabled and ch.id in targets
+
+
+def _routing(db: Session) -> bool:
+    from . import features
+    from .store import get_setting
+    return features.is_on(db, "alert_routing") and bool(get_setting(db, "alert_routes"))
+
+
 def _wants(ch: NotifyChannel, event: str, site_id: Any = _ANY) -> bool:
     """Site-limited channels only hear about players at their sites (not unassigned ones);
     notices that aren't about one player (emergencies, summaries) go to every channel."""
@@ -271,11 +300,12 @@ def tick(db: Session, now: datetime | None = None) -> int:
     offline = [p for p in players if p.last_heartbeat_at < cutoff]
     by_id = {p.id: p for p in players}
     local = now.astimezone(_tz(db))
+    routing = _routing(db)
     for ch in chans:
-        if "player_offline" in (ch.events or []):
+        if "player_offline" in (ch.events or []) or routing:
             sent += _outages(db, ch, offline, now, local)
             for p in offline:
-                if not _wants(ch, "player_offline", p.site_id):
+                if not _hears(db, ch, "player_offline", p.site_id, "warning", now):
                     continue
                 gone = now - p.last_heartbeat_at
                 if gone < timedelta(minutes=max(1, ch.offline_minutes)):
@@ -318,7 +348,7 @@ def _outages(db: Session, ch: NotifyChannel, offline: list[Player], now: datetim
     cfg = roadmap.reliability(db)
     due = []
     for p in offline:
-        if not _wants(ch, "player_offline", p.site_id) or now - p.last_heartbeat_at < timedelta(minutes=max(1, ch.offline_minutes)):
+        if not _hears(db, ch, "player_offline", p.site_id, "warning", now) or now - p.last_heartbeat_at < timedelta(minutes=max(1, ch.offline_minutes)):
             continue
         key = f"offline:{p.id}:{int(p.last_heartbeat_at.timestamp())}"
         if not db.scalar(select(NotifyLog.id).where(NotifyLog.channel_id == ch.id, NotifyLog.key == key)):
@@ -373,7 +403,7 @@ def weekly_digest(db: Session, ch: NotifyChannel, now: datetime) -> Message | No
 
 # ---------------------------------------------------------------- event notices
 _EVENT_MAP = {"alert.raised": "health", "emergency.activated": "emergency", "emergency.cleared": "emergency",
-              "deployment.failed": "deployment_failed"}
+              "deployment.failed": "deployment_failed", "staff.called": "call_staff"}
 
 
 def _message_for(db: Session, event: str, data: dict[str, Any]) -> tuple[Message, Any]:
@@ -393,6 +423,10 @@ def _message_for(db: Session, event: str, data: dict[str, Any]) -> tuple[Message
         title = data.get("title") or "Emergency message"
         return Message(f"Cleared from screens: {title}", ["Screens are back to normal content."], "ok",
                        _link(db, "/emergency")), _ANY
+    if event == "staff.called":
+        how = {"voice": "by voice", "phone": "from a phone"}.get(data.get("source"), "on the screen")
+        note = [f"Note: {data['note']}"] if data.get("note") else []
+        return Message(f"Help needed at {name}", [f"Someone asked for staff {how}.", *note], "warning", _link(db, "/staff-calls")), site
     return Message(f"{name} couldn't apply new content", [str(data.get("reason") or "The deployment failed.")],
                    "warning", _link(db, "/deployments")), site
 
@@ -403,12 +437,12 @@ def dispatch_event(event: str, data: dict[str, Any]) -> int:
         return 0
     n = 0
     with session_scope() as db:
-        chans = [c for c in _channels(db) if kind in (c.events or [])]
+        chans = [c for c in _channels(db) if kind in (c.events or [])] if not _routing(db) else _channels(db)
         if not chans:
             return 0
         msg, site = _message_for(db, event, data)
         for ch in chans:
-            if _wants(ch, kind, site):
+            if _hears(db, ch, kind, site, msg.level):
                 deliver(db, ch, kind, msg)
                 n += 1
     return n

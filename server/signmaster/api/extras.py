@@ -28,7 +28,7 @@ from ..db import get_db
 from ..deps import Actor, client_ip, current_device, require
 from ..events import hub
 from ..manifest import content_changed
-from ..models import ConfigVersion, Layout, NotificationChannel, Player, Playlist, Queue, QueueTicket, Schedule, Site, StaffCall
+from ..models import ConfigVersion, Layout, NotifyChannel, Player, Playlist, Queue, QueueTicket, Schedule, Site, StaffCall
 from ..ratelimit import limiter
 from ..store import DEFAULTS, all_settings, get_setting, set_setting
 from .common import get_or_404, iso
@@ -108,6 +108,28 @@ def new_handoff_link(player_id: str, actor: Actor = Depends(require("players.man
     db.commit()
     content_changed(db)
     return get_handoff(player_id, actor, db)
+
+
+@router.get("/handoff/content/{key}", dependencies=[feat("interactive")])
+def get_content_handoff(key: str, actor: Actor = Depends(require("content.read")), db: Session = Depends(get_db)):
+    from ..roadmap import all_meta
+    return (all_meta(db).get(key) or {}).get("handoff") or {}
+
+
+@router.put("/handoff/content/{key}", dependencies=[feat("interactive")])
+def put_content_handoff(key: str, body: HandoffIn, actor: Actor = Depends(require("content.write")), db: Session = Depends(get_db)):
+    """What a phone shows while this media file or layout (key media:<id> or layout:<id>) is on screen."""
+    from ..roadmap import all_meta, set_meta
+    current = dict(all_meta(db).get(key) or {})
+    h = _err(extras.clean_handoff, body.model_dump())
+    if h:
+        current["handoff"] = h
+    else:
+        current.pop("handoff", None)
+    _err(set_meta, db, key, current)
+    audit(db, actor, "handoff.content", "content", key, h or {})
+    db.commit()
+    return h or {}
 
 
 @public.get("/h/{tok}", response_class=HTMLResponse)
@@ -342,7 +364,7 @@ def twin(site_id: int, actor: Actor = Depends(require("players.read")), db: Sess
     for p in db.scalars(select(Player).where(Player.site_id == s.id, Player.revoked_at.is_(None)).order_by(Player.name)):
         w = (p.options or {}).get("wayfinding") or {}
         st = p.status or {}
-        last = p.last_seen_at
+        last = p.last_heartbeat_at
         online = bool(last and now - (last if last.tzinfo else last.replace(tzinfo=timezone.utc)) < timedelta(minutes=3))
         to = takeover_active(p, now)
         screens.append({"id": p.id, "name": p.name, "placed": w.get("x") is not None and w.get("y") is not None,
@@ -389,7 +411,7 @@ def get_routes(actor: Actor = Depends(require("system.manage")), db: Session = D
 
 @router.put("/alert-routes", dependencies=[feat("alert_routing")])
 def put_routes(body: RoutesIn, actor: Actor = Depends(require("system.manage")), db: Session = Depends(get_db)):
-    chans = set(db.scalars(select(NotificationChannel.id)))
+    chans = set(db.scalars(select(NotifyChannel.id)))
     routes = [_err(extras.clean_route, r, chans) for r in body.routes]
     set_setting(db, extras.ROUTES_KEY, routes)
     audit(db, actor, "alert_routes.update", "settings", None, {"routes": len(routes)})
@@ -410,7 +432,7 @@ def test_routes(body: RouteTestIn, actor: Actor = Depends(require("system.manage
     from ..notify import _local_now
     local = body.at or _local_now(db, body.site_id)
     ids = extras.route_targets(db, body.event, body.site_id, body.severity, local)
-    names = {c.id: c.name for c in db.scalars(select(NotificationChannel))}
+    names = {c.id: c.name for c in db.scalars(select(NotifyChannel))}
     return {"routed": ids is not None, "channels": [{"id": i, "name": names.get(i)} for i in sorted(ids or [])],
             "explain": "A routing rule matched" if ids is not None else "No rule matched, so each channel's own alert choices apply"}
 

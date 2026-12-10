@@ -173,10 +173,13 @@ def get_schedule(sid: int, actor: Actor = Depends(require("schedules.read")), db
 def update_schedule(sid: int, body: ScheduleIn, actor: Actor = Depends(require("schedules.write")), db: Session = Depends(get_db)):
     s = get_or_404(db, Schedule, sid, "Schedule")
     _validate_refs(db, body)
+    from .extras import track as _track
+    _track(db, "schedule", s.id, actor)
     _apply(s, body)
     db.flush()
     conflicts = _conflicts_for(db, s)
     audit(db, actor, "schedule.update", "schedule", s.id, {"name": s.name})
+    _track(db, "schedule", s.id, actor)
     db.commit()
     content_changed(db)
     hub.emit("schedule.changed", {"id": s.id, "action": "update"})

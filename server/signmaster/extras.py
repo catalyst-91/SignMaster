@@ -391,6 +391,7 @@ def apply(db: Session, player: Player, body: dict[str, Any], flags: dict[str, bo
                     if base:
                         props["svg"] = _qr_svg(f"{base}/h/{handoff_token(db, player)}")
                     else:
+                        props.pop("svg", None)  # a code for the placeholder text would be useless
                         body["warnings"].append("Phone handoff needs the server's public address (Settings) to make its QR code")
     if flags.get("controls"):
         c = (player.options or {}).get("controls") or {}
