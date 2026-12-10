@@ -17,7 +17,7 @@
     "test": "node --test test/native.test.js test/updater.test.js test/airplay.test.js test/autostart.test.js",
     "dist:win": "npm run bundle && electron-builder --win nsis",
     "dist:linux": "npm run bundle && electron-builder --linux AppImage deb --x64 --arm64",
-    "dist:mac": "npm run bundle && electron-builder --mac dmg zip --x64 --arm64"
+    "dist:mac": "bash scripts-mac-dist.sh"
   },
   "devDependencies": {
     "electron": "^33.2.1",

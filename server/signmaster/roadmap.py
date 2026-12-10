@@ -38,7 +38,7 @@ RELIABILITY_DEFAULTS: dict[str, Any] = {
     "group_outage_min": 3,     # this many screens offline at one site = one "possible outage" notice
 }
 
-META_FIELDS = ("advertiser", "category", "share", "after", "requires", "flags", "provenance", "name")
+META_FIELDS = ("advertiser", "category", "share", "after", "requires", "flags", "provenance", "name", "handoff")
 
 
 # ------------------------------------------------------------------ content metadata
@@ -58,6 +58,11 @@ def clean_meta(v: dict[str, Any]) -> dict[str, Any]:
         out["requires"] = [str(x)[:40] for x in v["requires"] if isinstance(x, str)][:10]
     if isinstance(v.get("flags"), list):
         out["flags"] = sorted({f for f in v["flags"] if f in rules.RESTRICTED})
+    if v.get("handoff"):
+        from .extras import clean_handoff
+        h = clean_handoff(v["handoff"])
+        if h:
+            out["handoff"] = h
     if isinstance(v.get("provenance"), dict):
         p = v["provenance"]
         out["provenance"] = {k: str(p[k])[:300] for k in ("source", "creator", "licence", "generated_by", "notes") if p.get(k)}
@@ -164,6 +169,8 @@ def apply(db: Session, player: Player, body: dict[str, Any]) -> None:
             body["player"]["standing_in_for"] = stand
     if report:
         body["rules_report"] = report
+    from . import extras
+    extras.apply(db, player, body, flags)
 
 
 def stagger_delay(player_id: str, window_s: int) -> int:
