@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { patch, useApi } from "../api";
 import { useAuth } from "../auth";
 import { Field, useAction } from "../ui";
+import { useFeatures } from "../features";
 
 export type ContentRef = { type: "playlist" | "layout" | "media"; id: number } | null;
 
@@ -47,6 +48,7 @@ function useOptions(p: any, onSaved: () => void) {
 
 export function PlaybackTab({ p, onSaved }: { p: any; onSaved: () => void }) {
   const { o, setO, setIn, save, ro } = useOptions(p, onSaved);
+  const features = useFeatures();
   const { data: media } = useApi<any[]>("/media");
   const ss = o.screensaver || {};
   const images = (media || []).filter((m) => (m.kind === "image" || m.kind === "video") && m.status === "ready");
@@ -77,6 +79,12 @@ export function PlaybackTab({ p, onSaved }: { p: any; onSaved: () => void }) {
         <select className="input" style={{ maxWidth: 260 }} value={o.audio?.output || "auto"} onChange={(e) => setIn("audio", "output", e.target.value)}>{AUDIO.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
       </Field>
       {applied && <p className="muted small" style={{ marginTop: -6 }}>Last report: requested {applied.requested}, applied {applied.applied}{applied.method !== "none" ? ` (${applied.method})` : ""}.</p>}
+
+      {(features.on("languages") || features.on("reliability")) && <h3 style={{ margin: "14px 0 6px" }}>More</h3>}
+      {features.on("languages") && <Field label="Language" hint="Layout text that has a translation in this language is shown in it; other text stays as written. Use a language code such as en, fr or zh.">
+        <input className="input" style={{ maxWidth: 140 }} value={o.language || ""} onChange={(e) => setO((x: any) => ({ ...x, language: e.target.value.trim().toLowerCase() || undefined }))} /></Field>}
+      {features.on("reliability") && <label className="check"><input type="checkbox" checked={!!o.spare} onChange={(e) => setO((x: any) => ({ ...x, spare: e.target.checked }))} />
+        This is a spare: it takes over from a screen at its site that goes offline</label>}
 
       <h3 style={{ margin: "14px 0 6px" }}>Touch screen</h3>
       <label className="check"><input type="checkbox" checked={!!o.touch?.enabled} onChange={(e) => setIn("touch", "enabled", e.target.checked)} />This screen is touch enabled</label>

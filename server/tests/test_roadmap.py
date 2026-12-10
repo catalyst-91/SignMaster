@@ -331,3 +331,18 @@ def test_retention_deletes_old_anonymous_data(admin):
         done = roadmap.hourly(db)
         assert done["deleted"] == 1
         assert db.query(AudienceSample).count() == 1
+
+
+def test_each_screen_shows_its_language(admin):
+    lay = admin.post("/api/v1/layouts", json={"name": "Welcome", "document": {"elements": [
+        {"id": "t", "type": "text", "x": 0, "y": 0, "w": 400, "h": 100, "props": {"text": "Welcome", "i18n": {"fr": "Bienvenue", "zh": "欢迎"}}}]}}).json()
+    pl = admin.post("/api/v1/playlists", json={"name": "Hello", "items": [{"item_type": "layout", "layout_id": lay["id"]}]}).json()
+    fr, ftok = pair_player(admin, "Paris door")
+    en, etok = pair_player(admin, "Sydney door")
+    for p in (fr, en):
+        schedule(admin, pl["id"], p)
+    admin.patch(f"/api/v1/players/{fr}", json={"options": {"language": "fr"}})
+    text = lambda tok: manifest(admin, tok)["layouts"][str(lay["id"])]["document"]["elements"][0]["props"]["text"]
+    assert text(ftok) == "Welcome"  # feature off: as written
+    on(admin, "languages")
+    assert text(ftok) == "Bienvenue" and text(etok) == "Welcome"

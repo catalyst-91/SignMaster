@@ -113,7 +113,7 @@ export default function App() {
     return <AuthCtx.Provider value={{ me, can, logout, refresh }}><Phone /></AuthCtx.Provider>;
   }
   if (loc.pathname.startsWith("/studio/")) {
-    return <AuthCtx.Provider value={{ me, can, logout, refresh }}><Routes><Route path="/studio/:id" element={<Studio />} /></Routes></AuthCtx.Provider>;
+    return <AuthCtx.Provider value={{ me, can, logout, refresh }}><FeaturesProvider><Routes><Route path="/studio/:id" element={<Studio />} /></Routes></FeaturesProvider></AuthCtx.Provider>;
   }
   return (
     <AuthCtx.Provider value={{ me, can, logout, refresh }}><FeaturesProvider><FeatureGate can={can}>{(show) => (

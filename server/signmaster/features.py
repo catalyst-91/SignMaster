@@ -21,24 +21,24 @@ FLAGS: dict[str, tuple[str, str, str]] = {
                    "Room door screens and wayfinding screens driven by room bookings, for conference centres, "
                    "hotels, universities and corporate buildings.", "Venues"),
     "ad_rules": ("Advertiser rules",
-                 "Keep competing advertisers apart, give sponsors their promised share of airtime, sponsorship "
-                 "takeovers and bookable slots.", "Scheduling"),
+                 "Keep competing advertisers apart, give sponsors their promised share of airtime, book airtime "
+                 "ahead without overbooking, and create schedules from a plain sentence.", "Scheduling"),
     "optimiser": ("Learn from results",
-                  "Learn when each location is busiest and shift airtime toward content that earns more scans, "
-                  "sales or dwell time, within the limits you set.", "Scheduling"),
+                  "Suggest airtime for each item from plays and recorded results (sales, scans, sign-ups), within "
+                  "a floor and cap you set. Suggestions only: nothing changes until you apply them.", "Scheduling"),
     "audience": ("Audience sensors",
-                 "Counts of people passing, dwell time and distance from camera or presence sensors, processed on "
-                 "the player. No faces or images are stored or sent.", "Interaction"),
+                 "Counts of people passing and dwell time sent by a sensor or the player. Counts only: no faces "
+                 "or images are stored or sent, and counts are deleted after 90 days.", "Interaction"),
     "interactive": ("Interactive extras",
-                    "Phone handoff, polls, tap-to-queue, call staff, live photo wall and voice or gesture control.",
+                    "Live polls on screen that people vote in from their phones, one vote per phone.",
                     "Interaction"),
     "venue_systems": ("Lighting, sound and building links",
-                      "Send cues to DMX/Art-Net lighting and sound, and react to building systems such as lifts, "
-                      "access control and HVAC.", "Interaction"),
+                      "Send lighting cues over Art-Net (simulated unless a lighting controller is set up), and let "
+                      "building events such as a lift out of service turn a condition on or off.", "Interaction"),
     "reliability": ("Extra reliability",
                     "Burn-in protection, staggered start after a power cut, a safe screen when a player loses its "
                     "server for too long, automatic rollback of a version that keeps failing, hot-swap spare "
-                    "screens, grouped outage alerts and a QR code for whoever is fixing a screen.", "Reliability"),
+                    "screens, grouped outage alerts and a one-time link for whoever is fixing a screen.", "Reliability"),
     "insights": ("Analytics and proof of play",
                  "Daily sealed proof-of-play records you can verify, unusual-change alerts, what-if on airtime and "
                  "return on investment.", "Analytics"),
