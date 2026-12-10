@@ -7,6 +7,8 @@ import { PasskeysPanel, SecuritySettings, TwoFactorPanel } from "./TwoFactor";
 import { WritingHelpSettings } from "./WritingHelpSettings";
 import { AdvancedSettings } from "./Advanced";
 import { ServerProfiles } from "./Fleet";
+import { BuildingPanel, ReliabilityPanel } from "./Tools";
+import { useFeatures } from "../features";
 
 export default function Settings() {
   const { can, me } = useAuth();
@@ -16,6 +18,7 @@ export default function Settings() {
   const [pw, setPw] = useState({ current_password: "", new_password: "" });
   useEffect(() => { if (data) setF({ ...data }); }, [data]);
   const admin = can("system.manage");
+  const features = useFeatures();
   const save = () => run(() => put("/settings", { values: { server_name: f.server_name, auto_publish: f.auto_publish, require_approval: f.require_approval, default_timezone: f.default_timezone, holiday_region: f.holiday_region, idle_message: f.idle_message, storage_quota_mb: Number(f.storage_quota_mb) || 0,
     screensaver: f.screensaver, default_fallback: f.default_fallback && f.default_fallback.id ? f.default_fallback : null, health: f.health, touch_idle_return_s: Number(f.touch_idle_return_s) || 30 } }), "Settings saved").then(reload);
   const setIn = (sec: string, k: string, v: any) => setF((x: any) => ({ ...x, [sec]: { ...(x[sec] || {}), [k]: v } }));
@@ -69,6 +72,8 @@ export default function Settings() {
         {admin && data && <SecuritySettings security={data.security} onSaved={reload} />}
         {admin && <WritingHelpSettings />}
         {can("players.read") && <ServerProfiles canEdit={admin} />}
+        {features.on("reliability") && can("players.read") && <ReliabilityPanel canEdit={admin} />}
+        {features.on("venue_systems") && can("players.read") && <BuildingPanel canEdit={admin} />}
         {admin && <AdvancedSettings canEdit={admin} />}
       </div>
     </>

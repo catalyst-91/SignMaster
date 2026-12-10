@@ -47,24 +47,28 @@ def feat(name: str):
     return Depends(features.require_feature(name))
 
 
-def _content_names(db: Session) -> dict[str, str]:
+def _content_names(db: Session, display: bool = False) -> dict[str, str]:
+    """name -> key, lower-cased for matching (or as written when display=True, for summaries)."""
     out: dict[str, str] = {}
+    f = (lambda n: n) if display else str.lower
     for p in db.scalars(select(Playlist).where(Playlist.deleted_at.is_(None))):
-        out[p.name.lower()] = f"playlist:{p.id}"
+        out[f(p.name)] = f"playlist:{p.id}"
     for l in db.scalars(select(Layout).where(Layout.deleted_at.is_(None), Layout.is_template.is_(False))):
-        out.setdefault(l.name.lower(), f"layout:{l.id}")
+        out.setdefault(f(l.name), f"layout:{l.id}")
     for m in db.scalars(select(MediaAsset).where(MediaAsset.deleted_at.is_(None))):
-        out.setdefault(m.name.lower(), f"media:{m.id}")
+        out.setdefault(f(m.name), f"media:{m.id}")
     return out
 
 
-def _target_names(db: Session) -> dict[str, str]:
+def _target_names(db: Session, display: bool = False) -> dict[str, str]:
     out: dict[str, str] = {}
+    f = (lambda n: n) if display else str.lower
     for g in db.scalars(select(PlayerGroup)):
-        out[g.name.lower()] = f"group:{g.id}"
-        out.setdefault(g.name.lower() + " screens", f"group:{g.id}")
+        out[f(g.name)] = f"group:{g.id}"
+        if not display:
+            out.setdefault(g.name.lower() + " screens", f"group:{g.id}")
     for p in db.scalars(select(Player).where(Player.revoked_at.is_(None))):
-        out.setdefault(p.name.lower(), f"player:{p.id}")
+        out.setdefault(f(p.name), f"player:{p.id}")
     return out
 
 
@@ -196,7 +200,9 @@ class ParseIn(BaseModel):
 def parse(body: ParseIn, actor: Actor = Depends(require("schedules.write")), db: Session = Depends(get_db)):
     """A proposal only: nothing is saved until it's confirmed."""
     tz_today = date.today()
-    return rules.parse_schedule(body.text, _content_names(db), _target_names(db), tz_today, get_setting(db, roadmap.DAYPARTS_KEY) or None)
+    p = rules.parse_schedule(body.text, _content_names(db), _target_names(db), tz_today, get_setting(db, roadmap.DAYPARTS_KEY) or None)
+    p["summary"] = rules.summarise(p, _content_names(db, True), _target_names(db, True))  # with names as written
+    return p
 
 
 class ConfirmIn(BaseModel):
