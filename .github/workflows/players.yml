@@ -37,6 +37,8 @@ jobs:
   electron:
     needs: html5
     strategy:
+      # One platform failing must not cancel the others: the log then shows every problem at once.
+      fail-fast: false
       matrix:
         include:
           - { os: windows-latest, target: "dist:win", out: "platforms/electron/dist/*.exe" }
