@@ -35,6 +35,7 @@ jobs:
       - name: Screen setup and server failover end-to-end
         run: node e2e/fleet.e2e.mjs
       - name: 1.2.1 additions end to end (queues, call staff, swipes, ambient, beacons, handoff, history)
+        timeout-minutes: 10
         run: node e2e/extras.e2e.mjs
       - name: Template text fits its boxes
         run: node tools/fit_template_text.mjs --check

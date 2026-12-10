@@ -22,6 +22,7 @@ mkdirSync(shots, { recursive: true });
 const results = [];
 let cookie = "";
 let server;
+let browser;
 
 async function waitFor(fn, ms = 15000, step = 250) {
   const end = Date.now() + ms;
@@ -59,7 +60,7 @@ try {
   }
   await api("PUT", "/api/v1/settings", { values: { public_url: base } });
 
-  const browser = await chromium.launch();
+  browser = await chromium.launch();
   const screen = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   await screen.goto(base + "/player/");
   const code = (await screen.locator(".sm-code").textContent({ timeout: 15000 })).replace(/\s/g, "");
@@ -184,6 +185,7 @@ try {
     assert.deepEqual(errors, []);
   });
 } finally {
+  await browser?.close().catch(() => undefined);  // an open browser keeps Node running
   server?.kill("SIGTERM");
   const ok = results.filter((r) => r.ok).length;
   console.log(`\n${ok}/${results.length} extras checks passed`);
