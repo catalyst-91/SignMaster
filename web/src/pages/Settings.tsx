@@ -5,6 +5,7 @@ import { Field, PageHead, useAction } from "../ui";
 import { ContentPicker } from "./PlayerOptions";
 import { PasskeysPanel, SecuritySettings, TwoFactorPanel } from "./TwoFactor";
 import { WritingHelpSettings } from "./WritingHelpSettings";
+import { AdvancedSettings } from "./Advanced";
 
 export default function Settings() {
   const { can, me } = useAuth();
@@ -66,6 +67,7 @@ export default function Settings() {
         </section>
         {admin && data && <SecuritySettings security={data.security} onSaved={reload} />}
         {admin && <WritingHelpSettings />}
+        {admin && <AdvancedSettings canEdit={admin} />}
       </div>
     </>
   );

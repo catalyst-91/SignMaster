@@ -30,6 +30,14 @@ import Notifications from "./pages/Notifications";
 import Walls from "./pages/Walls";
 import Conditions from "./pages/Conditions";
 import Trash from "./pages/Trash";
+import Venue from "./pages/Venue";
+import { FeaturesProvider, useFeatures } from "./features";
+
+/** Hides menu entries the user can't use or whose optional feature is off. */
+function FeatureGate({ can, children }: { can: (p: string) => boolean; children: (show: (i: { perm?: string; feature?: string }) => boolean) => React.ReactNode }) {
+  const { on } = useFeatures();
+  return <>{children((i) => (!i.perm || can(i.perm)) && (!i.feature || on(i.feature)))}</>;
+}
 import QuickSearch from "./QuickSearch";
 import WhatsNew from "./WhatsNew";
 
@@ -56,6 +64,7 @@ const ICON: Record<string, string> = {
   "/notifications": "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0",
   "/integrations": "M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0zM12 16v5",
   "/settings": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+  "/venue": "M4 21V5l8-2 8 2v16M4 21h16M9 21v-5h6v5M8 8h2M14 8h2M8 12h2M14 12h2",
   "/system": "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
 };
 export const Icon = ({ path }: { path: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[path] || ""} /></svg>;
@@ -66,9 +75,10 @@ function useTheme(): [string, () => void] {
   return [theme, () => setTheme((t) => (t === "dark" ? "light" : "dark"))];
 }
 
-const NAV: { group: string; items: { to: string; label: string; perm?: string }[] }[] = [
+const NAV: { group: string; items: { to: string; label: string; perm?: string; feature?: string }[] }[] = [
   { group: "Operate", items: [{ to: "/", label: "Dashboard" }, { to: "/monitoring", label: "Monitoring wall" }, { to: "/players", label: "Players" },
-    { to: "/displays", label: "Displays" }, { to: "/walls", label: "Screen walls" }, { to: "/sites", label: "Sites and groups" }] },
+    { to: "/displays", label: "Displays" }, { to: "/walls", label: "Screen walls" }, { to: "/sites", label: "Sites and groups" },
+    { to: "/venue", label: "Venue events", feature: "venue_mode" }] },
   { group: "Content", items: [{ to: "/media", label: "Media library" }, { to: "/studio", label: "Studio" }, { to: "/playlists", label: "Playlists" },
     { to: "/schedule", label: "Schedule" }, { to: "/conditions", label: "Conditions" }, { to: "/campaigns", label: "Campaigns" }, { to: "/qr", label: "QR codes" }, { to: "/trash", label: "Recently deleted" }] },
   { group: "Respond", items: [{ to: "/emergency", label: "Emergency messages" }] },
@@ -98,7 +108,7 @@ export default function App() {
     return <AuthCtx.Provider value={{ me, can, logout, refresh }}><Routes><Route path="/studio/:id" element={<Studio />} /></Routes></AuthCtx.Provider>;
   }
   return (
-    <AuthCtx.Provider value={{ me, can, logout, refresh }}>
+    <AuthCtx.Provider value={{ me, can, logout, refresh }}><FeaturesProvider><FeatureGate can={can}>{(show) => (
       <div className="shell">
         <aside className="rail">
           <div className="rail-brand"><span className="mark" aria-hidden />Signmaster</div>
@@ -106,7 +116,7 @@ export default function App() {
             {NAV.map((g) => (
               <div key={g.group} style={{ display: "contents" }}>
                 <div className="group-label">{g.group}</div>
-                {g.items.filter((i) => !i.perm || can(i.perm)).map((i) => (
+                {g.items.filter(show).map((i) => (
                   <NavLink key={i.to} to={i.to} end={i.to === "/"} className={i.to === "/emergency" ? "danger-link" : undefined}><Icon path={i.to} />{i.label}{i.to === "/players" && <PendingCount />}{i.to === "/emergency" && <LiveBroadcasts />}</NavLink>
                 ))}
               </div>
@@ -116,7 +126,7 @@ export default function App() {
         <div className="main">
           <TopBar me={me} onLogout={logout} />
           <WhatsNew userId={me.user.id} />
-          <QuickSearch pages={NAV.flatMap((g) => g.items).filter((i) => !i.perm || can(i.perm))} />
+          <QuickSearch pages={NAV.flatMap((g) => g.items).filter(show)} />
           <main className="content">
             <Routes key={loc.search}>
               <Route path="/" element={<Dashboard />} />
@@ -141,11 +151,12 @@ export default function App() {
               <Route path="/emergency" element={<Broadcasts />} />
               <Route path="/qr" element={<QrTool />} />
               <Route path="/trash" element={<Trash />} />
+              <Route path="/venue" element={<Venue />} />
               <Route path="*" element={<Navigate to="/" />} />
             </Routes>
           </main>
         </div>
-      </div>
+      </div>)}</FeatureGate></FeaturesProvider>
     </AuthCtx.Provider>
   );
 }
