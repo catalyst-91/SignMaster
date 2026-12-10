@@ -1,3 +1,4 @@
+import { ORIENTATION_LABELS, ScreenSetupTab } from "./Fleet";
 import { HealthBadge, HealthIssues, PlaybackTab, WallTab, WayfindingTab } from "./PlayerOptions";
 import { useEffect, useState } from "react";
 import { ago, del, fmtBytes, get, patch, post, useApi, useEvents } from "../api";
@@ -5,7 +6,7 @@ import { useAuth } from "../auth";
 import CastPanel from "../CastPanel";
 import { Confirm, Drawer, Empty, Field, Modal, PageHead, StatusDot, Tabs, useAction } from "../ui";
 
-export const ORIENTATIONS = [["landscape", "Landscape"], ["portrait", "Portrait (rotated 90°)"], ["landscape_flipped", "Landscape flipped"], ["portrait_flipped", "Portrait flipped (270°)"]];
+export const ORIENTATIONS = ORIENTATION_LABELS;
 
 export default function Players() {
   const { can } = useAuth();
@@ -138,17 +139,18 @@ function PlayerDrawer({ id, onClose, groups, sites, players }: { id: string; onC
   const { can } = useAuth();
   const run = useAction();
   const { data: p, reload } = useApi<any>(`/players/${id}`);
-  const [tab, setTab] = useState<"overview" | "settings" | "playback" | "wall" | "wayfinding" | "schedules" | "deployments" | "logs" | "commands">("overview");
+  const [tab, setTab] = useState<"overview" | "settings" | "playback" | "wall" | "wayfinding" | "screen" | "schedules" | "deployments" | "logs" | "commands">("overview");
   useEvents((m) => { if ((m.type === "player_status" || m.type === "screenshot") && m.id === id) reload(); }, [id]);
   if (!p) return null;
   return (
     <Drawer title={<span className="row" style={{ gap: 10 }}><StatusDot online={p.online} />{p.name}</span>} onClose={onClose}>
-      <Tabs value={tab} onChange={setTab} tabs={[["overview", "Overview"], ["settings", "Settings"], ["playback", "Playback"], ["wall", "Video wall"], ["wayfinding", "Directions"], ["schedules", "Schedules"], ["deployments", "Deployments"], ["logs", "Logs"], ["commands", "Remote control"]]} />
+      <Tabs value={tab} onChange={setTab} tabs={[["overview", "Overview"], ["settings", "Settings"], ["playback", "Playback"], ["wall", "Video wall"], ["wayfinding", "Directions"], ["screen", "Screen setup"], ["schedules", "Schedules"], ["deployments", "Deployments"], ["logs", "Logs"], ["commands", "Remote control"]]} />
       {tab === "overview" && <Overview p={p} />}
       {tab === "settings" && <PlayerSettings p={p} groups={groups} sites={sites} onSaved={reload} />}
       {tab === "playback" && <PlaybackTab p={p} onSaved={reload} />}
       {tab === "wall" && <WallTab p={p} onSaved={reload} />}
       {tab === "wayfinding" && <WayfindingTab p={p} onSaved={reload} />}
+      {tab === "screen" && <ScreenSetupTab p={p} onSaved={reload} />}
       {tab === "schedules" && <PlayerSchedules p={p} players={players} />}
       {tab === "deployments" && <PlayerDeployments id={id} />}
       {tab === "logs" && <PlayerLogs id={id} />}

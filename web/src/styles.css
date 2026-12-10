@@ -1189,3 +1189,4 @@ body.phone-body { background: var(--ink); }
 .vn-bg-preview { height: 120px; border-radius: 8px; margin-top: 12px; border: 1px solid var(--rule); }
 .vn-preview-bar { gap: 8px; margin-bottom: 6px; }
 .vn-preview-frame { border: 1px solid var(--rule-strong); border-radius: 6px; overflow: hidden; background: #000; }
+.subpanel { border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; margin-top: 12px; background: var(--paper, transparent); }

@@ -30,8 +30,8 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
 }
 
 export const PANEL_CSS = `
-.sm-setup { position: fixed; left: 0; top: 0; z-index: 400; display: flex; align-items: center; justify-content: center; font: 16px/1.4 Inter, system-ui, sans-serif; color: #102030; }
-.sm-setup-card { background: #f5f7f9; border-radius: 10px; padding: 20px 24px; width: min(640px, 92%); max-height: 92%; overflow: auto; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.sm-setup { position: fixed; left: 0; top: 0; z-index: 400; display: flex; align-items: center; justify-content: flex-start; padding-left: 2%; box-sizing: border-box; font: 16px/1.4 Inter, system-ui, sans-serif; color: #102030; }
+.sm-setup-card { background: #f5f7f9; border-radius: 10px; padding: 20px 24px; width: min(500px, 92%); max-height: 94%; box-sizing: border-box; overflow: auto; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
 .sm-setup h2 { margin: 0 0 4px; font-size: 22px; }
 .sm-setup p { margin: 4px 0 12px; color: #4a5866; }
 .sm-setup fieldset { border: 0; padding: 0; margin: 0 0 14px; }

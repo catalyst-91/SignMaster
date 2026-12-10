@@ -6,6 +6,7 @@ import { ContentPicker } from "./PlayerOptions";
 import { PasskeysPanel, SecuritySettings, TwoFactorPanel } from "./TwoFactor";
 import { WritingHelpSettings } from "./WritingHelpSettings";
 import { AdvancedSettings } from "./Advanced";
+import { ServerProfiles } from "./Fleet";
 
 export default function Settings() {
   const { can, me } = useAuth();
@@ -67,6 +68,7 @@ export default function Settings() {
         </section>
         {admin && data && <SecuritySettings security={data.security} onSaved={reload} />}
         {admin && <WritingHelpSettings />}
+        {can("players.read") && <ServerProfiles canEdit={admin} />}
         {admin && <AdvancedSettings canEdit={admin} />}
       </div>
     </>
