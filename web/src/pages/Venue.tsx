@@ -57,6 +57,10 @@ export default function Venue() {
     </>
   );
 }
+/** Like Field, but for groups of buttons: a <label> around buttons would press the first one when clicked. */
+function Group({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return <div className="field" role="group" aria-label={label}><span>{label}</span>{children}{hint && <small className="hint">{hint}</small>}</div>;
+}
 type Ctx = { site: Site | null; levels: Level[]; rooms: Room[]; locs: Loc[]; bgs: Bg[]; reload: () => void; canWrite: boolean; admin: boolean };
 
 // ------------------------------------------------------------------ bookings
@@ -78,7 +82,7 @@ function LogoPicker({ value, onChange }: { value: number | null; onChange: (v: n
   return (
     <div className="row" style={{ gap: 8 }}>
       {value ? <img className="vn-logo-thumb" src={`/api/v1/media/${value}/thumbnail`} alt="" /> : null}
-      <select className="input" style={{ flex: 1 }} value={value ?? ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
+      <select className="input" aria-label="Logo image" style={{ flex: 1 }} value={value ?? ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
         <option value="">No logo (initials are shown)</option>
         {images.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
       </select>
@@ -114,11 +118,11 @@ function BookingForm({ initial, ctx, onClose, onSaved }: { initial: Partial<Book
         <Field label="Client name"><input className="input" autoFocus value={f.client_name || ""} onChange={(e) => setF({ ...f, client_name: e.target.value })} placeholder="Acme Pty Ltd" /></Field>
         <Field label="Event name (optional)"><input className="input" value={f.title || ""} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Annual strategy day" /></Field>
       </div>
-      <Field label="Logo"><LogoPicker value={f.logo_media_id ?? null} onChange={(v) => setF({ ...f, logo_media_id: v })} /></Field>
-      <Field label="Rooms" hint="Choose every room the booking uses.">
+      <Group label="Logo"><LogoPicker value={f.logo_media_id ?? null} onChange={(v) => setF({ ...f, logo_media_id: v })} /></Group>
+      <Group label="Rooms" hint="Choose every room the booking uses.">
         <div className="vn-chips">{ctx.rooms.map((r) => <button type="button" key={r.id} className={f.room_ids!.includes(r.id) ? "on" : ""} aria-pressed={f.room_ids!.includes(r.id)} onClick={() => toggleRoom(r.id)}>{r.name}</button>)}</div>
         {!ctx.rooms.length && <p className="muted small">Add rooms under Rooms and levels first.</p>}
-      </Field>
+      </Group>
       <div className="row">
         <Field label="Date"><input className="input" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
         <Field label="Starts"><input className="input" type="time" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></Field>
@@ -277,8 +281,8 @@ function RoomsLevels(ctx: Ctx) {
         <Field label="Name"><input className="input" autoFocus value={loc.name || ""} onChange={(e) => setLoc({ ...loc, name: e.target.value })} placeholder="Main foyer" /></Field>
         <Field label="Level"><select className="input" value={loc.level_id ?? ""} onChange={(e) => setLoc({ ...loc, level_id: e.target.value ? Number(e.target.value) : null })}><option value="">None</option>{ctx.levels.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></Field>
         <div className="row">
-          <Field label="Way to the nearest lift"><ArrowPick value={loc.lift_arrow || ""} onChange={(v) => setLoc({ ...loc, lift_arrow: v || null })} /></Field>
-          <Field label="Way to the nearest stairs"><ArrowPick value={loc.stairs_arrow || ""} onChange={(v) => setLoc({ ...loc, stairs_arrow: v || null })} /></Field>
+          <Group label="Way to the nearest lift"><ArrowPick value={loc.lift_arrow || ""} onChange={(v) => setLoc({ ...loc, lift_arrow: v || null })} /></Group>
+          <Group label="Way to the nearest stairs"><ArrowPick value={loc.stairs_arrow || ""} onChange={(v) => setLoc({ ...loc, stairs_arrow: v || null })} /></Group>
         </div>
         <p className="muted small">Arrows are as a person standing in front of the screen sees them: up means straight ahead.</p>
         <div className="row">
@@ -364,7 +368,7 @@ function Backgrounds(ctx: Ctx) {
         {edit.kind === "media" ? <Field label="Picture or video"><select className="input" value={edit.media_id ?? ""} onChange={(e) => setEdit({ ...edit, media_id: e.target.value ? Number(e.target.value) : null })}><option value="">Choose…</option>
           {(media || []).filter((m) => m.kind === "image" || m.kind === "video").map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
           : <>
-            <Field label={edit.kind === "color" ? "Colour" : "CSS gradient"}><div className="row" style={{ gap: 8 }}>{edit.kind === "color" && <input type="color" value={edit.value || "#000000"} onChange={(e) => setEdit({ ...edit, value: e.target.value })} />}<input className="input" style={{ flex: 1 }} value={edit.value || ""} onChange={(e) => setEdit({ ...edit, value: e.target.value })} /></div></Field>
+            <Group label={edit.kind === "color" ? "Colour" : "CSS gradient"}><div className="row" style={{ gap: 8 }}>{edit.kind === "color" && <input type="color" value={edit.value || "#000000"} onChange={(e) => setEdit({ ...edit, value: e.target.value })} />}<input className="input" aria-label="Value" style={{ flex: 1 }} value={edit.value || ""} onChange={(e) => setEdit({ ...edit, value: e.target.value })} /></div></Group>
             <div className="vn-chips">{PRESETS.filter((p) => p[1] === edit.kind).map((p) => <button type="button" key={p[0]} onClick={() => setEdit({ ...edit, value: p[2], name: edit.name || p[0] })}>{p[0]}</button>)}</div>
           </>}
         <div className="vn-bg-preview" style={swatch(edit)} />
@@ -460,7 +464,8 @@ function Preview(ctx: Ctx) {
   const view = useRef<VenueView | null>(null);
   const [W, H] = [SIZES[size][1], SIZES[size][2]];
   const list = kind === "door" ? ctx.rooms : ctx.locs;
-  useEffect(() => { setTarget(list[0]?.id ?? null); }, [kind]); // eslint-disable-line
+  // pick the first room or location once the lists have loaded, and again when switching kind
+  useEffect(() => { if (!list.some((t: any) => t.id === target)) setTarget(list[0]?.id ?? null); }, [kind, list]); // eslint-disable-line
   useEffect(() => {
     if (!document.getElementById("sm-venue-css")) { const s = document.createElement("style"); s.id = "sm-venue-css"; s.textContent = VENUE_CSS; document.head.appendChild(s); }
   }, []);

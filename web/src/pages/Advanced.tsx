@@ -1,14 +1,19 @@
+import { useEffect, useState } from "react";
 import { put } from "../api";
 import { useFeatures } from "../features";
 import { useAction } from "../ui";
 
 /** Settings > Advanced: optional features, all off until an admin turns them on. */
 export function AdvancedSettings({ canEdit }: { canEdit: boolean }) {
-  const { list, reload } = useFeatures();
+  const { list: loaded, reload } = useFeatures();
   const run = useAction();
+  const [list, setList] = useState(loaded);
+  useEffect(() => setList(loaded), [loaded]);
   const groups = Array.from(new Set(list.map((f) => f.group)));
-  const toggle = (name: string, enabled: boolean, title: string) =>
-    run(() => put(`/system/features/${name}`, { enabled }), enabled ? `${title} turned on` : `${title} turned off. Its data is kept.`).then(reload);
+  const toggle = (name: string, enabled: boolean, title: string) => {
+    setList((l) => l.map((f) => (f.name === name ? { ...f, enabled } : f)));  // show the change at once
+    return run(() => put(`/system/features/${name}`, { enabled }), enabled ? `${title} turned on` : `${title} turned off. Its data is kept.`).then(reload);
+  };
   return (
     <section className="panel adv">
       <div className="panel-head"><h2>Advanced</h2></div>

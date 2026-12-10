@@ -211,9 +211,13 @@ def warnings(db: Session, site_id: int | None = None) -> list[dict[str, Any]]:
         tz = s.timezone
         today = now.astimezone(ZoneInfo(tz)).date()
         upcoming = bookings_between(db, s.id, today - timedelta(days=1), today + timedelta(days=60))
+        by_id = {b.id: b for b in upcoming}
+        room_names = {r.id: r.name for r in db.scalars(select(VenueRoom).where(VenueRoom.site_id == s.id))}
         for cf in venue.find_conflicts(upcoming, lambda _b: tz, c):
+            a, b = by_id[cf["a"]], by_id[cf["b"]]
+            where = ", ".join(room_names.get(r, "?") for r in cf["rooms"])
             out.append({"kind": "double_booked", "site_id": s.id, "booking_ids": [cf["a"], cf["b"]], "room_ids": cf["rooms"],
-                        "message": "Two bookings share a room at the same time."})
+                        "message": f"{a.client_name} and {b.client_name} are both in {where} on {a.day:%d %b} at overlapping times."})
         for b in upcoming:
             if b.status == "scheduled" and venue.booking_window(b, tz, c).hide > now:
                 if not b.logo_media_id or not db.get(MediaAsset, b.logo_media_id):

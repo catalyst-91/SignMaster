@@ -132,6 +132,8 @@ export class VenueView {
   root: HTMLElement;
   private current: HTMLElement | null = null;
   private key = "";
+  private dataSig = "";
+  private version = 0;
   private page = 0;
   private pageAt = 0;
   private pages: Array<[number, number]> = [[0, 0]];
@@ -145,14 +147,17 @@ export class VenueView {
     host.appendChild(this.root);
   }
 
+  /** Same data again (a routine refresh) changes nothing on screen: no rebuild, no crossfade. */
   set(data: VenueData | null) {
+    const sig = data ? JSON.stringify(data) : "";
     this.data = data;
-    this.key = "";
+    if (sig !== this.dataSig) { this.dataSig = sig; this.version++; }
   }
 
   setOptions(o: Partial<VenueOptions>) {
-    this.opts = { ...this.opts, ...o, safe: { ...this.opts.safe, ...(o.safe || {}) } };
-    this.key = "";
+    const next = { ...this.opts, ...o, safe: { ...this.opts.safe, ...(o.safe || {}) } };
+    if (JSON.stringify(next) !== JSON.stringify(this.opts)) this.version++;
+    this.opts = next;
   }
 
   get active(): boolean { return !!this.data && !this.data.error; }
@@ -198,6 +203,7 @@ export class VenueView {
       key = `way|${w}x${h}|${sig}|${this.page}|${this.optKey()}`;
       build = () => this.wayfinding(d, w, h);
     }
+    key += "|v" + this.version;
     if (key === this.key) return;
     this.key = key;
     this.swap(build());
@@ -208,6 +214,8 @@ export class VenueView {
   /** New view fades in over the old one, then the old one is removed: no blank frame between bookings. */
   private swap(next: HTMLElement) {
     const prev = this.current;
+    // A fade still in progress: drop anything older than the view being replaced.
+    for (const old of Array.from(this.root.children)) if (old !== prev) this.root.removeChild(old);
     next.style.opacity = prev ? "0" : "1";
     this.root.appendChild(next);
     this.current = next;
@@ -431,7 +439,7 @@ export const VENUE_CSS = `
 .vn-dir-how { font-size: calc(var(--u) * 2.8); opacity: .85; }
 .vn-dir-level-name { font-size: calc(var(--u) * 3.8); font-weight: 700; white-space: nowrap; }
 .vn-dir-none { font-size: calc(var(--u) * 3); opacity: .8; }
-.vn-port .vn-row { flex-wrap: wrap; }
+.vn-port .vn-row-client { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; }
 .vn-dots { display: flex; justify-content: center; gap: calc(var(--u) * 1.2); margin-top: calc(var(--u) * 2); }
 .vn-dots span { width: calc(var(--u) * 1.4); height: calc(var(--u) * 1.4); border-radius: 50%; background: currentColor; opacity: .35; }
 .vn-dots span.on { opacity: 1; }

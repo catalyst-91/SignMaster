@@ -30,6 +30,8 @@ jobs:
           node e2e/player.e2e.mjs
       - name: Dashboard end-to-end
         run: node e2e/dashboard.e2e.mjs
+      - name: Venue event mode end-to-end
+        run: node e2e/venue.e2e.mjs
       - name: Template text fits its boxes
         run: node tools/fit_template_text.mjs --check
   docker:

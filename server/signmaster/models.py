@@ -907,3 +907,21 @@ class VenueDisplayLink(Base):
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
     revoked_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
     last_used_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+
+
+class ServerProfile(Base):
+    """A pair of server addresses players use: primary, and secondary to fail over to. Profiles are
+    assigned to a site (venue) or chosen per player, and are sent to players in their manifest, so a
+    move to new hosting (another building, or a cloud provider) is a profile change, not a rebuild.
+    Both addresses must reach the same SIGNMASTER data (a standby restored from backup, a replica,
+    or the same server under another name), because player credentials live in that data."""
+    __tablename__ = "server_profiles"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    primary_url: Mapped[str] = mapped_column(String(500))
+    secondary_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    environment: Mapped[str] = mapped_column(String(20), default="local")  # local|cloud|staging
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id", ondelete="SET NULL"), nullable=True)
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
