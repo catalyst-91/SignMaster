@@ -242,3 +242,16 @@ def test_validation(admin):
     assert admin.post("/api/v1/venue/backgrounds", json={"name": "x", "kind": "color", "value": "red;}body{"}).status_code == 422
     assert admin.post("/api/v1/venue/backgrounds", json={"name": "Navy", "kind": "gradient",
                                                          "value": "linear-gradient(#012, #034)"}).status_code == 201
+
+
+def test_display_page_is_embeddable_and_not_indexed(admin):
+    from pathlib import Path
+    page = Path(__file__).resolve().parent.parent / "signmaster" / "static" / "venue" / "index.html"
+    if not page.exists():
+        pytest.skip("player not built (cd player && npm run build)")
+    _enable(admin)
+    site, g, l2, r1, r2, loc = _setup(admin)
+    token = admin.post("/api/v1/venue/links", json={"kind": "wayfinding", "target_id": loc["id"], "name": "Foyer"}).json()["token"]
+    r = admin.get(f"/venue/display/{token}")
+    assert r.status_code == 200 and "<script>" in r.text
+    assert "X-Frame-Options" not in r.headers and r.headers["X-Robots-Tag"] == "noindex"

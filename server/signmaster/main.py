@@ -100,7 +100,7 @@ def create_app(start_background: bool | None = None) -> FastAPI:
         resp = await call_next(request)
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("Referrer-Policy", "same-origin")
-        if not request.url.path.startswith("/player"):
+        if not request.url.path.startswith(("/player", "/venue/display/")):  # these may be shown in other signage systems
             resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         return resp
 
