@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.2.1 (10 December 2026)
+
+Eight new optional features, each off until turned on under **Settings → Advanced**, and a fix for
+the 1.2.0 release build.
+
+- **Phone handoff.** A QR code on a layout set to `{handoff}` opens, on a phone, what that screen is
+  showing at that moment: a title, text and link for each layout or media file, or the screen's own
+  text. Scans are counted per day; nobody is identified.
+- **Queues and call staff.** People take a number on their phone from a QR code and watch their
+  place. Staff call the next number, and screens showing the queue update straight away. People at
+  a touch screen can ask for staff; the call shows in the dashboard and goes out as a new **Call
+  staff** alert.
+- **Voice and swipe control.** Swipe left or right through a playlist, swipe up for help, or say
+  "next", "back", "start over" or "help" on players with speech recognition.
+- **Floor plan.** Every screen at a site on its floor plan, with whether it's online, what it's
+  showing and which way it faces. Click to place a screen.
+- **Alert routing.** Rules decide which channels hear about which alerts, by site, hours and day,
+  in each site's own time. **Try it** shows who would be told, without sending anything.
+- **Change history.** Every save of playlists, layouts, schedules, screen settings and server
+  settings is kept as a version. See what changed between any two versions, and restore an old one.
+- **Theme and ambient mode.** Brand colours that layouts follow: pick a theme swatch in the Studio,
+  and changing the theme recolours every layout using it, per site if you like. Ambient mode shows
+  calm, dimmed content at quiet times, checked on the screen's own clock so it works offline.
+- **Beacon-triggered content.** When a Bluetooth beacon comes near a screen, it shows chosen
+  content for a few minutes, then waits before showing it again. It never replaces content a person
+  chose. Sightings come from a scanner with an API key; a simulated beacon is included for trying
+  rules. Real scanners haven't been tested.
+- **Fixed:** the macOS player build failed in the 1.2.0 release, so that release has no downloads.
+  The Intel and Apple silicon disk images were built at the same time and macOS couldn't unmount
+  one of them. They're now built one after the other, with a retry, and every change now builds the
+  disk images on a Mac exactly as a release does.
+- **Fixed:** on the **Requests** page, the Approve, Reject and Mark done buttons never appeared.
+
 ## 1.2.0 (10 December 2026)
 
 This release also contains everything listed for 1.1.1, whose downloads were never published

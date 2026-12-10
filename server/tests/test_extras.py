@@ -159,9 +159,11 @@ def test_call_staff_from_screen_alerts_and_is_rate_limited(admin, rec):
 
 def test_call_staff_is_a_touch_action(admin):
     on(admin, "queues")
-    el = {"id": "b", "type": "text", "x": 0, "y": 0, "w": 10, "h": 10, "props": {"text": "Help"}, "action": {"do": "call_staff"}}
+    el = {"id": "b", "type": "text", "x": 0, "y": 0, "w": 10, "h": 10, "props": {"text": "Help"}, "actions": [{"do": "call_staff"}]}
     r = admin.post("/api/v1/layouts", json={"name": "Help", "document": {"elements": [el]}})
     assert r.status_code == 201, r.text
+    bad = {**el, "actions": [{"do": "call_the_police"}]}
+    assert admin.post("/api/v1/layouts", json={"name": "Bad", "document": {"elements": [bad]}}).status_code == 422
 
 
 # ------------------------------------------------------------------ 3. voice and gesture control

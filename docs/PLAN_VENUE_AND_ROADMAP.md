@@ -51,10 +51,9 @@ SIGNMASTER, what is added, and where it lives.
 | Reliability | Done: dead-man's switch, startup stagger, quarantine rollback, pixel shift, hot-swap spare, grouped outage alerts, remote hands link, kill switch. |
 | Scheduling | Done: separation, share of voice, reservations, dependencies, sentence parser with confirmation, dayparts, optimiser suggestions, per-screen language. |
 | Interaction, analytics, governance | Done: driver interface with simulated drivers (people, DMX, building, beacon) and a real Art-Net sender; content checks; place-and-time rules; provenance; retention; proof-of-play chain; anomalies; ROI and what-if; polls; staff requests; moderated photo wall. |
-| Not built | Phone handoff, tap-to-queue and call-staff, voice and gesture control, a digital twin view, per-alert routing rules, config history with diff and restore, ambient mode and themes, beacon-triggered content. |
+| Built in 1.2.1 | Phone handoff, tap-to-queue and call-staff, voice and gesture control, a digital twin view, per-alert routing rules, config history with diff and restore, ambient mode and themes, beacon-triggered content. Each behind its own switch; 16 server tests, 3 player tests, 2 dashboard tests, 7 e2e checks. Beacon scanners and voice on real devices are not tested. |
 
 ## Items needing your input
 
 - Physical hardware to validate the drivers, upside-down screens on real devices, and two servers on
   a shared PostgreSQL database.
-- Whether the features under **Not built** are wanted, and which first.

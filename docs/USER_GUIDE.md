@@ -680,6 +680,96 @@ The **Reliability** panel under **Settings**.
 - **Photo wall:** an approver can make a photo-wall link for a site. The public send photos
   (JPEG or PNG) from their phones. A photo can't play anywhere until someone approves it here.
 
+### Phone handoff
+
+Part of **Interactive** (turn on **Polls and interaction**). **Phone handoff** in the menu.
+
+1. In the Studio, add a **QR code** element and set its data to `{handoff}`.
+2. For each layout or media file, add a title, a short text and an optional link under **Details for content**.
+3. Set the server's public address under **Settings**, so phones can reach the server.
+
+A person scanning the code sees, on their phone, what that screen is showing at that moment. When
+the content has no details, the screen's own text is shown. Scans are counted per day; nobody is
+identified. **Make a new link** stops codes that were printed or photographed.
+
+### Queues and call staff
+
+**Queues and staff calls** in the menu.
+
+- **Queues:** make a queue and put its phone link in a QR code. People take a number on their phone
+  and watch their place; the page updates by itself. One number per phone. Staff press **Call next**.
+- **Showing the queue on screens:** each queue is a data source called "Queue: name", with the
+  fields `serving`, `next`, `waiting` and `recent`. Use a data value widget; screens update as soon as
+  someone is called.
+- **Call staff:** give a touch element the action **Call staff**, or turn on voice or swipes (below).
+  The call appears at the top of this page and goes to alert channels with **Call staff** ticked
+  under **Notifications**. Pressing again within a minute is the same call.
+
+### Voice and swipe control
+
+Turn on **Voice and gesture control**, then set each screen in its playback options.
+
+- **Swipes:** left for the next item in a playlist, right to go back, up to call staff.
+- **Voice:** "next", "back", "start over" and "help" (which calls staff). It needs a microphone and a
+  player whose browser has speech recognition, such as Chrome on Windows, Android or ChromeOS.
+  Phrases are matched on the player.
+
+Synchronised video walls ignore next and back, so their screens stay in step.
+
+### Floor plan
+
+**Floor plan** in the menu (turn on **Digital twin**). Choose a site, give the plan's size in metres
+and, optionally, an image of the floor plan. Press **Place** next to a screen, then click where it is.
+Each screen shows whether it's online, what it's showing and which way it faces; click one for its
+last screenshot. Positions are the same ones wayfinding arrows use.
+
+### Alert routing
+
+**Alert routing** in the menu, for admins. Each rule says which alerts (screen offline, health,
+emergency messages, failed content, call staff), at which sites, at which hours and days, go to which
+channels.
+
+- When a rule matches an alert, only that rule's channels get it, even channels that didn't tick
+  that alert.
+- When no rule matches, each channel's own choices apply as before.
+- Hours and days use each site's own time zone.
+
+**Try it** shows who would hear about an alert right now, without sending anything.
+
+### Change history
+
+**Change history** in the menu. From when this feature is turned on, every save of a playlist,
+layout, schedule, screen's settings or the server settings keeps a version: who saved it and when.
+
+- **What changed** and **Compare with now** list each field that differs.
+- **Restore** saves an old version again through the normal save, so checks and approvals apply. A
+  restore is itself a new version that you can undo.
+
+### Theme and ambient mode
+
+**Theme and ambient** in the menu.
+
+- **Theme colours:** six brand colours (primary, secondary, accent, background, text, muted), with a
+  different set per site if you like. In the Studio each colour picker shows theme swatches. A
+  colour chosen from a swatch follows the theme, so changing the theme recolours every layout using
+  it. Layouts keep working if the feature is turned off later: they use the last saved colours.
+- **Ambient mode:** calm content shown dimmed at quiet times, chosen by hours, days and optionally a
+  condition (for example a sensor saying nobody is nearby). Screens check the hours on their own
+  clock, so it works offline. Emergency messages, **Show this now**, display off and someone using a
+  touch screen always come first. A screen can have its own ambient settings.
+
+### Beacon-triggered content
+
+**Beacons** in the menu. When a Bluetooth beacon (a staff badge, a member card, a tagged trolley)
+comes close to a screen, the screen shows chosen content for a few minutes.
+
+- Each rule has the beacon's ID, how close it must be (signal strength), the content, how long it
+  shows and how long to wait before it can show again.
+- It never replaces content a person chose with **Show this now**.
+- Sightings come from a separate scanner (a Raspberry Pi, an ESP32 or a gateway) with an API key.
+  **Try it without hardware** simulates a sighting. Real scanners have not been tested; see
+  [Hardware and drivers](HARDWARE_DRIVERS.md).
+
 ### Several languages
 
 1. In the Studio, a text element gets **Add language** under **Text**. Type a language code such as
