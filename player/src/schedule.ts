@@ -24,7 +24,7 @@ export interface RuleInput {
 
 export interface Resolution {
   state: DisplayState;
-  source: "emergency" | "takeover" | "manual" | "schedule" | "fallback" | "idle";
+  source: "emergency" | "takeover" | "manual" | "schedule" | "fallback" | "idle" | "ambient";
   content_type: string | null;
   content_id: number | string | null;
   schedule_id: number | string | null;

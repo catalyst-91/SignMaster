@@ -147,3 +147,80 @@ See [HARDWARE_DRIVERS.md](HARDWARE_DRIVERS.md) for what is simulated.
 
 Rooms, levels, bookings, wayfinding locations and routes, backgrounds, CSV import and export, and
 revocable display pages, under `/api/v1/venue/*`. See `/api/docs`, tag **venue event mode**.
+
+## Phone handoff (`interactive`)
+
+| Method | Path | What it does |
+|---|---|---|
+| GET / PUT | `/api/v1/handoff/players/{id}` | The screen's handoff link, scan counts and its own `{title, text, url}` |
+| POST | `/api/v1/handoff/players/{id}/new-link` | A new link; old codes stop working |
+| GET / PUT | `/api/v1/handoff/content/{media:id \| layout:id}` | `{title, text, url}` shown while that content is on screen. Links must be http(s). |
+| GET | `/h/{token}` | Public phone page. A QR element with data `{handoff}` encodes this link in manifests. |
+
+## Queues and call staff (`queues`)
+
+| Method | Path | What it does |
+|---|---|---|
+| GET / POST | `/api/v1/queues` | Queues; each has a push data source with `{name, open, serving, waiting, next, recent}` |
+| PUT / DELETE | `/api/v1/queues/{id}` | Rename, prefix, site, open or closed |
+| POST | `/api/v1/queues/{id}/next` | Call the next number |
+| POST | `/api/v1/queues/{id}/reset` | Start again from 1 |
+| GET / POST | `/queue/{token}` | Public phone page: take a number (one per phone, by cookie) |
+| POST | `/queue/{token}/leave` | Leave the queue |
+| GET | `/queue/{token}/state.json` | The queue's current numbers |
+| POST | `/api/v1/device/call-staff` | Device token. `{"source": "touch" \| "voice" \| "phone", "note"}`. Repeats within a minute return the same call. Sends the `call_staff` alert. |
+| GET | `/api/v1/staff-calls?open_only=true` | Calls waiting |
+| POST | `/api/v1/staff-calls/{id}/done` | Mark as helped |
+
+The touch action `{"do": "call_staff"}` is accepted in layout elements' `actions`.
+
+## Voice and gesture control (`controls`)
+
+No endpoints. Player option `controls: {gestures, voice, lang}` reaches the manifest as
+`player.controls`.
+
+## Digital twin (`twin`)
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/api/v1/twin/sites/{id}` | Plan and screens with `x`, `y` (metres east and north), `facing_deg`, online, what's showing |
+| PUT | `/api/v1/twin/sites/{id}/plan` | `{"media_id", "width_m", "height_m"}` |
+| PUT | `/api/v1/twin/players/{id}` | `{"x", "y", "facing_deg", "floor"}` (the wayfinding position) |
+
+## Alert routing (`alert_routing`)
+
+| Method | Path | What it does |
+|---|---|---|
+| GET / PUT | `/api/v1/alert-routes` | `{"routes": [{"name", "events": ["player_offline", "health", "emergency", "deployment_failed", "call_staff"], "site_ids", "hours": ["22:00", "06:00"], "days": "67", "channel_ids"}]}` |
+| POST | `/api/v1/alert-routes/test` | `{"event", "site_id"}`: which channels would hear now. Nothing is sent. |
+
+## Configuration history (`history`)
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/api/v1/history` | Latest versions of anything |
+| GET | `/api/v1/history/{playlist\|layout\|schedule\|player\|settings}/{id}` | Versions of one item (`settings/server` for server settings) |
+| GET | `/api/v1/history/versions/{id}` | One version with its saved data |
+| GET | `/api/v1/history/diff?a={id}&b={id}` | Field changes from a to b, or to now without b |
+| POST | `/api/v1/history/versions/{id}/restore` | Save that version again through the normal save. Needs the permission that save needs. |
+
+## Themes and ambient mode (`ambient`)
+
+| Method | Path | What it does |
+|---|---|---|
+| GET / PUT | `/api/v1/theme` | `{"colours": {"primary": "#1f4fd1", ...}}`; names: primary, secondary, accent, background, text, muted |
+| PUT | `/api/v1/theme/sites/{id}` | A site's own colours (`{}` to follow the main theme) |
+| GET / PUT | `/api/v1/ambient` | `{"enabled", "hours", "days", "condition_id", "content": {"type", "id"}, "dim": 0.1-1}` |
+| PUT | `/api/v1/ambient/players/{id}` | A screen's own ambient settings (`{}` to follow the server's) |
+
+Layout style values such as `"theme:primary"` are replaced with the colour in manifests, whether the
+feature is on or not.
+
+## Beacons (`beacons`)
+
+| Method | Path | What it does |
+|---|---|---|
+| GET / PUT | `/api/v1/beacons/rules` | `{"rules": [{"name", "beacon_id", "min_rssi", "content": {"type", "id"}, "minutes", "cooldown_min", "player_ids"}]}` |
+| POST | `/api/v1/device/beacons` | Device token. `{"beacons": [{"id", "rssi"}]}` from the screen's own scanner |
+| POST | `/api/v1/beacons/sighting` | API key. `{"player_id", "beacons": [...]}` from a separate scanner |
+| POST | `/api/v1/beacons/simulate` | The same, labelled simulated, for trying rules |

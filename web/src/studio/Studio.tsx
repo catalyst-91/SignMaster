@@ -4,6 +4,7 @@ import { ApiError, api, get, post, put, useApi } from "../api";
 import { useAuth } from "../auth";
 import { Modal, useAction, useToast } from "../ui";
 import { buildElement, renderLayout, type Widget } from "../../../player/src/renderer";
+import { themed } from "../theme";
 import "../../../player/src/renderer.css";
 import { CATALOG, compatibility, type Doc, type El, type WallGuides, uid } from "./catalog";
 import { Inspector } from "./Inspector";
@@ -463,7 +464,7 @@ function ElementView({ ctx, el, bg }: { ctx: ReturnType<typeof makeContext>; el:
       host.current.appendChild(img);
       return;
     }
-    const w = buildElement(ctx, { ...el, x: 0, y: 0, rotation: 0, animation: undefined }, 0);
+    const w = buildElement(ctx, themed({ ...el, x: 0, y: 0, rotation: 0, animation: undefined }), 0);
     if (!w) { host.current.innerHTML = `<div class="st-unknown">${el.type}</div>`; return; }
     host.current.innerHTML = "";
     host.current.appendChild(w.el);
@@ -481,7 +482,7 @@ function Preview({ ctx, layout, onClose }: { ctx: ReturnType<typeof makeContext>
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!ref.current) return;
-    const slide = renderLayout(ctx, layout);
+    const slide = renderLayout(ctx, { ...layout, document: themed(layout.document) });
     ref.current.innerHTML = ""; ref.current.appendChild(slide.el);
     const t = setInterval(() => slide.tick?.(Date.now()), 250);
     const loop = setTimeout(() => setN((x) => x + 1), layout.duration_ms);

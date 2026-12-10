@@ -3,6 +3,7 @@ import { useApi } from "../api";
 import { ANIMS, BOXISH, FONTS, TEXTISH, type Doc, type El } from "./catalog";
 import { WriteHelp, WriteHelpCtx } from "./WriteHelp";
 import { useFeatures } from "../features";
+import { loadTheme, THEME_NAMES, themeColour } from "../theme";
 
 interface Props {
   doc: Doc; meta: any; sel: El[]; write: boolean; media: any[]; playlists: any[]; datasources: any[]; presets: [string, number, number][];
@@ -251,8 +252,16 @@ function Num({ label, v, on, step = 1 }: { label: string; v: number; on: (v: num
   return <label className="insp-row">{label}<input className="input" type="number" step={step} value={Math.round(v * 100) / 100} onChange={(ev) => on(num(ev.target.value, v))} /></label>;
 }
 function Color({ label, v, on }: { label: string; v: string; on: (v: string) => void }) {
-  const hex = /^#[0-9a-f]{6}$/i.test(v) ? v : "#ffffff";
-  return <label className="insp-row color">{label}<span className="row" style={{ gap: 6 }}><input type="color" value={hex} onChange={(ev) => on(ev.target.value)} /><input className="input mono" value={v} onChange={(ev) => on(ev.target.value)} /></span></label>;
+  const themes = useFeatures().on("ambient");
+  const [, setLoaded] = useState(0);
+  useEffect(() => { if (themes) loadTheme().then(() => setLoaded((n) => n + 1)); }, [themes]);
+  const shown = themeColour(v) || "";
+  const hex = /^#[0-9a-f]{6}$/i.test(shown) ? shown : "#ffffff";
+  return <label className="insp-row color">{label}<span className="row" style={{ gap: 6 }}><input type="color" value={hex} onChange={(ev) => on(ev.target.value)} /><input className="input mono" value={v} onChange={(ev) => on(ev.target.value)} /></span>
+    {themes && <span className="row theme-swatches" style={{ gap: 4 }} role="group" aria-label={`${label}: theme colours`}>
+      {THEME_NAMES.map((n) => <button key={n} type="button" className={`swatch${v === `theme:${n}` ? " on" : ""}`} title={`Theme ${n}: follows the brand colours`}
+        style={{ background: themeColour(`theme:${n}`) }} onClick={(ev) => { ev.preventDefault(); on(`theme:${n}`); }} aria-label={`Theme ${n}`} />)}
+    </span>}</label>;
 }
 function Fill({ label, value, gradient, onFill, onGradient }: { label: string; value?: string; gradient?: string; onFill: (v: string | undefined) => void; onGradient: (v: string | undefined) => void }) {
   const m = gradient?.match(/linear-gradient\((\d+)deg,\s*([^,]+?)(?:\s+\d+%)?,\s*([^,)]+?)(?:\s+\d+%)?\)/);
@@ -366,7 +375,8 @@ function MenuEditor({ pr, setProp, DS }: { pr: any; setProp: (k: string, v: any)
 }
 
 const ACTIONS: [string, string][] = [["show", "Show an element"], ["hide", "Hide an element"], ["toggle", "Show or hide an element"], ["go_layout", "Open another design"], ["go_playlist", "Play a playlist"],
-  ["play_media", "Play a video or image"], ["open_url", "Open a web page"], ["back", "Go back to the schedule"]];
+  ["play_media", "Play a video or image"], ["open_url", "Open a web page"], ["back", "Go back to the schedule"],
+  ["call_staff", "Call staff (Queues and call staff must be on)"]];
 /** What happens when someone taps this element on a touch screen. */
 function TouchSection({ e, doc, media, playlists, onEls, setProp }: { e: El; doc: Doc; media: any[]; playlists: any[]; onEls: (fn: (x: El) => void) => void; setProp: (k: string, v: any) => void }) {
   const { data: layouts } = useApi<any[]>("/layouts");

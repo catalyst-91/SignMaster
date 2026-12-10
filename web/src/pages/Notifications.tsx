@@ -14,10 +14,11 @@ const EVENTS: [string, string][] = [
   ["health", "Player health alerts, such as low storage or frozen video"],
   ["emergency", "Emergency messages shown or cleared"],
   ["deployment_failed", "A screen couldn't apply new content"],
+  ["call_staff", "Someone at a screen asks for staff (needs Queues and call staff)"],
   ["daily_summary", "A daily summary of every screen"],
   ["weekly_digest", "Monday: content expiring soon and waiting for approval"],
 ];
-const EVENT_SHORT: Record<string, string> = { player_offline: "Offline", health: "Health", emergency: "Emergency", deployment_failed: "Failed updates", daily_summary: "Daily summary", weekly_digest: "Weekly digest" };
+const EVENT_SHORT: Record<string, string> = { player_offline: "Offline", health: "Health", emergency: "Emergency", deployment_failed: "Failed updates", call_staff: "Call staff", daily_summary: "Daily summary", weekly_digest: "Weekly digest" };
 const hour = (h: number) => `${((h + 11) % 12) + 1}:00 ${h < 12 ? "am" : "pm"}`;
 
 export default function Notifications() {

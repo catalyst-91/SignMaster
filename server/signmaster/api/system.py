@@ -92,9 +92,13 @@ def put_settings(body: SettingsIn, actor: Actor = Depends(require("system.manage
             ZoneInfo(body.values["default_timezone"])
         except Exception:
             raise HTTPException(422, "Unknown timezone")
+    from .extras import track as _track
+    _track(db, "settings", "server", actor)
     for k, v in body.values.items():
         set_setting(db, k, v)
     audit(db, actor, "settings.update", "settings", None, body.values)
+    db.flush()
+    _track(db, "settings", "server", actor)
     db.commit()
     from ..manifest import content_changed
     content_changed(db)

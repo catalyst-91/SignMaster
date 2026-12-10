@@ -30,8 +30,29 @@ FLAGS: dict[str, tuple[str, str, str]] = {
                  "Counts of people passing and dwell time sent by a sensor or the player. Counts only: no faces "
                  "or images are stored or sent, and counts are deleted after 90 days.", "Interaction"),
     "interactive": ("Interactive extras",
-                    "Live polls on screen that people vote in from their phones, one vote per phone.",
-                    "Interaction"),
+                    "Live polls people vote in from their phones, and phone handoff: a QR code on screen that "
+                    "opens what the screen is showing on the phone, with a link to find out more.", "Interaction"),
+    "queues": ("Queues and call staff",
+               "People take a number on their phone and watch for it on screen; staff call the next one. A "
+               "call-staff button or voice command at a screen alerts staff.", "Interaction"),
+    "controls": ("Voice and gesture control",
+                 "Swipe on a touch screen, or say \"next\", \"back\" or \"help\", to move through content or "
+                 "call staff. Voice uses the device's speech recognition where it has one.", "Interaction"),
+    "beacons": ("Beacon-triggered content",
+                "Show chosen content on a screen for a few minutes when a Bluetooth beacon (a tagged trolley, a "
+                "member's card, a staff badge) is seen nearby.", "Interaction"),
+    "twin": ("Digital twin",
+             "A floor plan of each site with every screen in place, showing what it is playing and whether it "
+             "is online, for remote support and planning.", "Reliability"),
+    "alert_routing": ("Alert routing",
+                      "Send each kind of alert to the right people: by alert type, site, severity and time of day, "
+                      "with a fallback to each channel's own choices.", "Reliability"),
+    "history": ("Configuration history",
+                "Keep every saved version of playlists, schedules, layouts, player settings and server settings, "
+                "compare any two, and restore an earlier one.", "Governance"),
+    "ambient": ("Ambient mode and themes",
+                "Calm, dimmed content for quiet hours or when a condition is true, and a brand theme (colours) "
+                "that layouts use, changed in one place.", "Scheduling"),
     "venue_systems": ("Lighting, sound and building links",
                       "Send lighting cues over Art-Net (simulated unless a lighting controller is set up), and let "
                       "building events such as a lift out of service turn a condition on or off.", "Interaction"),

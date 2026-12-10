@@ -34,6 +34,9 @@ jobs:
         run: node e2e/venue.e2e.mjs
       - name: Screen setup and server failover end-to-end
         run: node e2e/fleet.e2e.mjs
+      - name: 1.2.1 additions end to end (queues, call staff, swipes, ambient, beacons, handoff, history)
+        timeout-minutes: 10
+        run: node e2e/extras.e2e.mjs
       - name: Template text fits its boxes
         run: node tools/fit_template_text.mjs --check
   docker:
@@ -86,12 +89,12 @@ jobs:
       - name: Player unit tests
         working-directory: platforms/electron
         run: npm install && npm test
-      - name: Build the Apple silicon app (ad-hoc signed) and start it
+      - name: Build the macOS apps and disk images exactly as a release does, and start one
         working-directory: platforms/electron
-        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
         run: |
-          npm run bundle
-          npx electron-builder --mac dir --arm64 -c.mac.identity=null
+          bash scripts-mac-dist.sh
+          ls dist/*.dmg dist/*.zip
+          lipo -archs "dist/mac/Signmaster Player.app/Contents/MacOS/Signmaster Player" | grep -w x86_64
           app="dist/mac-arm64/Signmaster Player.app"
           lipo -archs "$app/Contents/MacOS/Signmaster Player" | grep -w arm64
           codesign --verify --deep --strict --verbose=2 "$app"

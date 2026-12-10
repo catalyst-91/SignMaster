@@ -5,17 +5,18 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **254 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **270 passed**, 0 failed |
 | Server lint (unused or undefined names) | `ruff check --select F,E9 server` | 2 unused variables in tests, nothing else |
-| Player unit tests | `cd player && npm test` | **41 passed**, 0 failed |
+| Player unit tests | `cd player && npm test` | **44 passed**, 0 failed |
 | Player type check | `cd player && npm run typecheck` | No errors |
-| Dashboard unit tests | `cd web && npm test` | **5 passed**, 0 failed |
+| Dashboard unit tests | `cd web && npm test` | **7 passed**, 0 failed |
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
 | Electron native helpers, startup and updater | `cd platforms/electron && npm test` | **22 passed**, 0 failed (also on Windows in CI on every push) |
 | Player end to end | `node e2e/player.e2e.mjs` | **9 of 9 checks passed** |
 | Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **27 of 27 checks passed** |
 | Venue Event Mode end to end | `node e2e/venue.e2e.mjs` | **6 of 6 checks passed** |
 | Fleet, kill switch and optional pages end to end | `node e2e/fleet.e2e.mjs` | **6 of 6 checks passed** |
+| 1.2.1 additions end to end (call staff, swipes, ambient, beacon, queue, handoff, new pages) | `node e2e/extras.e2e.mjs` | **7 of 7 checks passed** |
 
 ## What the suites cover
 
@@ -112,7 +113,11 @@ turning it off) and a wrong code refused. Headless Chromium has no screen picker
 - Any physical signage hardware: Samsung, LG, BrightSign, Android devices, Raspberry Pi, or a real
   screen mounted upside down. Orientation is checked in Chromium screenshots.
 - Lighting, people counters, beacons and building systems: only the simulated drivers and the
-  Art-Net packet format are tested. See [HARDWARE_DRIVERS.md](HARDWARE_DRIVERS.md).
+  Art-Net packet format are tested.
+- Beacon scanners: sightings are only simulated or posted by the tests; no Bluetooth scanner was used.
+- Voice control: the phrase matching is unit-tested, but speech recognition with a real microphone
+  was not tried (headless Chromium has none). Swipes were tested with mouse gestures in Chromium,
+  not on a touch screen. See [HARDWARE_DRIVERS.md](HARDWARE_DRIVERS.md).
 - Launch on startup on a real Windows, Mac or Android device (unit-tested; the Android part is
   compiled in CI only).
 - Failover between two servers sharing a PostgreSQL database. The e2e check uses two server

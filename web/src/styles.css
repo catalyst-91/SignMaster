@@ -1190,3 +1190,16 @@ body.phone-body { background: var(--ink); }
 .vn-preview-bar { gap: 8px; margin-bottom: 6px; }
 .vn-preview-frame { border: 1px solid var(--rule-strong); border-radius: 6px; overflow: hidden; background: #000; }
 .subpanel { border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; margin-top: 12px; background: var(--paper, transparent); }
+/* theme colour swatches in the Studio inspector */
+.theme-swatches .swatch { width: 18px; height: 18px; border: 1px solid var(--line, #ccd); padding: 0; cursor: pointer; }
+.theme-swatches .swatch.on { outline: 2px solid var(--accent, #1f4fd1); outline-offset: 1px; }
+/* digital twin floor plan */
+.twin-plan { width: 100%; max-height: 70vh; background: var(--panel-2, #f3f5fa); border-radius: 10px; cursor: crosshair; }
+.twin-plan .scr { cursor: pointer; }
+.twin-plan text { font: 600 1.6px system-ui, sans-serif; pointer-events: none; }
+.diff-row { display: grid; grid-template-columns: minmax(8rem, 1fr) 1fr 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line, #e3e6ef); font-size: 13px; }
+.diff-row .before { color: #a23; text-decoration: line-through; word-break: break-word; }
+.diff-row .after { color: #176b3a; word-break: break-word; }
+.btn-reset { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 8px 6px; border-radius: 8px; }
+.btn-reset:hover, .btn-reset.active { background: var(--panel-2, #eef1f8); }
+.btn-reset:focus-visible { outline: 2px solid var(--accent, #1f4fd1); }

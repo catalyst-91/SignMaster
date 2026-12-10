@@ -1007,3 +1007,58 @@ class ContentRequest(Base):
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
     decided_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+
+
+class Queue(Base):
+    """A virtual queue: people take a number on their phone (tap-to-queue) and staff call the next one.
+    Its numbers are mirrored into a push data source, so any layout can show "Now serving"."""
+    __tablename__ = "queues"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id", ondelete="SET NULL"), nullable=True)
+    prefix: Mapped[str] = mapped_column(String(4), default="")
+    token: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    next_number: Mapped[int] = mapped_column(Integer, default=1)
+    serving: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    datasource_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id", ondelete="SET NULL"), nullable=True)
+    open: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+
+
+class QueueTicket(Base):
+    __tablename__ = "queue_tickets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    queue_id: Mapped[int] = mapped_column(ForeignKey("queues.id", ondelete="CASCADE"), index=True)
+    number: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(20), default="waiting")  # waiting|called|done|no_show|left
+    browser: Mapped[str] = mapped_column(String(64), index=True)  # random cookie value, no identity
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+    called_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+
+
+class StaffCall(Base):
+    """Someone at a screen pressed "call staff" (a touch button, a voice command or the phone page)."""
+    __tablename__ = "staff_calls"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    player_id: Mapped[str | None] = mapped_column(ForeignKey("players.id", ondelete="SET NULL"), nullable=True)
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id", ondelete="SET NULL"), nullable=True)
+    source: Mapped[str] = mapped_column(String(20), default="touch")  # touch|voice|phone
+    note: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)
+    done_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+    done_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class ConfigVersion(Base):
+    """One saved version of a playlist, schedule, layout, player's settings or the server settings,
+    kept while configuration history is on, so it can be compared and restored."""
+    __tablename__ = "config_versions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entity_type: Mapped[str] = mapped_column(String(20), index=True)  # playlist|schedule|layout|player|settings
+    entity_id: Mapped[str] = mapped_column(String(64), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    name: Mapped[str] = mapped_column(String(200), default="")
+    data: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    actor: Mapped[str] = mapped_column(String(200), default="")
+    note: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(TZDateTime(), default=utcnow)

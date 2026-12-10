@@ -304,6 +304,9 @@ def build_manifest(db: Session, player: Player) -> dict[str, Any]:
         else:
             col.warnings.append("show-now content unavailable")
 
+    from .extras import ambient_manifest as _ambient
+    ambient = _ambient(db, player, col)
+
     from .venue_data import manifest_block as _venue_block
     venue_block = _venue_block(db, player, col.add_media)
 
@@ -335,6 +338,8 @@ def build_manifest(db: Session, player: Player) -> dict[str, Any]:
         "datasources": {str(k): v for k, v in sorted(col.datasources.items())},
         "warnings": sorted(set(col.warnings)),
     }
+    if ambient:
+        body["player"]["ambient"] = ambient
     if venue_block:  # only screens with a venue role carry it, so other manifests are unchanged
         body["venue"] = venue_block
     from . import roadmap

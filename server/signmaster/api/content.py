@@ -101,11 +101,15 @@ def get_playlist(pid: int, actor: Actor = Depends(require("content.read")), db: 
 @router.put("/playlists/{pid}")
 def update_playlist(pid: int, body: PlaylistIn, actor: Actor = Depends(require("content.write")), db: Session = Depends(get_db)):
     pl = get_or_404(db, Playlist, pid, "Playlist")
+    from .extras import track as _track
+    _track(db, "playlist", pl.id, actor)  # keeps a change made while history was off
     pl.name, pl.site_id, pl.description, pl.shuffle = body.name, body.site_id, body.description, body.shuffle
     _set_items(db, pl, body.items)
     if _initial_approval(db, actor) == "pending":
         pl.approval_status = "pending"
     audit(db, actor, "playlist.update", "playlist", pl.id, {"name": pl.name, "items": len(body.items)})
+    db.flush()
+    _track(db, "playlist", pl.id, actor)
     db.commit()
     content_changed(db)
     return ser_playlist(pl)
@@ -152,7 +156,7 @@ def approve_playlist(pid: int, approved: bool = True, actor: Actor = Depends(req
 ELEMENT_TYPES = {"text", "image", "video", "shape", "clock", "date", "countdown", "qr", "rss", "ticker", "weather",
                  "webpage", "youtube", "html", "playlist", "datatable", "datavalue", "powerbi", "group",
                  "audio", "calendar", "countup", "menu", "office", "quote", "radar", "slides", "social", "wayfinding"}
-TOUCH_ACTIONS = {"show", "hide", "toggle", "go_layout", "go_playlist", "play_media", "open_url", "back"}
+TOUCH_ACTIONS = {"show", "hide", "toggle", "go_layout", "go_playlist", "play_media", "open_url", "back", "call_staff"}
 
 
 class LayoutIn(BaseModel):
@@ -221,6 +225,8 @@ def update_layout(lid: int, body: LayoutIn, if_match: str | None = Header(defaul
     if if_match and if_match.strip('"') != str(lay.version):
         raise HTTPException(409, detail={"message": "Layout was modified by someone else", "version": lay.version})
     _validate_doc(body.document)
+    from .extras import track as _track
+    _track(db, "layout", lay.id, actor)
     for k, v in body.model_dump(exclude={"expires_at"}).items():
         setattr(lay, k, v)
     if "expires_at" in body.model_fields_set:
@@ -229,6 +235,8 @@ def update_layout(lid: int, body: LayoutIn, if_match: str | None = Header(defaul
     if _initial_approval(db, actor) == "pending":
         lay.approval_status = "pending"
     audit(db, actor, "layout.update", "layout", lay.id, {"name": lay.name, "version": lay.version})
+    db.flush()
+    _track(db, "layout", lay.id, actor)
     db.commit()
     content_changed(db)
     return ser_layout(lay)

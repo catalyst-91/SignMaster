@@ -365,11 +365,11 @@ export function Requests() {
         <div className="panel-head"><h3>{approver ? "Inbox" : "Your requests"}</h3></div>
         {data && !data.length && <p className="muted">Nothing here.</p>}
         {data?.map((r) => <div key={r.id} className="list-row" style={{ alignItems: "flex-start" }}>
-          <div><b>{r.title}</b> <span className="badge">{r.kind === "submission" ? "photo" : "request"}</span> {r.status !== "open" && <span className="badge">{r.status}</span>}
+          <div><b>{r.title}</b> <span className="badge">{r.kind === "submission" ? "photo" : "request"}</span> {r.status !== "new" && <span className="badge">{r.status}</span>}
             {r.body && <div className="small">{r.body}</div>}
             {r.media_id && <img src={`/api/v1/media/${r.media_id}/thumbnail`} alt="" style={{ maxWidth: 160, display: "block", marginTop: 4 }} />}
             <div className="muted small">From {r.submitted_by}{r.created_at ? `, ${ago(r.created_at)}` : ""}</div></div>
-          {approver && r.status === "open" && <div className="row">
+          {approver && r.status === "new" && <div className="row">
             {r.kind === "submission" ? <><button className="btn small primary" onClick={() => decide(r, "approved")}>Approve</button><button className="btn small ghost" onClick={() => decide(r, "rejected")}>Reject</button></>
               : <button className="btn small" onClick={() => decide(r, "done")}>Mark done</button>}
           </div>}

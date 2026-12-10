@@ -16,7 +16,7 @@ It has not been pointed at a real lighting node.
 | People counting | `SimPeopleCounter`: a believable day of counts (busy at lunch, quiet at night), seeded so tests repeat | None | The sensor or its software posts counts to `POST /api/v1/device/audience` with the player's device token. See below. |
 | Lighting and sound cues | `SimDmx`: records the cue and the channel values it would set | `ArtNetDmx`: sends Art-Net (ArtDMX, port 6454) over UDP to a node or broadcast address | Admins send a test cue from `POST /api/v1/venue-systems/cue` with `"driver": "ArtNetDmx"` and the node's address |
 | Building systems | `SimBuilding`: emits lift, fire-panel-test, door-held and HVAC-fault events | None | The building system (or an integration platform) posts events to `POST /api/v1/venue-systems/building-event` with an API key |
-| Beacons and proximity | `SimBeacon`: a repeatable list of nearby beacons with signal strengths | None | Not connected to anything yet |
+| Beacons and proximity | `SimBeacon`: a repeatable list of nearby beacons with signal strengths; **Beacons → Try it without hardware** (`POST /api/v1/beacons/simulate`) | None | A scanner (Raspberry Pi, ESP32, gateway) posts what it sees to `POST /api/v1/beacons/sighting` with an API key, or a player posts to `POST /api/v1/device/beacons`. No scanner has been tried; the bundled players don't scan for beacons themselves yet. |
 
 `GET /api/v1/drivers` lists the drivers and whether each is simulated. The dashboard shows the same
 list under **Settings → Building systems**. A simulated driver is always labelled "simulated" in
