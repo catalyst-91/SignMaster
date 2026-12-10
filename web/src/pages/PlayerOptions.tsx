@@ -80,7 +80,15 @@ export function PlaybackTab({ p, onSaved }: { p: any; onSaved: () => void }) {
       </Field>
       {applied && <p className="muted small" style={{ marginTop: -6 }}>Last report: requested {applied.requested}, applied {applied.applied}{applied.method !== "none" ? ` (${applied.method})` : ""}.</p>}
 
-      {(features.on("languages") || features.on("reliability")) && <h3 style={{ margin: "14px 0 6px" }}>More</h3>}
+      {(features.on("languages") || features.on("reliability") || features.on("controls")) && <h3 style={{ margin: "14px 0 6px" }}>More</h3>}
+      {features.on("controls") && <div className="subpanel" style={{ marginBottom: 8 }}>
+        <label className="check"><input type="checkbox" checked={o.controls?.gestures !== false} onChange={(e) => setO((x: any) => ({ ...x, controls: { ...x.controls, gestures: e.target.checked } }))} />
+          Swipes: left for next, right for back, up to call staff</label>
+        <label className="check"><input type="checkbox" checked={!!o.controls?.voice} onChange={(e) => setO((x: any) => ({ ...x, controls: { ...x.controls, voice: e.target.checked } }))} />
+          Voice: "next", "back", "start over" and "help" (needs a microphone and a player with speech recognition)</label>
+        {o.controls?.voice && <Field label="Spoken language" hint="A code such as en-AU, en-GB or fr-FR."><input className="input" style={{ maxWidth: 140 }} value={o.controls?.lang || ""} placeholder="en-AU"
+          onChange={(e) => setO((x: any) => ({ ...x, controls: { ...x.controls, lang: e.target.value.trim() || undefined } }))} /></Field>}
+      </div>}
       {features.on("languages") && <Field label="Language" hint="Layout text that has a translation in this language is shown in it; other text stays as written. Use a language code such as en, fr or zh.">
         <input className="input" style={{ maxWidth: 140 }} value={o.language || ""} onChange={(e) => setO((x: any) => ({ ...x, language: e.target.value.trim().toLowerCase() || undefined }))} /></Field>}
       {features.on("reliability") && <label className="check"><input type="checkbox" checked={!!o.spare} onChange={(e) => setO((x: any) => ({ ...x, spare: e.target.checked }))} />

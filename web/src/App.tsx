@@ -32,6 +32,7 @@ import Conditions from "./pages/Conditions";
 import Trash from "./pages/Trash";
 import Venue from "./pages/Venue";
 import { AdRules, Compliance, Insights, Polls, Requests } from "./pages/Tools";
+import { AlertRoutes, Beacons, Handoff, History, Queues, ThemeAmbient, Twin } from "./pages/Extras";
 import { FeaturesProvider, useFeatures } from "./features";
 
 /** Hides menu entries the user can't use or whose optional feature is off. */
@@ -72,6 +73,13 @@ const ICON: Record<string, string> = {
   "/polls": "M5 20V12M10 20V6M15 20v-9M20 20V9",
   "/requests": "M4 5h16v11H8l-4 4zM8 9h8M8 12h5",
   "/system": "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
+  "/queues": "M5 20v-3a3 3 0 0 1 6 0v3M8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4M14 20v-2a3 3 0 0 1 6 0v2M17 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4",
+  "/twin": "M3 5h18v14H3zM3 12h7M10 5v14M15 9h2v2h-2z",
+  "/handoff": "M7 3h10v18H7zM10 18h4M3 9l3 3-3 3",
+  "/beacons": "M12 12h.01M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8",
+  "/theme": "M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.3 1-1.9 2-1.9H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3zM7.5 12h.01M10 8h.01M15 8h.01",
+  "/alert-routes": "M4 6h7l3 6h6M14 12l-3 6H4M17 9l3 3-3 3",
+  "/history": "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3",
 };
 export const Icon = ({ path }: { path: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[path] || ""} /></svg>;
 
@@ -84,14 +92,18 @@ function useTheme(): [string, () => void] {
 const NAV: { group: string; items: { to: string; label: string; perm?: string; feature?: string }[] }[] = [
   { group: "Operate", items: [{ to: "/", label: "Dashboard" }, { to: "/monitoring", label: "Monitoring wall" }, { to: "/players", label: "Players" },
     { to: "/displays", label: "Displays" }, { to: "/walls", label: "Screen walls" }, { to: "/sites", label: "Sites and groups" },
-    { to: "/venue", label: "Venue events", feature: "venue_mode" }] },
+    { to: "/venue", label: "Venue events", feature: "venue_mode" }, { to: "/twin", label: "Floor plan", feature: "twin" },
+    { to: "/queues", label: "Queues and staff calls", feature: "queues" }] },
   { group: "Content", items: [{ to: "/media", label: "Media library" }, { to: "/studio", label: "Studio" }, { to: "/playlists", label: "Playlists" },
     { to: "/schedule", label: "Schedule" }, { to: "/conditions", label: "Conditions" }, { to: "/campaigns", label: "Campaigns" }, { to: "/ad-rules", label: "Advertiser rules", feature: "ad_rules" },
     { to: "/content-rules", label: "Content rules", feature: "compliance" }, { to: "/polls", label: "Live polls", feature: "interactive" },
-    { to: "/requests", label: "Requests", feature: "staff" }, { to: "/qr", label: "QR codes" }, { to: "/trash", label: "Recently deleted" }] },
+    { to: "/requests", label: "Requests", feature: "staff" }, { to: "/handoff", label: "Phone handoff", feature: "interactive" },
+    { to: "/beacons", label: "Beacons", feature: "beacons" }, { to: "/theme", label: "Theme and ambient", feature: "ambient" },
+    { to: "/history", label: "Change history", feature: "history" }, { to: "/qr", label: "QR codes" }, { to: "/trash", label: "Recently deleted" }] },
   { group: "Respond", items: [{ to: "/emergency", label: "Emergency messages" }] },
   { group: "Deliver", items: [{ to: "/deployments", label: "Deployments" }, { to: "/reports", label: "Reports" }, { to: "/insights", label: "Insights", feature: "insights" }] },
-  { group: "Administer", items: [{ to: "/users", label: "Users", perm: "users.manage" }, { to: "/notifications", label: "Notifications", perm: "system.manage" }, { to: "/integrations", label: "Integrations", perm: "integrations.manage" },
+  { group: "Administer", items: [{ to: "/users", label: "Users", perm: "users.manage" }, { to: "/notifications", label: "Notifications", perm: "system.manage" },
+    { to: "/alert-routes", label: "Alert routing", perm: "system.manage", feature: "alert_routing" }, { to: "/integrations", label: "Integrations", perm: "integrations.manage" },
     { to: "/settings", label: "Settings" }, { to: "/system", label: "System", perm: "system.manage" }] },
 ];
 
@@ -165,6 +177,13 @@ export default function App() {
               <Route path="/insights" element={<Insights />} />
               <Route path="/polls" element={<Polls />} />
               <Route path="/requests" element={<Requests />} />
+              <Route path="/queues" element={<Queues />} />
+              <Route path="/twin" element={<Twin />} />
+              <Route path="/handoff" element={<Handoff />} />
+              <Route path="/beacons" element={<Beacons />} />
+              <Route path="/theme" element={<ThemeAmbient />} />
+              <Route path="/history" element={<History />} />
+              <Route path="/alert-routes" element={<AlertRoutes />} />
               <Route path="*" element={<Navigate to="/" />} />
             </Routes>
           </main>
