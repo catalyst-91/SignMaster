@@ -157,6 +157,8 @@ def apply(db: Session, player: Player, body: dict[str, Any]) -> None:
             "deadman_hours": float(po.get("deadman_hours", cfg["deadman_hours"])),
             "quarantine": {**cfg["quarantine"], **(po.get("quarantine") or {})},
         }
+        rel = body["player"]["reliability"]
+        rel["stagger_delay_s"] = stagger_delay(player.id, rel["stagger_s"])
         stand = (player.options or {}).get("standing_in_for")
         if stand:
             body["player"]["standing_in_for"] = stand

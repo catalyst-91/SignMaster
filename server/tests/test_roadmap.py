@@ -134,6 +134,7 @@ def test_reliability_block_and_stagger_spread(admin):
     pid, tok = pair_player(admin, "Menu 1")
     rel = manifest(admin, tok)["player"]["reliability"]
     assert rel["stagger_s"] == 120 and rel["quarantine"]["enabled"] and rel["deadman_hours"] == 0
+    assert rel["stagger_delay_s"] == roadmap.stagger_delay(pid, 120)
     admin.put("/api/v1/reliability", json={"pixel_shift": {"enabled": True, "px": 3}, "deadman_hours": 48})
     rel = manifest(admin, tok)["player"]["reliability"]
     assert rel["pixel_shift"]["enabled"] and rel["pixel_shift"]["px"] == 3 and rel["deadman_hours"] == 48

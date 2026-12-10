@@ -69,3 +69,5 @@ body.sm-debug::after { content: "debug"; position: fixed; right: 8px; bottom: 8p
 .sm-card { font-size: calc(2.4vh * var(--sm-text-scale, 1)); }
 .sm-em-fullscreen .sm-em-msg { font-size: calc(5vh * var(--sm-text-scale, 1)); }
 .sm-em-banner .sm-em-title { font-size: calc(4.5vh * var(--sm-text-scale, 1)); }
+/* kill switch: an empty black layer above content */
+.sm-em-blank { background: #000; z-index: 260; }

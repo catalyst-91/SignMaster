@@ -13,6 +13,7 @@ import { quoteFor } from "./quotes";
 import { VENUE_CSS, VenueView } from "./venue";
 import { adoptServer, effective, geometry, loadLocal, type LocalDisplay, type LocalServerBlock, orientFixed, saveLocal, serverList } from "./local";
 import { PANEL_CSS, SetupPanel, testPattern } from "./setup-panel";
+import { deadmanTripped, pixelShift, Quarantine, type ReliabilityBlock, staggerMs } from "./reliability";
 
 declare const __PLAYER_VERSION__: string;
 const VERSION = typeof __PLAYER_VERSION__ !== "undefined" ? __PLAYER_VERSION__ : "dev";
@@ -68,6 +69,10 @@ class PlayerApp {
   peerBytes = 0;
   deadPeers = new Set<string>();
   emergencyKey = "";
+  quarantine = new Quarantine();
+  shiftKey = "0,0";
+  deadman = false;
+  syncNotBefore = 0;
   /** on-screen display settings (see local.ts); preview is what the setup panel is showing unsaved */
   local: LocalDisplay = loadLocal();
   localPreview: { v: LocalDisplay; pattern: boolean } | null = null;
@@ -222,8 +227,20 @@ class PlayerApp {
     setInterval(() => this.sync(), 5 * 60 * 1000);
     window.addEventListener("online", () => { this.sync(); this.connectWs(); });
     this.connectWs();
-    await this.sync();
+    // After a power cut a whole site restarts at once. Screens that already have content keep
+    // playing it and wait their turn (a fixed per-player delay) before downloading anything.
+    const wait = staggerMs(saved?.player.reliability as ReliabilityBlock | undefined, !!saved);
+    if (wait) {
+      this.syncNotBefore = Date.now() + wait;
+      this.log("info", `startup stagger: first download in ${Math.round(wait / 1000)}s`);
+      setTimeout(() => this.sync(), wait + 50);
+    } else await this.sync();
   }
+
+  /** Reliability settings from the server (only present when that feature is on). */
+  get rel(): ReliabilityBlock | undefined { return this.manifest?.player.reliability as ReliabilityBlock | undefined; }
+
+  noteContact() { settings.set("last_contact", String(Date.now())); }
 
   scheduleHeartbeat(ms: number) {
     clearTimeout(this.hbTimer);
@@ -244,15 +261,17 @@ class PlayerApp {
 
   /** Fetch the latest manifest, download everything, verify, then atomically activate. */
   async sync() {
-    if (this.syncing || !this.api?.token) return;
+    if (this.syncing || !this.api?.token || Date.now() < this.syncNotBefore) return;
     this.syncing = true;
     try {
       const headers: Record<string, string> = {};
       if (this.manifest) headers["If-None-Match"] = `"${this.manifest.version}"`;
       const r = await this.api.request("/api/v1/device/manifest", { headers });
-      if (r.status === 304) return;
+      if (r.status === 304) return this.noteContact();
       if (!r.ok) throw new Error(`manifest HTTP ${r.status}`);
+      this.noteContact();
       const man: Manifest = await r.json();
+      if (man.version === settings.get("quarantined")) return; // stays on the last good version until the content changes
       if (this.manifest && man.version === this.manifest.version) return;
       if (this.deployment.failed === man.version && Date.now() - Number(settings.get("failed_at") || 0) < 10 * 60000) return;
       this.deployment = { status: "downloading" };
@@ -283,7 +302,7 @@ class PlayerApp {
     }
   }
 
-  async activate(man: Manifest, persist: boolean) {
+  async activate(man: Manifest, persist: boolean, watch = persist) {
     const urls = new Map<number, string>();
     for (const m of Object.values(man.media)) {
       const blob: Blob | undefined = await store.get("blobs", m.sha256);
@@ -299,6 +318,11 @@ class PlayerApp {
     const oldUrls = this.blobUrls;
     this.blobUrls = urls;
     this.manifest = man;
+    // A newly downloaded version is on trial: if it keeps failing straight away, roll back.
+    if (watch && prev && prev.version !== man.version) {
+      this.quarantine.cfg = (man.player.reliability as ReliabilityBlock | undefined)?.quarantine || { enabled: false };
+      this.quarantine.watch(man.version, Date.now());
+    }
     this.rules = man.schedules.map((s) => new Rule(s));
     this.holidays = new Set(man.holidays);
     if (adoptServer(man.player.local as LocalServerBlock | undefined)) this.local = loadLocal();
@@ -360,7 +384,9 @@ class PlayerApp {
     app.style.width = `${g.width}px`;
     app.style.height = `${g.height}px`;
     app.style.transformOrigin = "0 0";
-    app.style.transform = g.transform;
+    const [dx, dy] = pixelShift(Date.now(), this.rel?.pixel_shift);
+    this.shiftKey = `${dx},${dy}`;
+    app.style.transform = (dx || dy ? `translate(${dx}px, ${dy}px) ` : "") + g.transform;
     document.documentElement.style.setProperty("--sm-text-scale", String(eff.textScale));
     for (const id of ["screen", "blackout"]) orientFixed($(id), W, H, g.rot);
     this.venue?.setOptions({ orientation: eff.orientation, textScale: eff.textScale });
@@ -534,14 +560,23 @@ class PlayerApp {
     const now = this.api.now();
     const p = this.manifest.player;
     const local = localTimeIn(now, p.timezone);
-    const md = p.manual_display;
+    const ps = pixelShift(Date.now(), this.rel?.pixel_shift);
+    if (`${ps[0]},${ps[1]}` !== this.shiftKey) this.applyDisplayGeometry();
+    // Dead-man's switch: after too long without hearing from any server, stop trusting the cached
+    // schedule and show the fallback content (emergency messages still show).
+    const dm = deadmanTripped(Number(settings.get("last_contact") || 0), Date.now(), this.rel);
+    if (dm !== this.deadman) {
+      this.deadman = dm;
+      this.log("warn", dm ? `no server contact for over ${this.rel?.deadman_hours}h: showing fallback content` : "server contact restored: back to the schedule");
+    }
+    const md = dm ? undefined : p.manual_display;
     const manualActive = !!md && (md.until_ms === null || now < md.until_ms);
     // Content past its expiry time drops out here, so it stops on time even while offline.
     const live = (type: string | null | undefined, id: any) => !type || this.contentLive(type, id, now);
     const fb = p.fallback && live(p.fallback.type, p.fallback.id) ? p.fallback : null;
     // "Show this now" ends by itself at until_ms, even while offline.
-    const to = p.takeover && now < p.takeover.until_ms && live(p.takeover.type, p.takeover.id) ? p.takeover : null;
-    const res = resolve(this.rules.filter((r) => live(r.contentType, r.contentId)), local, this.holidays, {
+    const to = !dm && p.takeover && now < p.takeover.until_ms && live(p.takeover.type, p.takeover.id) ? p.takeover : null;
+    const res = resolve(dm ? [] : this.rules.filter((r) => live(r.contentType, r.contentId)), local, this.holidays, {
       manualState: md ? md.state : null, manualActive, fallbackPlaylistId: p.default_playlist_id && live("playlist", p.default_playlist_id) ? p.default_playlist_id : null,
       fallback: fb, conditions: this.conditions, takeover: to,
     });
@@ -818,8 +853,16 @@ class PlayerApp {
     this.emergencyKey = key;
     document.getElementById("sm-emergency")?.remove();
     if (!live.length) { this.state.key = ""; return; }
-    const order = { evacuation: 3, critical: 2, warning: 1, info: 0 } as Record<string, number>;
+    const order = { blank: 4, evacuation: 3, critical: 2, warning: 1, info: 0 } as Record<string, number>;
     const b = live.slice().sort((x, y) => (order[y.level] || 0) - (order[x.level] || 0))[0];
+    if (b.level === "blank") { // kill switch: plain black above everything, no words on screen
+      const el = h("div", "sm-emergency sm-em-blank sm-em-fullscreen");
+      el.id = "sm-emergency";
+      el.setAttribute("aria-label", "Screen blanked");
+      $("app").appendChild(el);
+      this.log("warn", `screen blanked: ${b.title}`);
+      return;
+    }
     const layout = b.style?.layout || (b.level === "info" || b.level === "warning" ? "banner" : "fullscreen");
     const el = h("div", `sm-emergency sm-em-${b.level} sm-em-${layout}${b.style?.flash ? " sm-em-flash" : ""}`);
     el.id = "sm-emergency";
@@ -856,8 +899,26 @@ class PlayerApp {
   }
 
   log(level: string, message: string, context: any = {}) {
-    if (level === "error") { this.errors.push(message); this.errors = this.errors.slice(-10); }
+    if (level === "error") {
+      this.errors.push(message);
+      this.errors = this.errors.slice(-10);
+      if (this.quarantine.error(Date.now())) this.rollback().catch(() => undefined);
+    }
     store.put("queue", undefined, { kind: "log", level, message: String(message).slice(0, 3900), context, at: new Date().toISOString() }).catch(() => undefined);
+  }
+
+  /** Quarantine: go back to the previous content and tell the server why. */
+  async rollback() {
+    const bad = this.manifest;
+    const prev: Manifest | undefined = await store.get("kv", "manifest:previous").catch(() => undefined);
+    if (!bad || !prev || prev.version === bad.version) return;
+    const q = this.quarantine.cfg || {};
+    const reason = `quarantined: ${q.errors ?? 3} playback errors within ${q.window_s ?? 120}s of activation; rolled back to ${prev.version.slice(0, 8)}`;
+    settings.set("quarantined", bad.version);
+    await this.activate(prev, true, false);
+    this.deployment = { status: "failed", failed: bad.version, reason };
+    this.log("warn", reason);
+    this.heartbeat();
   }
 
   async flushQueue() {
@@ -913,6 +974,7 @@ class PlayerApp {
       const t0 = Date.now();
       const r = await this.api.post("/api/v1/device/heartbeat", body);
       this.api.learnClock(t0, Date.now(), r.server_time_ms);
+      this.noteContact();
       if (r.manifest_version && r.manifest_version !== this.manifest?.version && this.deployment.status !== "downloading") this.sync();
       for (const c of r.commands || []) this.command(c);
       if (Array.isArray(r.emergency)) this.setEmergency(r.emergency);
