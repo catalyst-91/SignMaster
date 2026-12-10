@@ -22,6 +22,8 @@
     discover: function (ms) { return async("discover", [ms || 3000]); },
     setVolume: function (v) { A.setVolume(v); return Promise.resolve(); },
     setAudioOutput: function (o) { var r = A.setAudioOutput(o); return Promise.resolve(r === "false" ? false : r); },
+    // Launch on boot: on unless turned off here (kept by the app, so it survives restarts and updates)
+    setAutostart: A.setAutostart ? function (on) { return Promise.resolve(json(A.setAutostart(on === undefined ? "" : String(!!on)))); } : undefined,
     serverUrl: function () { return c.server || null; },
     enrollmentKey: function () { return c.enrollment_key || null; },
     updateApp: caps.updater ? function (url, sha256, version) { return async("updateApp", [url || "", sha256 || "", version || ""]); } : undefined,
