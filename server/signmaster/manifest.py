@@ -304,6 +304,9 @@ def build_manifest(db: Session, player: Player) -> dict[str, Any]:
         else:
             col.warnings.append("show-now content unavailable")
 
+    from .venue_data import manifest_block as _venue_block
+    venue_block = _venue_block(db, player, col.add_media)
+
     from .cast import manifest_entry as _cast_entry
     cast = _cast_entry(player)
 
@@ -329,6 +332,8 @@ def build_manifest(db: Session, player: Player) -> dict[str, Any]:
         "datasources": {str(k): v for k, v in sorted(col.datasources.items())},
         "warnings": sorted(set(col.warnings)),
     }
+    if venue_block:  # only screens with a venue role carry it, so other manifests are unchanged
+        body["venue"] = venue_block
     version = hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
     body["version"] = version
     body["generated_at"] = datetime.now(timezone.utc).isoformat()
