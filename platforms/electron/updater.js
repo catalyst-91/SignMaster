@@ -18,7 +18,7 @@ const { pipeline } = require("stream/promises");
 
 /** The .app bundle that contains this executable, or null. */
 function macAppPath(execPath) {
-  const m = String(execPath || "").match(/^(.*?\.app)\/Contents\/MacOS\/[^/]+$/);
+  const m = String(execPath || "").match(/^(.*?\.app)[\\/]Contents[\\/]MacOS[\\/][^\\/]+$/);
   return m ? m[1] : null;
 }
 
