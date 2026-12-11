@@ -52,12 +52,19 @@ firewall ports and asks for the administrator account.
 
 ## Training videos
 
-Four short videos with captions show how it all works. Click a picture to play it.
+Short videos with captions show how it all works. Click a picture to play it.
 
 | | |
 |---|---|
 | [![How SIGNMASTER works](docs/videos/1-how-it-works.jpg)](docs/videos/1-how-it-works.mp4)<br>**1. How SIGNMASTER works** (1 min) | [![Set up the cloud server](docs/videos/2-cloud-setup.jpg)](docs/videos/2-cloud-setup.mp4)<br>**2. Set up the cloud server** (1.5 min) |
 | [![Connect and pair a player](docs/videos/3-pair-players.jpg)](docs/videos/3-pair-players.mp4)<br>**3. Connect and pair a player** (1 min) | [![Create and publish content](docs/videos/4-publish-content.jpg)](docs/videos/4-publish-content.mp4)<br>**4. Create and publish content** (1.5 min) |
+
+What's new in 1.1 to 1.2.1, in three more:
+
+| | |
+|---|---|
+| [![Venues and screen setup](docs/videos/5-venues-screens.jpg)](docs/videos/5-venues-screens.mp4)<br>**5. Venues and screen setup** (75 s) | [![Engage people at the screen](docs/videos/6-engage-people.jpg)](docs/videos/6-engage-people.mp4)<br>**6. Engage people at the screen** (75 s) |
+| [![Run it safely](docs/videos/7-run-safely.jpg)](docs/videos/7-run-safely.mp4)<br>**7. Run it safely** (75 s) | |
 
 The written guides go into more detail: [cloud server](docs/install/cloud-docker.md),
 [Oracle Cloud](docs/install/oracle-cloud.md) and the [user guide](docs/USER_GUIDE.md). The videos
