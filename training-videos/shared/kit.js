@@ -169,13 +169,15 @@ export function shotScene(a, b, IMGref, o) {
       const img = IMGref()[P && o.mimg ? o.mimg : o.img];
       if (!img) return;
       stepText(ctx, u, a - 0.6, o);
-      const follow = P && o.follow ? [[0, (im) => focus(im, o.spots[0][2], L.card, 0.9)], ...o.spots.map(([d0, , bx]) => [d0 - 0.5, (im) => focus(im, bx, L.card, 0.9)])] : null;
+      // o.screen: a 16:9 picture of a screen gets a 16:9 card in portrait instead of being cropped square.
+      const card = P && o.screen ? { x: L.card.x, w: L.card.w, h: Math.round(L.card.w * 9 / 16), y: L.card.y + (L.card.h - Math.round(L.card.w * 9 / 16)) / 2 } : L.card;
+      const follow = P && o.follow ? [[0, (im) => focus(im, o.spots[0][2], card, 0.9)], ...o.spots.map(([d0, , bx]) => [d0 - 0.5, (im) => focus(im, bx, card, 0.9)])] : null;
       const keys = (follow || (P && o.mkeys ? o.mkeys : o.keys || [[0, FULL]])).map(([du, v]) => [a + du, typeof v === 'function' ? v(img) : v]);
-      const view = viewAt(img, u, keys);
-      const map = screenCard(ctx, img, view);
+      const view = viewAt(img, u, keys, card);
+      const map = screenCard(ctx, img, view, card);
       for (const [d0, d1, box, label] of (P && o.mimg ? o.mspots || [] : o.spots || [])) {
         const k = E.outCubic(prog(u, a + d0, a + d0 + 0.8)) * (1 - E.inCubic(prog(u, a + d1 - 0.5, a + d1)));
-        spot(ctx, map, box, k, L.card, { label });
+        spot(ctx, map, box, k, card, { label });
       }
     },
   };
@@ -376,3 +378,53 @@ export function panelScene(a, b, o, paint) {
 
 export const FONTS = [font(60, 700, DISPLAY), font(40, 400, DISPLAY), font(28, 700, MONO), font(28, 400, MONO)];
 export const SAMPLES = 6;
+
+// A phone screenshot in a phone-shaped frame, with optional spotlights. In landscape the phone sits at
+// the left of the card and a magnified lens of o.zoom (image fractions) springs in beside it.
+// opts: { img, step, title, body, zoom:[x,y,w,h], spots:[[du0, du1, box, label]] } (du relative to a)
+export function phoneScene(a, b, IMGref, o) {
+  return {
+    a, b, draw(ctx, u) {
+      const img = IMGref()[o.img];
+      if (!img) return;
+      stepText(ctx, u, a - 0.6, o);
+      const c = L.card, ph = c.h, pw = Math.round(ph * 0.5);
+      const lens = !P && o.zoom;
+      const k = springU(u, a - 0.5, SPRING.gentle);
+      const x = lens ? c.x + 16 : c.x + (c.w - pw) / 2, y = c.y + (1 - k) * 90;
+      const s = pw / img.width;
+      ctx.save();
+      ctx.globalAlpha = clamp(k * 1.5);
+      rrect(ctx, x - 16, y - 16, pw + 32, ph + 32, 52); ctx.fillStyle = '#05060a'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = C.ruleStrong; ctx.stroke();
+      rrect(ctx, x, y, pw, ph, 38); ctx.save(); ctx.clip();
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, pw, ph);
+      ctx.drawImage(img, x, y, img.width * s, img.height * s);
+      ctx.restore();
+      ctx.restore();
+      const map = (bx) => [x + bx[0] * img.width * s, y + bx[1] * img.height * s, bx[2] * img.width * s, bx[3] * img.height * s];
+      const card = { x, y, w: pw, h: ph };
+      for (const [d0, d1, box, label] of o.spots || []) {
+        const kk = E.outCubic(prog(u, a + d0, a + d0 + 0.8)) * (1 - E.inCubic(prog(u, a + d1 - 0.5, a + d1)));
+        spot(ctx, map, box, kk, card, { label, pad: 8 });
+      }
+      if (lens) {
+        const [zx, zy, zw, zh] = o.zoom;
+        const lx = x + pw + 64, lw = c.x + c.w - lx, lh = Math.min(c.h, lw * (zh * img.height) / (zw * img.width));
+        const lk = springU(u, a + 0.8, SPRING.snappy);
+        if (lk > 0.001) {
+          const ly = c.y + (c.h - lh) / 2;
+          ctx.save();
+          ctx.globalAlpha = clamp(lk * 1.4);
+          ctx.translate(lx + (1 - lk) * -60, ly);
+          rrect(ctx, -3, -3, lw + 6, lh + 6, 20); ctx.fillStyle = C.accent; ctx.fill();
+          rrect(ctx, 0, 0, lw, lh, 18); ctx.save(); ctx.clip();
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, lw, lh);
+          ctx.drawImage(img, zx * img.width, zy * img.height, zw * img.width, zh * img.height, 0, 0, lw, lh * (zh * img.height) / (zh * img.height));
+          ctx.restore();
+          ctx.restore();
+        }
+      }
+    },
+  };
+}
