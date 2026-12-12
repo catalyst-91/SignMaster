@@ -128,6 +128,22 @@ try {
     await dash.getByText("e2e-teal.png").first().waitFor({ timeout: 20000 });
   });
 
+  await check("several files at once: a WebP and a PDF that becomes pages and a playlist", async () => {
+    const webp = join(dataDir, "e2e-sunrise.webp"), pdf = join(dataDir, "E2E lunch menu.pdf");
+    execFileSync(join(root, ".venv/bin/python"), ["-c", [
+      "from PIL import Image",
+      `Image.new('RGB',(320,180),(240,150,40)).save(${JSON.stringify(webp)},'WEBP')`,
+      "p=[Image.new('RGB',(800,450),c) for c in ('red','blue')]",
+      `p[0].save(${JSON.stringify(pdf)},'PDF',save_all=True,append_images=p[1:])`].join("\n")]);
+    await dash.goto(BASE + "/media");
+    await dash.locator("input[type=file]").first().setInputFiles([webp, pdf]);
+    await dash.locator(".media-card", { hasText: "e2e-sunrise" }).first().waitFor({ timeout: 20000 });
+    await dash.locator(".media-card", { hasText: "E2E lunch menu page 2" }).first().waitFor({ timeout: 30000 });
+    await dash.locator(".media-card").filter({ has: dash.locator(".name", { hasText: /^E2E lunch menu$/ }) }).first().click();
+    await dash.getByRole("link", { name: "E2E lunch menu" }).click();
+    await dash.waitForURL(/\/playlists\?open=\d+/);
+  });
+
   let layoutName, cafeUrl;
   await check("a layout is created from a template and opens in the Studio", async () => {
     await dash.goto(BASE + "/studio");

@@ -25,6 +25,10 @@ The installer:
 - opens TCP 8080 and UDP 8089 in Windows Firewall for Domain and Private networks only;
 - adds **SIGNMASTER Server Manager** to the Start menu.
 
+To upload PowerPoint files, also install [LibreOffice](https://www.libreoffice.org/download/)
+in its default folder, then restart the **SIGNMASTER** service. The server finds it there by
+itself. Without it, save presentations as PDF; PDFs work straight away.
+
 ## Find the address for your screens
 
 Open **SIGNMASTER Server Manager**. It lists the PC's addresses, for example

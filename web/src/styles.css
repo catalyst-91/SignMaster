@@ -1203,3 +1203,7 @@ body.phone-body { background: var(--ink); }
 .btn-reset { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 8px 6px; border-radius: 8px; }
 .btn-reset:hover, .btn-reset.active { background: var(--panel-2, #eef1f8); }
 .btn-reset:focus-visible { outline: 2px solid var(--accent, #1f4fd1); }
+
+.import-list { margin: 12px 0 0; padding-left: 22px; max-height: 220px; overflow-y: auto; }
+.import-list li { padding: 2px 0; }
+.import-list li span { display: inline-block; min-width: 0; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; margin-right: 8px; }

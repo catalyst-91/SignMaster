@@ -6,6 +6,8 @@ set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Run as root (sudo)."; exit 1; }
 apt-get update
 apt-get install -y python3 python3-venv ffmpeg poppler-utils
+# LibreOffice turns PowerPoint slides into images; the fonts match Calibri and Cambria widths.
+apt-get install -y --no-install-recommends libreoffice-impress fonts-liberation2 fonts-crosextra-carlito fonts-crosextra-caladea
 prebuilt=0
 [ -f server/signmaster/static/web/index.html ] && [ -f server/signmaster/static/player/index.html ] && prebuilt=1
 if [ "$prebuilt" = 0 ]; then

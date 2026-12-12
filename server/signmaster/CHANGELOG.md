@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- **PowerPoint and PDF uploads.** Upload PPTX, PPT, PPS, PPSX or ODP presentations and PDFs to
+  the Media library. Each slide or page becomes an image, and a playlist named after the file
+  shows them in order (10 seconds each; change it before uploading, or turn the playlist off).
+  **Replace file** updates the same playlist. Approving the file approves its pages too.
+  PowerPoint needs LibreOffice on the server: Docker, Ubuntu and macOS installs now include it,
+  and Windows uses it once it's installed.
+- **WebP first.** WebP images are played as WebP, so they stay small, and animated WebP stays
+  animated (before, both were turned into a still PNG). Players report the image formats they
+  decode; only those that can't show WebP get a PNG, JPEG or GIF copy.
+- **Choose many files at once.** Select or drop any number of files in the Media library; three
+  upload at a time, each with its own progress. In the Studio, **Import design** takes several
+  images, PDFs and presentations together, in the order you set, as one playlist of layouts.
+- **Fixed:** PDF import on Windows now finds the poppler copy the installer adds.
+
 ## 1.2.1 (10 December 2026)
 
 Eight new optional features, each off until turned on under **Settings → Advanced**, and a fix for

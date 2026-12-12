@@ -23,6 +23,26 @@ Usually you'll build a **playlist** (**Playlists → New playlist**) of files an
 rotate, each with its own duration. Playlists can shuffle, play items only on certain days or
 times, and play a different item each time through ("rotation").
 
+### Uploading files
+
+Choose or drop as many files as you like at once. The library takes images (WebP, PNG, JPEG, GIF,
+SVG), video, audio, PDFs and PowerPoint presentations (PPTX, PPT, PPS, PPSX, and ODP from
+LibreOffice).
+
+- **WebP** is played as WebP, animation included, so it stays small. Players too old to say they can
+  show WebP get a PNG, JPEG or GIF copy instead, made for you on upload.
+- **PDFs and PowerPoint files** become one picture per page or slide, plus a playlist named after
+  the file that shows each for 10 seconds. Before uploading, you can change the seconds or turn
+  the playlist off. Upload a new version with **Replace file** and the same playlist is updated.
+  Animations, transitions and embedded video in a presentation aren't kept; each slide shows as it
+  looks when it's finished building.
+- PowerPoint needs LibreOffice on the server. Docker, Ubuntu and macOS installs include it; on
+  Windows, install [LibreOffice](https://www.libreoffice.org/download/) and restart the SIGNMASTER
+  service. Until then, save presentations as PDF.
+
+In the Studio, **Import design** takes several files too: images, PDFs and presentations in the
+order you choose, each image, page and slide as its own layout, all in one playlist.
+
 ## Design a layout in the Studio
 
 1. **Studio → Templates.** Pick what the screen is for, for example *Menu board* or *Events*.

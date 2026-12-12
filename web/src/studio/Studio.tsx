@@ -337,7 +337,7 @@ export default function Studio() {
         </div></div>)}</div>}
         {left === "media" && <div className="studio-scroll">
           <input className="input" placeholder="Search media" value={mq} onChange={(e) => setMq(e.target.value)} style={{ marginBottom: 8 }} />
-          <label className="btn small" style={{ width: "100%", marginBottom: 8 }}>Upload<input type="file" hidden multiple accept="image/*,video/*" onChange={async (e) => {
+          <label className="btn small" style={{ width: "100%", marginBottom: 8 }}>Upload<input type="file" hidden multiple accept="image/*,.webp,video/*" onChange={async (e) => {
             const fd = new FormData(); Array.from(e.target.files || []).forEach((f) => fd.append("files", f));
             await run(() => api("/media", { method: "POST", form: fd }), "Uploaded"); reloadMedia();
           }} /></label>
@@ -547,22 +547,37 @@ function Timeline({ doc, duration, sel, onSelect, onChange, onDuration, write }:
 
 function ImportDesign({ onClose, onDone }: { onClose: () => void; onDone: (r: any) => void }) {
   const run = useAction();
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [secs, setSecs] = useState(10);
   const [busy, setBusy] = useState(false);
+  const [name, setName] = useState("");
   const go = async () => {
-    if (!file) return;
+    if (!files.length) return;
     setBusy(true);
-    const fd = new FormData(); fd.append("file", file); fd.append("page_seconds", String(secs));
+    const fd = new FormData();
+    files.forEach((f) => fd.append("files", f));
+    fd.append("page_seconds", String(secs));
+    if (name.trim()) fd.append("name", name.trim());
     const r = await run(() => api("/import/design", { method: "POST", form: fd }));
     setBusy(false);
     if (r) onDone(r);
   };
-  return <Modal title="Import a design" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!file || busy} onClick={go}>{busy ? "Importing…" : "Import"}</button></>}>
-    <p style={{ marginTop: 0 }}>In Canva choose Share, Download, then PNG, JPG, SVG, PDF or MP4 and upload the file here. Each page becomes a layout; multi-page PDFs also become a playlist.</p>
+  const move = (i: number, d: number) => setFiles((fs) => { const a = [...fs]; const j = i + d; if (j < 0 || j >= a.length) return fs; [a[i], a[j]] = [a[j], a[i]]; return a; });
+  return <Modal title="Import designs" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!files.length || busy} onClick={go}>{busy ? "Importing…" : files.length > 1 ? `Import ${files.length} files` : "Import"}</button></>}>
+    <p style={{ marginTop: 0 }}>Choose one file or several: images (WebP, PNG, JPEG, GIF, SVG), MP4 video, PDFs or PowerPoint presentations. From Canva, choose Share, Download, then any of these. Every image, page and slide becomes a layout, in the order below; when there's more than one, they also become one playlist.</p>
     <p className="muted">Imported designs are flat images or video, so their text can't be edited here. Recreate text you want to change with Studio text elements on top.</p>
-    <input type="file" accept=".png,.jpg,.jpeg,.svg,.pdf,.mp4,.webp" onChange={(e) => setFile(e.target.files?.[0] || null)} />
-    <label className="mini" style={{ marginTop: 12 }}>Seconds per page<input className="input" type="number" min={1} value={secs} onChange={(e) => setSecs(Number(e.target.value))} /></label>
+    <input type="file" multiple accept=".png,.jpg,.jpeg,.gif,.svg,.webp,.mp4,.pdf,.ppt,.pptx,.pptm,.pps,.ppsx,.odp" aria-label="Files to import"
+      onChange={(e) => { const picked = Array.from(e.target.files || []); setFiles((fs) => [...fs, ...picked]); e.target.value = ""; }} />
+    {files.length > 0 && <ol className="import-list">{files.map((f, i) => <li key={`${f.name}-${i}`}>
+      <span>{f.name}</span>
+      <button className="btn small ghost" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${f.name} up`}>Up</button>
+      <button className="btn small ghost" disabled={i === files.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${f.name} down`}>Down</button>
+      <button className="btn small ghost" onClick={() => setFiles((fs) => fs.filter((_, k) => k !== i))} aria-label={`Remove ${f.name}`}>Remove</button>
+    </li>)}</ol>}
+    <div className="row" style={{ marginTop: 12, gap: 16, flexWrap: "wrap" }}>
+      <label className="mini">Name<input className="input" style={{ width: 200 }} value={name} placeholder={files[0]?.name.replace(/\.[^.]+$/, "") || ""} onChange={(e) => setName(e.target.value)} /></label>
+      <label className="mini">Seconds per page<input className="input" type="number" min={1} value={secs} onChange={(e) => setSecs(Number(e.target.value))} /></label>
+    </div>
   </Modal>;
 }
 

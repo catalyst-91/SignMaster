@@ -24,7 +24,7 @@ later.
    ./packaging/macos/install-macos.sh
    ```
 
-   It installs Python 3.12, ffmpeg and poppler with Homebrew, asks for your password, creates a
+   It installs Python 3.12, ffmpeg, poppler and LibreOffice (for PowerPoint uploads) with Homebrew, asks for your password, creates a
    hidden `_signmaster` account to run the server, and starts it.
 4. Open the address it prints, for example `http://192.168.1.20:8080`, to create the administrator.
    If macOS asks whether Python may accept incoming network connections, choose **Allow**.

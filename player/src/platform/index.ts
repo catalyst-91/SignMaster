@@ -77,6 +77,7 @@ export class Platform {
       service_worker: "serviceWorker" in navigator && window.isSecureContext,
       touch: "ontouchstart" in window || navigator.maxTouchPoints > 0,
       device_pixel_ratio: window.devicePixelRatio || 1,
+      image_formats: imageFormats(),
     };
     return { ...base, ...(this.native?.capabilities?.() || {}) };
   }
@@ -150,4 +151,16 @@ export class Platform {
     if (typeof r === "string") return (await fetch(r)).blob();
     return r;
   }
+}
+
+/** Image formats this engine decodes. The server sends WebP only to players that list it, and a
+ * PNG, JPEG or GIF copy to the rest. A canvas that can encode WebP can always decode it. */
+export function imageFormats(): string[] {
+  const out = ["jpeg", "png", "gif", "svg"];
+  try {
+    const c = document.createElement("canvas");
+    c.width = c.height = 1;
+    if (c.toDataURL("image/webp").startsWith("data:image/webp")) out.push("webp");
+  } catch { /* no canvas: report only the safe formats */ }
+  return out;
 }
