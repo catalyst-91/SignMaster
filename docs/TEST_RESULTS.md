@@ -1,11 +1,11 @@
 # Test results
 
-Last full run: 10 December 2026, on Linux (Python 3.13, Node.js 22, Chromium from Playwright), from
+Last full run: 12 December 2026, on Linux (Python 3.13, Node.js 22, Chromium from Playwright), from
 a source checkout. Every number below comes from a run; nothing here was estimated.
 
 | Suite | Command | Result |
 |---|---|---|
-| Server (pytest) | `cd server && python -m pytest -q` | **270 passed**, 0 failed |
+| Server (pytest) | `cd server && python -m pytest -q` | **309 passed**, 0 failed |
 | Server lint (unused or undefined names) | `ruff check --select F,E9 server` | 2 unused variables in tests, nothing else |
 | Player unit tests | `cd player && npm test` | **44 passed**, 0 failed |
 | Player type check | `cd player && npm run typecheck` | No errors |
@@ -13,7 +13,7 @@ a source checkout. Every number below comes from a run; nothing here was estimat
 | Dashboard type check | `cd web && npx tsc --noEmit` | No errors |
 | Electron native helpers, startup and updater | `cd platforms/electron && npm test` | **22 passed**, 0 failed (also on Windows in CI on every push) |
 | Player end to end | `node e2e/player.e2e.mjs` | **9 of 9 checks passed** |
-| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **27 of 27 checks passed** |
+| Dashboard end to end | `node e2e/dashboard.e2e.mjs` | **31 of 31 checks passed** |
 | Venue Event Mode end to end | `node e2e/venue.e2e.mjs` | **6 of 6 checks passed** |
 | Fleet, kill switch and optional pages end to end | `node e2e/fleet.e2e.mjs` | **6 of 6 checks passed** |
 | 1.2.1 additions end to end (call staff, swipes, ambient, beacon, queue, handoff, new pages) | `node e2e/extras.e2e.mjs` | **7 of 7 checks passed** |

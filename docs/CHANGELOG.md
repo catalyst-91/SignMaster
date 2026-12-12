@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 (12 December 2026)
 
 - **Invite people by email.** Under **People**, enter someone's email, role and sites. They're
   emailed their username and a random temporary password, which works for 7 days and must be

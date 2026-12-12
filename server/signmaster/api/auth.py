@@ -19,7 +19,7 @@ from ..deps import SESSION_COOKIE, Actor, client_ip, current_actor, mfa_enrolmen
 from ..models import Organization, PasswordReset, Site, User, UserIdentity, UserSession
 from ..ratelimit import limiter
 from ..security import (
-    ROLE_PERMISSIONS, effective_permissions, hash_password, needs_rehash, new_token, token_hash, validate_password_strength,
+    effective_permissions, hash_password, needs_rehash, new_token, token_hash, validate_password_strength,
     verify_password,
 )
 from ..store import get_setting, set_setting
