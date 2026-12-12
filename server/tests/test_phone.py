@@ -25,13 +25,15 @@ def test_summary_lists_offline_players_broadcasts_switches_and_approvals(client,
     upload_png(client, "new-promo.png")
     login_as(client, "editor2", "Passw0rdLong")
     e = client.get("/api/v1/phone/summary").json()
-    assert e["can"] == {"broadcast": True, "commands": True, "reboot": False, "switches": True, "approve": False}
+    assert e["can"] == {"broadcast": True, "commands": True, "reboot": False, "switches": True, "approve": False,
+                        "upload": True, "schedule": True}
     assert e["pending"] == []
 
     make_user(admin_login(client), "viewer2", "viewer")
     login_as(client, "viewer2", "Passw0rdLong")
     v = client.get("/api/v1/phone/summary").json()
     assert not v["can"]["broadcast"] and v["presets"] == [] and not v["can"]["switches"]
+    assert not v["can"]["upload"] and not v["can"]["schedule"]
     assert client.post("/api/v1/broadcasts", json={"title": "x"}).status_code == 403
 
     admin_login(client)
