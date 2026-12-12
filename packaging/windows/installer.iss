@@ -1,7 +1,7 @@
 ; SIGNMASTER Server installer (Inno Setup 6). Built by build.ps1 / the Windows CI workflow.
 ; Produces SIGNMASTER-Server-Setup.exe. Data lives in %ProgramData%\SIGNMASTER and survives upgrades.
 #ifndef AppVersion
-  #define AppVersion "1.2.1"
+  #define AppVersion "1.3.0"
 #endif
 #define AppName "SIGNMASTER Server"
 #define SvcExe "SignmasterService.exe"
