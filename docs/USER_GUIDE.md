@@ -311,6 +311,19 @@ Android. Each button needs the same permission as in the dashboard, so a viewer 
 send messages. Use HTTPS so the phone's connection is encrypted, and two-factor sign-in for
 anyone who can send emergency messages.
 
+### Put photos and files on screens from your phone
+
+Tap **Put photos or files on screens**, then **Take a photo or video** or **Choose files** (photos,
+videos, PDFs and PowerPoint files, as many as you like). They upload while you tick the screens
+they should go on. Then either:
+
+- **Show now** for 15 minutes up to all day, after which the screens go back to their schedule; or
+- **Add to the schedule** from a date, optionally until a date, on chosen days and hours.
+
+Several files, or a PDF or presentation, play as one playlist, each picture, page or slide for the
+seconds you set; videos play to the end. Everything also lands in the Media library. If uploads
+need approval, **Show now** waits until they're approved; a scheduled upload plays once it is.
+
 ## Wayfinding: arrows that point the right way
 
 Arrows on a directions screen depend on where the screen is and which way it faces. Signmaster
@@ -470,7 +483,7 @@ messages link back to the dashboard.
 scan the QR code with an authenticator app on your phone and type the code it shows. Save the ten
 recovery codes somewhere safe: each one gets you in once if you lose your phone. From then on,
 SIGNMASTER asks for a code after your password. If someone loses both their phone and their
-recovery codes, an administrator can choose **Reset two-factor** on the **Users** page.
+recovery codes, an administrator can choose **Reset two-factor** on the **People** page.
 
 To make it compulsory, an administrator picks **Required for administrators** or **Required for
 everyone** under **Settings → Sign-in security**. People who haven't set it up are taken through
@@ -511,7 +524,7 @@ shown; each one uses the **redirect address** shown there.
   your provider.
 
 For each provider you can limit sign-in to your email domains, and let SIGNMASTER create an account
-(as a viewer or editor) the first time someone signs in. Otherwise add people on the **Users** page
+(as a viewer or editor) the first time someone signs in. Otherwise add people on the **People** page
 with the same email address they use with the provider. One person can sign in with more than one
 provider: each is remembered after the first sign-in, even if their email address changes later.
 People who sign in this way skip SIGNMASTER's own code step, because their provider is expected to
@@ -519,6 +532,37 @@ do it.
 
 The server must be reachable at the address in the redirect URL from people's browsers (not from
 the provider). Behind a reverse proxy, set **Public address of this server**.
+
+## Adding people
+
+Under **Administer → People**, choose **Invite by email**. Enter their email address, pick their
+role and the sites they work at, and untick anything they shouldn't use. They get an email with
+their username (their email address) and a random temporary password. When they first sign in they
+must choose their own password before they can do anything else. The temporary password stops
+working after 7 days; **Resend invite** sends a new one and stops the old one at once.
+
+The email needs the email server set up under **Notifications → Email server**. Until it is, the
+temporary password is shown to you once, to pass on yourself.
+
+Roles:
+
+- **Super admin**: everything at every site, and the only role that can add, change or remove
+  admins and other super admins. Whoever sets up the server is a super admin, and when you
+  update, every existing admin becomes a super admin so nobody loses access. The last active
+  super admin can't be removed or demoted.
+- **Admin**: everything at the sites they're given, including server settings and integrations.
+  An admin sees only those sites' screens and content, manages the site admins, editors and
+  viewers there, and can't add admins or change their own access.
+- **Site admin**: runs their own sites: content, schedules, screens, approvals, and the people
+  at those sites. A site admin only sees and adds people at their own sites, can't make anyone an
+  admin, and can't give anyone something that's turned off for themselves.
+- **Editor**: content, schedules, publishing and what screens show.
+- **Viewer**: can look but not change anything.
+
+**What they can use** turns parts off for one person whatever their role allows: uploading media,
+editing designs and playlists, schedules, show now and emergency messages, publishing, approvals,
+setting up screens, managing people, reports, and any optional feature that's switched on. What's
+turned off disappears from their dashboard and the server refuses it too.
 
 ## Backups
 

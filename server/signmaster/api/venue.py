@@ -794,7 +794,7 @@ class FlagIn(BaseModel):
 
 @features_router.get("/system/features")
 def list_features(actor: Actor = Depends(require("players.read")), db: Session = Depends(get_db)):
-    return features.describe(db)
+    return features.describe(db, actor.hidden_features)
 
 
 @features_router.put("/system/features/{name}")

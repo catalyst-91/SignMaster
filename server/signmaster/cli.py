@@ -101,8 +101,8 @@ def cmd_create_admin(args: argparse.Namespace) -> int:
             db.add(Organization(id=1, name="SIGNMASTER"))
         if not db.scalar(select(Site).limit(1)):
             db.add(Site(name="Main Site", timezone=get_settings().timezone))
-        db.add(User(username=args.username, display_name=args.username, password_hash=hash_password(pw), role="admin"))
-    print(f"Administrator '{args.username}' created")
+        db.add(User(username=args.username, display_name=args.username, password_hash=hash_password(pw), role="super_admin"))
+    print(f"Super administrator '{args.username}' created")
     return 0
 
 

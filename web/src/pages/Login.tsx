@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import { rememberSignInPassword } from "./PasswordGate";
 import { api, get } from "../api";
 import { Field } from "../ui";
 import { ssoInfo, type SsoInfo } from "./TwoFactor";
@@ -30,6 +31,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
       if (mfa) await api("/auth/mfa/verify", { body: { mfa_token: mfa, code } });
       else if (setup) await api("/auth/setup", { body: { username: f.username, password: f.password, server_name: f.server_name, site_name: f.site_name, timezone: f.timezone } });
       else {
+        rememberSignInPassword(f.password);
         const r = await api("/auth/login", { body: { username: f.username, password: f.password } });
         if (r.mfa_required) { setMfa(r.mfa_token); setCode(""); return; }
       }

@@ -316,6 +316,98 @@ try {
     await phoneCtx.close();
   });
 
+  await check("on a phone, two photos upload, become a playlist and show now on the chosen screen, then stop", async () => {
+    const phoneCtx = await browser.newContext(devices["iPhone 13"]);
+    const phone = await phoneCtx.newPage();
+    await phone.goto(BASE + "/m");
+    await phone.getByLabel("Username").fill(ADMIN.user);
+    await phone.locator("input[type=password]").first().fill(ADMIN.pass);
+    await phone.getByRole("button", { name: "Sign in", exact: true }).click();
+    await phone.getByRole("button", { name: "Put photos or files on screens" }).click();
+    const sheet = phone.getByRole("dialog", { name: "Put photos or files on screens" });
+    await sheet.locator("input[type=file][multiple]").setInputFiles([pngFile("phone-1.jpg", "200,60,90"), pngFile("phone-2.jpg", "60,90,200")]);
+    await sheet.getByText("Ready", { exact: true }).nth(1).waitFor({ timeout: 30000 });
+    await sheet.getByRole("checkbox", { name: "Lobby screen" }).check();
+    await sheet.getByLabel("Name").fill("E2E phone photos");
+    await phone.screenshot({ path: join(root, "e2e", "last-phone-upload.png") });
+    await sheet.getByRole("button", { name: "Show it on 1 screen" }).click();
+    await phone.locator(".ph-showing", { hasText: "E2E phone photos" }).waitFor({ timeout: 15000 });
+    await screen.getByText("Today's menu").first().waitFor({ state: "detached", timeout: 20000 });
+    await phone.locator(".ph-showing", { hasText: "E2E phone photos" }).getByRole("button", { name: "Stop and go back to the schedule" }).click();
+    await screen.getByText("Today's menu").first().waitFor({ timeout: 20000 });
+    await phoneCtx.close();
+  });
+
+  await check("an invited person signs in with the temporary password, must choose their own, and can't upload when that's turned off", async () => {
+    await dash.goto(BASE + "/users");
+    await dash.getByRole("button", { name: "Invite by email" }).click();
+    const modal = dash.getByRole("dialog", { name: "Invite someone by email" });
+    await modal.getByLabel("Email address").fill("casey@example.com");
+    await modal.getByLabel("Name (optional)").fill("Casey");
+    await modal.getByRole("checkbox", { name: "Upload and change media" }).uncheck();
+    await modal.getByRole("button", { name: "Send invite" }).click();
+    // No email server in this test, so the temporary password is shown to pass on.
+    const shown = dash.getByRole("dialog", { name: /Casey has been added/ });
+    const temp = (await shown.locator(".code-box").innerText()).trim();
+    assert.equal(temp.length, 12);
+    await shown.getByRole("button", { name: "Done" }).click();
+    await dash.locator("tr", { hasText: "casey@example.com" }).locator(".badge", { hasText: /^invited$/ }).waitFor();
+
+    const ctx = await browser.newContext();
+    const p = await ctx.newPage();
+    await p.goto(BASE + "/");
+    await p.getByLabel("Username").fill("casey@example.com");
+    await p.locator("input[type=password]").first().fill(temp);
+    await p.getByRole("button", { name: "Sign in", exact: true }).click();
+    await p.getByText("Welcome, Casey. Choose your password").waitFor();
+    await p.getByLabel("New password", { exact: true }).fill("CaseysOwnPass1");
+    await p.getByLabel("New password again").fill("CaseysOwnPass1");
+    await p.getByRole("button", { name: "Save and continue" }).click();
+    await p.getByText("Welcome, Casey. Choose your password").waitFor({ state: "detached" });
+    await p.goto(BASE + "/media");
+    await p.getByRole("heading", { name: "Media library" }).waitFor();
+    assert.equal(await p.getByRole("button", { name: "Upload files" }).count(), 0);
+    await ctx.close();
+    await dash.reload();
+    await dash.locator("tr", { hasText: "casey@example.com" }).locator(".badge", { hasText: /^active$/ }).waitFor();
+  });
+
+  const roleSelect = (scope) => scope.locator("label.field", { has: scope.page().locator("span", { hasText: /^Role$/ }) }).locator("select");
+  await check("a super admin invites an admin for a site, who can then add people but not admins", async () => {
+    await dash.goto(BASE + "/users");
+    await dash.getByRole("button", { name: "Invite by email" }).click();
+    const modal = dash.getByRole("dialog", { name: "Invite someone by email" });
+    await modal.getByLabel("Email address").waitFor();
+    const roles = await roleSelect(modal).locator("option").evaluateAll((os) => os.map((o) => o.value));
+    assert.deepEqual(roles.slice(0, 2), ["super_admin", "admin"]);
+    await modal.getByLabel("Email address").fill("ari@example.com");
+    await modal.getByLabel("Name (optional)").fill("Ari");
+    await roleSelect(modal).selectOption("admin");
+    await modal.getByRole("button", { name: "Send invite" }).click();
+    const shown = dash.getByRole("dialog", { name: /Ari has been added/ });
+    const temp = (await shown.locator(".code-box").innerText()).trim();
+    await shown.getByRole("button", { name: "Done" }).click();
+    await dash.locator("tr", { hasText: "ari@example.com" }).getByText("Admin", { exact: true }).waitFor();
+
+    const ctx = await browser.newContext();
+    const p = await ctx.newPage();
+    await p.goto(BASE + "/");
+    await p.getByLabel("Username").fill("ari@example.com");
+    await p.locator("input[type=password]").first().fill(temp);
+    await p.getByRole("button", { name: "Sign in", exact: true }).click();
+    await p.getByLabel("New password", { exact: true }).fill("AriOwnPass123");
+    await p.getByLabel("New password again").fill("AriOwnPass123");
+    await p.getByRole("button", { name: "Save and continue" }).click();
+    await p.getByText("Welcome, Ari. Choose your password").waitFor({ state: "detached" });
+    await p.goto(BASE + "/users");
+    await p.getByRole("button", { name: "Invite by email" }).click();
+    await p.getByRole("dialog", { name: "Invite someone by email" }).getByLabel("Email address").waitFor();
+    const theirs = await roleSelect(p.getByRole("dialog", { name: "Invite someone by email" }))
+      .locator("option").evaluateAll((os) => os.map((o) => o.value));
+    assert.deepEqual(theirs, ["site_admin", "editor", "viewer"]);
+    await ctx.close();
+  });
+
   await check("the QR tool previews a code for a link", async () => {
     await dash.goto(BASE + "/qr");
     await dash.getByLabel("Web address").fill("https://example.com/menu");

@@ -19,7 +19,7 @@ from ..deps import SESSION_COOKIE, Actor, client_ip, current_actor, mfa_enrolmen
 from ..models import Organization, PasswordReset, Site, User, UserIdentity, UserSession
 from ..ratelimit import limiter
 from ..security import (
-    ROLE_PERMISSIONS, hash_password, needs_rehash, new_token, token_hash, validate_password_strength,
+    ROLE_PERMISSIONS, effective_permissions, hash_password, needs_rehash, new_token, token_hash, validate_password_strength,
     verify_password,
 )
 from ..store import get_setting, set_setting
@@ -82,7 +82,7 @@ def first_run_setup(body: SetupIn, request: Request, response: Response, db: Ses
     if not db.scalar(select(Site).limit(1)):
         db.add(Site(name=body.site_name, timezone=body.timezone))
     user = User(username=body.username, display_name=body.display_name or body.username,
-                password_hash=hash_password(body.password), role="admin")
+                password_hash=hash_password(body.password), role="super_admin")
     db.add(user)
     set_setting(db, "server_name", body.server_name)
     set_setting(db, "default_timezone", body.timezone)
@@ -131,6 +131,8 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         raise HTTPException(401, "Invalid username or password")
     if not user.is_active:
         raise HTTPException(403, "Account is deactivated")
+    if user.must_change_password and user.temp_password_expires_at and user.temp_password_expires_at < now:
+        raise HTTPException(401, "This temporary password has expired. Ask whoever added you to send a new invite.")
     if needs_rehash(user.password_hash):
         user.password_hash = hash_password(body.password)
     user.failed_logins = 0
@@ -147,7 +149,7 @@ def _complete_login(db: Session, user: User, request: Request, response: Respons
     token = _start_session(db, user, request, response)
     audit(db, Actor("user", user.id, user.username, user.role, ip), "auth.login", "user", user.id, {"method": method})
     db.commit()
-    return {"user": ser_user(user), "token": token, "permissions": sorted(ROLE_PERMISSIONS[user.role]),
+    return {"user": ser_user(user), "token": token, "permissions": sorted(effective_permissions(user.role, user.turned_off)),
             "mfa_enrol_required": mfa_enrolment_required(db, user)}
 
 
@@ -517,7 +519,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 @router.get("/me")
 def me(actor: Actor = Depends(current_actor), db: Session = Depends(get_db)):
     return {"user": ser_user(actor.user) if actor.user else {"username": actor.name, "role": actor.role},
-            "kind": actor.kind, "permissions": sorted(ROLE_PERMISSIONS.get(actor.role, set())),
+            "kind": actor.kind, "permissions": sorted(actor.permissions),
             "mfa_enrol_required": mfa_enrolment_required(db, actor.user)}
 
 
@@ -533,6 +535,7 @@ def change_password(body: PasswordChangeIn, request: Request, actor: Actor = Dep
         raise HTTPException(422, err)
     user.password_hash = hash_password(body.new_password)
     user.must_change_password = False
+    user.temp_password_expires_at = None
     # revoke other sessions
     current = request.cookies.get(SESSION_COOKIE) or request.headers.get("authorization", "")[7:]
     db.execute(delete(UserSession).where(UserSession.user_id == user.id,
@@ -555,6 +558,7 @@ def reset_password(body: ResetIn, request: Request, db: Session = Depends(get_db
     user = db.get(User, rec.user_id)
     user.password_hash = hash_password(body.new_password)
     user.must_change_password = False
+    user.temp_password_expires_at = None
     user.locked_until = None
     rec.used = True
     db.execute(delete(UserSession).where(UserSession.user_id == user.id))

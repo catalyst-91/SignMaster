@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 from sqlalchemy.orm import Session
 
 from .store import get_setting, set_setting
@@ -91,9 +91,13 @@ def set_flag(db: Session, name: str, on: bool) -> None:
     set_setting(db, KEY, stored)
 
 
-def describe(db: Session) -> list[dict[str, Any]]:
+def describe(db: Session, hidden: set[str] | None = None) -> list[dict[str, Any]]:
+    """enabled is what this person gets (on for everyone and not turned off for them); on_for_everyone
+    is the server-wide switch under Settings > Advanced."""
     on = all_flags(db)
-    return [{"name": n, "title": t, "description": d, "group": g, "enabled": on[n]} for n, (t, d, g) in FLAGS.items()]
+    hidden = hidden or set()
+    return [{"name": n, "title": t, "description": d, "group": g, "enabled": on[n] and n not in hidden,
+             "on_for_everyone": on[n], "hidden_for_you": n in hidden} for n, (t, d, g) in FLAGS.items()]
 
 
 def require_feature(name: str):
@@ -102,7 +106,11 @@ def require_feature(name: str):
 
     from .db import get_db
 
-    def dep(db: Session = Depends(get_db)) -> None:
+    def dep(request: Request, db: Session = Depends(get_db)) -> None:
         if not is_on(db, name):
+            raise HTTPException(404, "Not found")
+        from .deps import optional_actor
+        actor = optional_actor(request, db)  # public routes (a phone taking a queue number) have none
+        if actor is not None and name in actor.hidden_features:
             raise HTTPException(404, "Not found")
     return dep

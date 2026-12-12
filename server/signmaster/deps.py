@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from .config import get_settings
 from .db import get_db
 from .models import ApiKey, Player, User, UserSession
-from .security import ROLE_PERMISSIONS, token_hash
+from .security import ROLE_PERMISSIONS, denied_permissions, token_hash
 
 SESSION_COOKIE = "sm_session"
 
@@ -28,12 +28,18 @@ class Actor:
     all_sites: bool = True
     site_ids: set[int] = field(default_factory=set)
     user: User | None = None
+    denied: set[str] = field(default_factory=set)  # permissions turned off for this person
+    hidden_features: set[str] = field(default_factory=set)  # optional features turned off for this person
 
     def can(self, permission: str) -> bool:
-        return permission in ROLE_PERMISSIONS.get(self.role, set())
+        return permission in ROLE_PERMISSIONS.get(self.role, set()) and permission not in self.denied
+
+    @property
+    def permissions(self) -> set[str]:
+        return ROLE_PERMISSIONS.get(self.role, set()) - self.denied
 
     def can_site(self, site_id: int | None) -> bool:
-        if self.role == "admin" or self.all_sites or site_id is None:
+        if self.role == "super_admin" or self.all_sites or site_id is None:
             return True
         return site_id in self.site_ids
 
@@ -105,8 +111,9 @@ def optional_actor(request: Request, db: Session = Depends(get_db)) -> Actor | N
     if (now - sess.last_seen_at) > timedelta(minutes=1):
         sess.last_seen_at = now
         db.commit()
+    off = list(user.turned_off or [])
     return Actor("user", user.id, user.username, user.role, ip, user.all_sites,
-                 {a.site_id for a in user.site_access}, user)
+                 {a.site_id for a in user.site_access}, user, denied_permissions(off), set(off))
 
 
 def mfa_enrolment_required(db: Session, user: User | None) -> bool:
@@ -121,7 +128,7 @@ def mfa_enrolment_required(db: Session, user: User | None) -> bool:
         return False
     from .store import get_setting
     policy = (get_setting(db, "security") or {}).get("require_mfa", "none")
-    return policy == "all" or (policy == "admins" and user.role == "admin")
+    return policy == "all" or (policy == "admins" and user.role in ("super_admin", "admin"))
 
 
 def current_actor(request: Request, actor: Actor | None = Depends(optional_actor),
@@ -130,6 +137,8 @@ def current_actor(request: Request, actor: Actor | None = Depends(optional_actor
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Authentication required")
     if actor.kind == "user" and "/auth/" not in request.url.path and mfa_enrolment_required(db, actor.user):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Set up two-factor sign-in to continue")
+    if actor.kind == "user" and actor.user and actor.user.must_change_password and "/auth/" not in request.url.path:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Choose a new password to continue")
     return actor
 
 

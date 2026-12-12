@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { get, useEvents } from "./api";
 
-export type Feature = { name: string; title: string; description: string; group: string; enabled: boolean };
+export type Feature = { name: string; title: string; description: string; group: string; enabled: boolean; on_for_everyone?: boolean; hidden_for_you?: boolean };
 type Ctx = { list: Feature[]; on: (name: string) => boolean; reload: () => void };
 const FeaturesCtx = createContext<Ctx>({ list: [], on: () => false, reload: () => undefined });
 

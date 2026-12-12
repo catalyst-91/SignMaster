@@ -17,7 +17,7 @@ def test_setup_rejects_weak_password(client):
 def test_login_logout_and_me(admin):
     login_as(admin, "admin", ADMIN["password"])
     me = admin.get("/api/v1/auth/me").json()
-    assert me["user"]["role"] == "admin" and "users.manage" in me["permissions"]
+    assert me["user"]["role"] == "super_admin" and "users.manage" in me["permissions"]
     admin.post("/api/v1/auth/logout")
     admin.cookies.clear()
     assert admin.get("/api/v1/auth/me").status_code == 401
