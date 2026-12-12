@@ -39,7 +39,7 @@ class Actor:
         return ROLE_PERMISSIONS.get(self.role, set()) - self.denied
 
     def can_site(self, site_id: int | None) -> bool:
-        if self.role == "admin" or self.all_sites or site_id is None:
+        if self.role == "super_admin" or self.all_sites or site_id is None:
             return True
         return site_id in self.site_ids
 
@@ -128,7 +128,7 @@ def mfa_enrolment_required(db: Session, user: User | None) -> bool:
         return False
     from .store import get_setting
     policy = (get_setting(db, "security") or {}).get("require_mfa", "none")
-    return policy == "all" or (policy == "admins" and user.role == "admin")
+    return policy == "all" or (policy == "admins" and user.role in ("super_admin", "admin"))
 
 
 def current_actor(request: Request, actor: Actor | None = Depends(optional_actor),

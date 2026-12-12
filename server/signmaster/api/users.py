@@ -14,7 +14,7 @@ from ..deps import Actor, require
 from ..features import FLAGS, all_flags
 from ..models import ApiKey, PasswordReset, Site, User, UserSession, UserSiteAccess
 from ..notify import load_smtp
-from ..security import (ROLE_PERMISSIONS, ROLES, USER_SWITCHES, hash_password, new_token, token_hash,
+from ..security import (ADMIN_ROLES, ROLE_PERMISSIONS, ROLES, USER_SWITCHES, hash_password, new_token, token_hash,
                         validate_password_strength)
 from .common import get_or_404, ser_user
 
@@ -64,19 +64,20 @@ def _check_role(role: str) -> None:
         raise HTTPException(422, f"role must be one of {ROLES}")
 
 
-def _active_admins(db: Session) -> int:
-    return db.scalar(select(func.count(User.id)).where(User.role == "admin", User.is_active.is_(True))) or 0
+def _active_super_admins(db: Session) -> int:
+    return db.scalar(select(func.count(User.id)).where(User.role == "super_admin", User.is_active.is_(True))) or 0
 
 
-def _is_admin(actor: Actor) -> bool:
-    return actor.role == "admin"
+def _is_super(actor: Actor) -> bool:
+    return actor.role == "super_admin"
 
 
 def _manages(actor: Actor, u: User) -> bool:
-    """Admins manage everyone. A site admin manages people whose sites all lie within their own."""
-    if _is_admin(actor):
+    """Super admins manage everyone, admins included. Admins and site admins manage the people
+    below admin whose sites all lie within their own."""
+    if _is_super(actor):
         return True
-    if u.role == "admin":
+    if u.role in ADMIN_ROLES:
         return False
     if actor.all_sites:
         return True
@@ -102,12 +103,14 @@ def _check_access(db: Session, actor: Actor, role: str, all_sites: bool, site_id
             raise HTTPException(422, f"Unknown feature: {key}")
     for sid in site_ids:
         get_or_404(db, Site, sid, "Site")
+    if role == "super_admin":
+        all_sites = True  # super admins always have every site
     if not all_sites and not site_ids:
         raise HTTPException(422, "Choose at least one site, or give access to all sites")
-    if _is_admin(actor):
+    if _is_super(actor):
         return sorted(set(turned_off))
-    if role == "admin":
-        raise HTTPException(403, "Only an administrator can add administrators")
+    if role in ADMIN_ROLES:
+        raise HTTPException(403, "Only a super admin can add or change administrators")
     if all_sites and not actor.all_sites:
         raise HTTPException(403, "You can only give access to your own sites")
     if not actor.all_sites and not set(site_ids) <= actor.site_ids:
@@ -124,13 +127,13 @@ def list_users(actor: Actor = Depends(require("users.manage")), db: Session = De
 @router.get("/users/options")
 def user_options(actor: Actor = Depends(require("users.manage")), db: Session = Depends(get_db)):
     """What this person can choose from when adding someone: roles, sites and switchable features."""
-    sites = [{"id": x.id, "name": x.name} for x in db.scalars(select(Site).order_by(Site.name)) if actor.all_sites or x.id in actor.site_ids or _is_admin(actor)]
-    roles = [r for r in ROLES if _is_admin(actor) or r != "admin"]
+    sites = [{"id": x.id, "name": x.name} for x in db.scalars(select(Site).order_by(Site.name)) if actor.all_sites or x.id in actor.site_ids or _is_super(actor)]
+    roles = [r for r in ROLES if _is_super(actor) or r not in ADMIN_ROLES]
     on = all_flags(db)
     return {
         "roles": roles,
         "sites": sites,
-        "can_all_sites": _is_admin(actor) or actor.all_sites,
+        "can_all_sites": _is_super(actor) or actor.all_sites,
         "switches": [{"key": k, "label": label, "permissions": sorted(perms)} for k, (label, perms) in USER_SWITCHES.items()],
         "features": [{"key": n, "label": t} for n, (t, _d, _g) in FLAGS.items() if on[n]],
         "role_permissions": {r: sorted(ROLE_PERMISSIONS[r]) for r in roles},
@@ -147,7 +150,7 @@ def create_user(body: UserIn, actor: Actor = Depends(require("users.manage")), d
     if db.scalar(select(User).where(func.lower(User.username) == body.username.lower())):
         raise HTTPException(409, "Username already exists")
     u = User(username=body.username, display_name=body.display_name or body.username, email=body.email,
-             role=body.role, all_sites=body.all_sites, password_hash=hash_password(body.password),
+             role=body.role, all_sites=body.all_sites or body.role == "super_admin", password_hash=hash_password(body.password),
              must_change_password=body.must_change_password, turned_off=off)
     u.site_access = [UserSiteAccess(site_id=s) for s in body.site_ids]
     db.add(u)
@@ -182,7 +185,7 @@ def _send_invite(db: Session, actor: Actor, u: User, password: str, base: str) -
     sites = "all sites" if u.all_sites else ", ".join(
         x.name for x in db.scalars(select(Site).where(Site.id.in_([a.site_id for a in u.site_access]))))
     who = (actor.user.display_name or actor.user.username) if actor.user else "An administrator"
-    role = {"admin": "administrator", "site_admin": "site administrator"}.get(u.role, u.role)
+    role = {"super_admin": "super administrator", "admin": "administrator", "site_admin": "site administrator"}.get(u.role, u.role)
     lines = [f"{who} has added you to SIGNMASTER as {role} for {sites}.",
              f"Username: {u.username}",
              f"Temporary password: {password}",
@@ -224,7 +227,7 @@ def invite_user(body: InviteIn, request: Request, actor: Actor = Depends(require
     if db.scalar(select(User).where(or_(func.lower(User.username) == email, func.lower(User.email) == email))):
         raise HTTPException(409, "Someone with that email address already has an account")
     u = User(username=email, display_name=body.display_name.strip() or email.split("@")[0], email=email,
-             role=body.role, all_sites=body.all_sites, password_hash="!", turned_off=off)
+             role=body.role, all_sites=body.all_sites or body.role == "super_admin", password_hash="!", turned_off=off)
     u.site_access = [UserSiteAccess(site_id=s) for s in body.site_ids]
     db.add(u)
     db.flush()
@@ -253,12 +256,12 @@ def resend_invite(user_id: int, request: Request, actor: Actor = Depends(require
 def update_user(user_id: int, body: UserPatch, actor: Actor = Depends(require("users.manage")),
                 db: Session = Depends(get_db)):
     u = _managed_or_404(db, actor, user_id)
-    if actor.user and actor.user.id == u.id and not _is_admin(actor) and \
+    if actor.user and actor.user.id == u.id and not _is_super(actor) and \
             (body.role or body.all_sites is not None or body.site_ids is not None or body.turned_off is not None):
-        raise HTTPException(403, "Ask an administrator to change your own access")
-    demoting = (body.role and body.role != "admin") or body.is_active is False
-    if u.role == "admin" and demoting and _active_admins(db) <= 1:
-        raise HTTPException(409, "Cannot remove the last active administrator")
+        raise HTTPException(403, "Ask a super admin to change your own access")
+    demoting = (body.role and body.role != "super_admin") or body.is_active is False
+    if u.role == "super_admin" and u.is_active and demoting and _active_super_admins(db) <= 1:
+        raise HTTPException(409, "Cannot remove the last active super admin")
     changes = body.model_dump(exclude_unset=True, exclude={"password"})
     if any(v is not None for v in (body.role, body.all_sites, body.site_ids, body.turned_off)):
         off = _check_access(db, actor, body.role or u.role,
@@ -274,6 +277,8 @@ def update_user(user_id: int, body: UserPatch, actor: Actor = Depends(require("u
             setattr(u, f, v)
     if body.site_ids is not None:
         u.site_access = [UserSiteAccess(site_id=s) for s in body.site_ids]
+    if u.role == "super_admin":
+        u.all_sites = True  # super admins always have every site
     if body.password:
         if err := validate_password_strength(body.password):
             raise HTTPException(422, err)
@@ -295,8 +300,8 @@ def delete_user(user_id: int, actor: Actor = Depends(require("users.manage")), d
     u = _managed_or_404(db, actor, user_id)
     if actor.user and actor.user.id == u.id:
         raise HTTPException(409, "You cannot delete your own account")
-    if u.role == "admin" and _active_admins(db) <= 1:
-        raise HTTPException(409, "Cannot delete the last administrator")
+    if u.role == "super_admin" and u.is_active and _active_super_admins(db) <= 1:
+        raise HTTPException(409, "Cannot delete the last super admin")
     audit(db, actor, "user.delete", "user", u.id, {"username": u.username})
     db.delete(u)
     db.commit()
@@ -344,8 +349,8 @@ def list_keys(actor: Actor = Depends(require("integrations.manage")), db: Sessio
 @router.post("/api-keys", status_code=201)
 def create_key(body: ApiKeyIn, actor: Actor = Depends(require("integrations.manage")), db: Session = Depends(get_db)):
     _check_role(body.role)
-    if body.role == "site_admin":
-        raise HTTPException(422, "API keys can't be site administrators; choose admin, editor or viewer")
+    if body.role in ("site_admin", "super_admin"):
+        raise HTTPException(422, "API keys can be admin, editor or viewer")
     key = new_token("smk_", 32)
     rec = ApiKey(name=body.name, prefix=key[:10], key_hash=token_hash(key), role=body.role,
                  created_by=actor.user.id if actor.user else None)

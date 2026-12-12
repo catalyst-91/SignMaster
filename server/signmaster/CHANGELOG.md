@@ -6,6 +6,9 @@
   emailed their username and a random temporary password, which works for 7 days and must be
   changed at their first sign-in (the dashboard and server now both insist on it).
   **Resend invite** sends a fresh one.
+- **Super admins.** A new top role that manages admins and everyone else across every site.
+  Admins are now kept to the sites they're given and manage the people below them there. When
+  you update, every existing admin becomes a super admin, so nobody loses access.
 - **Site admins.** A new role that runs its own sites, including adding and managing the people
   there, without server-wide settings.
 - **Turn features off per person.** Untick uploads, schedules, show now, approvals, screen setup,

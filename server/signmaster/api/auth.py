@@ -82,7 +82,7 @@ def first_run_setup(body: SetupIn, request: Request, response: Response, db: Ses
     if not db.scalar(select(Site).limit(1)):
         db.add(Site(name=body.site_name, timezone=body.timezone))
     user = User(username=body.username, display_name=body.display_name or body.username,
-                password_hash=hash_password(body.password), role="admin")
+                password_hash=hash_password(body.password), role="super_admin")
     db.add(user)
     set_setting(db, "server_name", body.server_name)
     set_setting(db, "default_timezone", body.timezone)

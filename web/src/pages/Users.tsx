@@ -4,7 +4,8 @@ import { useAuth } from "../auth";
 import { Confirm, Field, Modal, PageHead, useAction } from "../ui";
 
 const ROLE_INFO: Record<string, [string, string]> = {
-  admin: ["Admin", "Everything, including server settings, integrations and every site."],
+  super_admin: ["Super admin", "Everything at every site, and the only one who adds or changes admins."],
+  admin: ["Admin", "Everything at their sites, including server settings and integrations, and the people below admin there."],
   site_admin: ["Site admin", "Runs their sites: content, schedules, screens, approvals, and the people at those sites."],
   editor: ["Editor", "Content, schedules, publishing and what screens show."],
   viewer: ["Viewer", "Can look but not change anything."],
@@ -74,9 +75,9 @@ function Access({ f, setF, opts, locked }: { f: any; setF: (f: any) => void; opt
   const flip = (k: string, on: boolean) => setF({ ...f, turned_off: on ? off.filter((x) => x !== k) : [...off, k] });
   const switches = opts.switches.filter((s) => s.permissions.some((p) => perms.has(p)));
   return <>
-    <Field label="Role"><select className="input" value={f.role} disabled={locked} onChange={(e) => setF({ ...f, role: e.target.value })}>
+    <Field label="Role"><select className="input" value={f.role} disabled={locked} onChange={(e) => setF({ ...f, role: e.target.value, ...(e.target.value === "super_admin" ? { all_sites: true } : {}) })}>
       {opts.roles.map((r) => <option key={r} value={r}>{roleName(r)}: {ROLE_INFO[r]?.[1]}</option>)}</select></Field>
-    {opts.can_all_sites && <label className="check"><input type="checkbox" disabled={locked} checked={f.all_sites} onChange={(e) => setF({ ...f, all_sites: e.target.checked })} />Every site, including sites added later</label>}
+    {f.role === "super_admin" ? <p className="muted">Super admins always have every site.</p> : opts.can_all_sites && <label className="check"><input type="checkbox" disabled={locked} checked={f.all_sites} onChange={(e) => setF({ ...f, all_sites: e.target.checked })} />Every site, including sites added later</label>}
     {!f.all_sites && <Field label="Sites"><div className="check-list">{opts.sites.map((s) => <label key={s.id} className="check"><input type="checkbox" disabled={locked} checked={f.site_ids.includes(s.id)} onChange={(e) => setF({ ...f, site_ids: e.target.checked ? [...f.site_ids, s.id] : f.site_ids.filter((x: number) => x !== s.id) })} />{s.name}</label>)}</div></Field>}
     {(switches.length > 0 || opts.features.length > 0) && <Field label="What they can use" hint="Untick anything this person shouldn't have, whatever their role allows.">
       <div className="check-list cols">
@@ -109,7 +110,7 @@ function InviteModal({ opts, onClose, onDone }: { opts: Options; onClose: () => 
 function UserModal({ u, opts, self, onClose, onSaved }: { u: any; opts: Options; self: boolean; onClose: () => void; onSaved: () => void }) {
   const run = useAction();
   const [f, setF] = useState<any>({ ...u, password: "", turned_off: u.turned_off || [] });
-  const locked = self && u.role !== "admin";  // people other than admins can't change their own access
+  const locked = self && u.role !== "super_admin";  // only super admins change their own access
   const save = () => run(() => u.id
     ? patch(`/users/${u.id}`, { display_name: f.display_name, email: f.email || null, is_active: f.is_active, ...(f.password ? { password: f.password } : {}),
       ...(locked ? {} : { role: f.role, all_sites: f.all_sites, site_ids: f.site_ids, turned_off: f.turned_off }) })
@@ -120,7 +121,7 @@ function UserModal({ u, opts, self, onClose, onSaved }: { u: any; opts: Options;
       <div className="row"><Field label="Name"><input className="input" value={f.display_name || ""} onChange={(e) => setF({ ...f, display_name: e.target.value })} /></Field>
         <Field label="Email (optional)"><input className="input" type="email" value={f.email || ""} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field></div>
       <Field label={u.id ? "New password (leave empty to keep)" : "Password"} hint="At least 10 characters with upper and lower case letters and a number. They'll be asked to choose their own."><input className="input" type="password" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
-      {locked && <p className="muted">Ask an administrator to change your own role, sites or features.</p>}
+      {locked && <p className="muted">Ask a super admin to change your own role, sites or features.</p>}
       <Access f={f} setF={setF} opts={opts} locked={locked} />
       {u.id ? <label className="check"><input type="checkbox" checked={f.is_active} onChange={(e) => setF({ ...f, is_active: e.target.checked })} />Can sign in</label>
         : <label className="check"><input type="checkbox" checked={f.must_change_password} onChange={(e) => setF({ ...f, must_change_password: e.target.checked })} />Ask for a new password at first sign-in</label>}

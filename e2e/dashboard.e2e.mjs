@@ -372,6 +372,42 @@ try {
     await dash.locator("tr", { hasText: "casey@example.com" }).locator(".badge", { hasText: /^active$/ }).waitFor();
   });
 
+  const roleSelect = (scope) => scope.locator("label.field", { has: scope.page().locator("span", { hasText: /^Role$/ }) }).locator("select");
+  await check("a super admin invites an admin for a site, who can then add people but not admins", async () => {
+    await dash.goto(BASE + "/users");
+    await dash.getByRole("button", { name: "Invite by email" }).click();
+    const modal = dash.getByRole("dialog", { name: "Invite someone by email" });
+    await modal.getByLabel("Email address").waitFor();
+    const roles = await roleSelect(modal).locator("option").evaluateAll((os) => os.map((o) => o.value));
+    assert.deepEqual(roles.slice(0, 2), ["super_admin", "admin"]);
+    await modal.getByLabel("Email address").fill("ari@example.com");
+    await modal.getByLabel("Name (optional)").fill("Ari");
+    await roleSelect(modal).selectOption("admin");
+    await modal.getByRole("button", { name: "Send invite" }).click();
+    const shown = dash.getByRole("dialog", { name: /Ari has been added/ });
+    const temp = (await shown.locator(".code-box").innerText()).trim();
+    await shown.getByRole("button", { name: "Done" }).click();
+    await dash.locator("tr", { hasText: "ari@example.com" }).getByText("Admin", { exact: true }).waitFor();
+
+    const ctx = await browser.newContext();
+    const p = await ctx.newPage();
+    await p.goto(BASE + "/");
+    await p.getByLabel("Username").fill("ari@example.com");
+    await p.locator("input[type=password]").first().fill(temp);
+    await p.getByRole("button", { name: "Sign in", exact: true }).click();
+    await p.getByLabel("New password", { exact: true }).fill("AriOwnPass123");
+    await p.getByLabel("New password again").fill("AriOwnPass123");
+    await p.getByRole("button", { name: "Save and continue" }).click();
+    await p.getByText("Welcome, Ari. Choose your password").waitFor({ state: "detached" });
+    await p.goto(BASE + "/users");
+    await p.getByRole("button", { name: "Invite by email" }).click();
+    await p.getByRole("dialog", { name: "Invite someone by email" }).getByLabel("Email address").waitFor();
+    const theirs = await roleSelect(p.getByRole("dialog", { name: "Invite someone by email" }))
+      .locator("option").evaluateAll((os) => os.map((o) => o.value));
+    assert.deepEqual(theirs, ["site_admin", "editor", "viewer"]);
+    await ctx.close();
+  });
+
   await check("the QR tool previews a code for a link", async () => {
     await dash.goto(BASE + "/qr");
     await dash.getByLabel("Web address").fill("https://example.com/menu");

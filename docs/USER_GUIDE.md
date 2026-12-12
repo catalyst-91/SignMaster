@@ -546,7 +546,13 @@ temporary password is shown to you once, to pass on yourself.
 
 Roles:
 
-- **Admin**: everything, including server settings, integrations and every site.
+- **Super admin**: everything at every site, and the only role that can add, change or remove
+  admins and other super admins. Whoever sets up the server is a super admin, and when you
+  update, every existing admin becomes a super admin so nobody loses access. The last active
+  super admin can't be removed or demoted.
+- **Admin**: everything at the sites they're given, including server settings and integrations.
+  An admin sees only those sites' screens and content, manages the site admins, editors and
+  viewers there, and can't add admins or change their own access.
 - **Site admin**: runs their own sites: content, schedules, screens, approvals, and the people
   at those sites. A site admin only sees and adds people at their own sites, can't make anyone an
   admin, and can't give anyone something that's turned off for themselves.

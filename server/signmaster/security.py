@@ -91,7 +91,11 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
 # screens and managing the people at those sites. Server settings and integrations stay with admins.
 ROLE_PERMISSIONS["site_admin"] = ROLE_PERMISSIONS["editor"] | {
     "content.approve", "players.manage", "players.pair", "users.manage"}
-ROLE_PERMISSIONS = {k: ROLE_PERMISSIONS[k] for k in ("admin", "site_admin", "editor", "viewer")}
+# A super admin has everything at every site and is the only one who adds, changes or removes
+# admins and other super admins. An admin has everything too, but only at the sites they are given.
+ROLE_PERMISSIONS["super_admin"] = set(ALL_PERMISSIONS)
+ROLE_PERMISSIONS = {k: ROLE_PERMISSIONS[k] for k in ("super_admin", "admin", "site_admin", "editor", "viewer")}
+ADMIN_ROLES = frozenset({"super_admin", "admin"})
 
 ROLES = tuple(ROLE_PERMISSIONS)
 
