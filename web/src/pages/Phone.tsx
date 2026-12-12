@@ -7,7 +7,7 @@ import CastPanel, { type CastStatus, spaced } from "../CastPanel";
 /** Phone app: the urgent things only. Every button calls the same API as the full dashboard. */
 
 type Summary = {
-  can: { broadcast: boolean; commands: boolean; reboot: boolean; switches: boolean; approve: boolean };
+  can: { broadcast: boolean; commands: boolean; reboot: boolean; switches: boolean; approve: boolean; upload: boolean; schedule: boolean };
   players: { total: number; online: number; attention: { id: string; name: string; site: string | null; online: boolean; last_seen: string | null; problems: string[]; has_screenshot: boolean; screenshot_at: string | null }[] };
   broadcasts: { id: number; title: string; message: string; level: string; created_at: string }[];
   presets: { key: string; title: string; level: string; message: string; style: any }[];
@@ -48,6 +48,7 @@ export default function Phone() {
   const [sheet, setSheet] = useState<null | { preset?: Summary["presets"][number] }>(null);
   const [showSheet, setShowSheet] = useState(false);
   const [castSheet, setCastSheet] = useState<string | null>(null);
+  const [uploadSheet, setUploadSheet] = useState(false);
   const [casts, setCasts] = useState<CastStatus[]>([]);
   const loadCasts = useCallback(() => get<CastStatus[]>("/cast/screens").then(setCasts).catch(() => undefined), []);
   useEffect(() => { loadCasts(); }, [loadCasts]);
@@ -82,6 +83,8 @@ export default function Phone() {
       </section>)}
 
       {s.can.commands && s.screens.length > 0 && <button className="ph-btn wide ph-show" onClick={() => setShowSheet(true)}>Show something now</button>}
+
+      {s.can.upload && (s.can.commands || s.can.schedule) && s.screens.length > 0 && <button className="ph-btn wide ph-show" onClick={() => setUploadSheet(true)}>Put photos or files on screens</button>}
 
       {s.can.commands && s.screens.length > 0 && <section className="ph-card">
         <h2>Guest screen sharing</h2>
@@ -122,6 +125,7 @@ export default function Phone() {
       <p className="ph-foot"><Link to="/">Open the full dashboard</Link></p>
       {note && <div className="ph-toast" role="status">{note}</div>}
       {castSheet !== null && <CastSheet s={s} start={castSheet} onClose={() => { setCastSheet(null); loadCasts(); }} onChange={loadCasts} />}
+      {uploadSheet && <UploadSheet s={s} onClose={() => setUploadSheet(false)} onDone={(msg) => { setUploadSheet(false); say(msg); load(); }} />}
       {showSheet && <ShowSheet s={s} onClose={() => setShowSheet(false)} onSend={async (body) => { if (await act(() => post("/players/show-now", body), `Showing ${body.name}`)) setShowSheet(false); }} />}
       {sheet && <BroadcastSheet s={s} start={sheet.preset} onClose={() => setSheet(null)} onSent={async (body) => { if (await act(() => post("/broadcasts", body), "Emergency message sent")) setSheet(null); }} />}
     </div>
@@ -259,6 +263,146 @@ function CastSheet({ s, start, onClose, onChange }: { s: Summary; start: string;
       </> : <>
         <CastPanel playerId={id} canControl={s.can.commands} onChange={onChange} compact />
         {!start && <button className="ph-link back" onClick={() => setId("")}>Choose a different screen</button>}
+      </>}
+    </div>
+  </div>;
+}
+
+const PHONE_ACCEPT = "image/*,video/*,.webp,.pdf,.ppt,.pptx,.pps,.ppsx,.odp";
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+type Pick = { key: number; file: File; preview: string | null; pct: number; id?: number; ready?: boolean; error?: string };
+
+/** Upload from the phone, then show it now or schedule it, on whichever screens are chosen. */
+function UploadSheet({ s, onClose, onDone }: { s: Summary; onClose: () => void; onDone: (msg: string) => void }) {
+  const [picks, setPicks] = useState<Pick[]>([]);
+  const [action, setAction] = useState<"show_now" | "schedule">(s.can.commands ? "show_now" : "schedule");
+  const [screens, setScreens] = useState<string[]>([]);
+  const [everyScreen, setEveryScreen] = useState(false);
+  const [mins, setMins] = useState(30);
+  const [secs, setSecs] = useState(10);
+  const [name, setName] = useState("");
+  const today = new Date().toLocaleDateString("en-CA");
+  const [start, setStart] = useState(today);
+  const [end, setEnd] = useState("");
+  const [allDay, setAllDay] = useState(true);
+  const [from, setFrom] = useState("09:00");
+  const [to, setTo] = useState("17:00");
+  const [days, setDays] = useState("0123456");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const keyRef = useRef(0);
+  const live = useRef(true);
+  const previews = useRef<string[]>([]);
+  useEffect(() => () => { live.current = false; previews.current.forEach((u) => URL.revokeObjectURL(u)); }, []);
+
+  const patchPick = (key: number, x: Partial<Pick>) => setPicks((ps) => ps.map((p) => (p.key === key ? { ...p, ...x } : p)));
+  const send = (p: Pick) => new Promise<void>((resolve) => {
+    const fd = new FormData();
+    fd.append("files", p.file);
+    fd.append("page_seconds", String(secs));
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/v1/media");
+    xhr.upload.onprogress = (e) => patchPick(p.key, { pct: e.loaded / e.total });
+    xhr.onload = async () => {
+      let body: any = null;
+      try { body = JSON.parse(xhr.responseText); } catch { /* shown below */ }
+      if (xhr.status >= 300 || !body?.[0]?.id) {
+        patchPick(p.key, { error: body?.[0]?.error || (typeof body?.detail === "string" ? body.detail : `Upload failed (${xhr.status})`) });
+        return resolve();
+      }
+      const id = body[0].id;
+      patchPick(p.key, { id, pct: 1 });
+      // Videos are converted and PDFs or slides turned into pictures, so wait until the file is ready.
+      for (let i = 0; i < 600 && live.current; i++) {
+        const m = await get<any>(`/media/${id}`).catch(() => null);
+        if (m?.status === "ready") { patchPick(p.key, { ready: true }); break; }
+        if (m?.status === "error") { patchPick(p.key, { error: m.error || "Couldn't be processed" }); break; }
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+      resolve();
+    };
+    xhr.onerror = () => { patchPick(p.key, { error: "No connection to the server" }); resolve(); };
+    xhr.send(fd);
+  });
+  const add = (files: FileList | null) => {
+    const list = Array.from(files || []).map((file) => ({ key: keyRef.current++, file, pct: 0, preview: file.type.startsWith("image/") ? URL.createObjectURL(file) : null }));
+    list.forEach((p) => p.preview && previews.current.push(p.preview));
+    setPicks((ps) => [...ps, ...list]);
+    (async () => { for (const p of list) await send(p); })();
+  };
+
+  const kept = picks.filter((p) => !p.error);
+  const waiting = kept.some((p) => !p.ready);
+  const several = kept.length > 1 || kept.some((p) => /\.(pdf|pptx?|ppsx?|pptm|odp)$/i.test(p.file.name));
+  const toggleScreen = (id: string) => setScreens((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]));
+  const target = everyScreen ? s.screens.length : screens.length;
+  const go = async () => {
+    setBusy(true); setErr("");
+    try {
+      const body: any = { media_ids: kept.map((p) => p.id), name: name.trim(), seconds: secs, action, player_ids: everyScreen ? [] : screens, all_players: everyScreen };
+      if (action === "show_now") body.minutes = mins;
+      else Object.assign(body, { start_date: start || today, end_date: end || null, days_of_week: days, ...(allDay ? {} : { start_time: from, end_time: to }) });
+      const r = await post<any>("/phone/publish", body);
+      const where = `${target} ${target === 1 ? "screen" : "screens"}`;
+      onDone(action === "show_now" ? `Showing ${r.name} on ${where} for ${mins >= 60 ? `${mins / 60} hour${mins > 60 ? "s" : ""}` : `${mins} minutes`}` : `${r.name} is on the schedule for ${where}`);
+    } catch (e: any) { setErr(e.message || String(e)); }
+    setBusy(false);
+  };
+
+  return <div className="ph-sheet-bg" onClick={onClose}>
+    <div className="ph-sheet" role="dialog" aria-modal="true" aria-label="Put photos or files on screens" onClick={(e) => e.stopPropagation()}>
+      <div className="ph-sheet-head"><b>Put photos or files on screens</b><button className="ph-link" onClick={onClose}>Cancel</button></div>
+      <div className="ph-btns">
+        <label className="ph-btn ph-pick">Take a photo or video<input type="file" accept="image/*,video/*" capture="environment" hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} /></label>
+        <label className="ph-btn ph-pick">Choose files<input type="file" multiple accept={PHONE_ACCEPT} hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} /></label>
+      </div>
+      {picks.length === 0 && <p className="ph-muted">Photos, videos, PDFs and PowerPoint files. Choose as many as you like; they upload while you pick the screens.</p>}
+      {picks.length > 0 && <ul className="ph-uploads">{picks.map((p) => <li key={p.key}>
+        {p.preview ? <img src={p.preview} alt="" /> : <span className="ph-thumb" aria-hidden />}
+        <div><b>{p.file.name}</b><span className={p.error ? "ph-err" : "ph-muted"}>{p.error || (p.ready ? "Ready" : p.id ? "Getting it ready…" : `Uploading ${Math.round(p.pct * 100)}%`)}</span>
+          {!p.ready && !p.error && <span className="ph-bar"><span style={{ width: `${Math.round((p.id ? 1 : p.pct) * 100)}%` }} /></span>}</div>
+        <button className="ph-link" aria-label={`Remove ${p.file.name}`} onClick={() => setPicks((ps) => ps.filter((x) => x.key !== p.key))}>Remove</button>
+      </li>)}</ul>}
+
+      {kept.length > 0 && <>
+        {s.can.commands && s.can.schedule && <div className="ph-chips" role="group" aria-label="When">
+          <button className={action === "show_now" ? "on" : ""} aria-pressed={action === "show_now"} onClick={() => setAction("show_now")}>Show now</button>
+          <button className={action === "schedule" ? "on" : ""} aria-pressed={action === "schedule"} onClick={() => setAction("schedule")}>Add to the schedule</button>
+        </div>}
+
+        <fieldset className="ph-field ph-screens"><legend>Which screens</legend>
+          <label className="ph-check"><input type="checkbox" checked={everyScreen} onChange={(e) => setEveryScreen(e.target.checked)} /> Every screen</label>
+          {!everyScreen && <>
+            {s.sites.length > 1 && <div className="ph-chips">{s.sites.map((x) => { const ids = s.screens.filter((y) => y.site_id === x.id).map((y) => y.id); return ids.length ? <button key={x.id} onClick={() => setScreens((xs) => [...new Set([...xs, ...ids])])}>All at {x.name}</button> : null; })}</div>}
+            {s.screens.map((x) => <label key={x.id} className="ph-check"><input type="checkbox" checked={screens.includes(x.id)} onChange={() => toggleScreen(x.id)} /> {x.name}</label>)}
+          </>}
+        </fieldset>
+
+        {several && <>
+          <label className="ph-field">Name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Shown in the dashboard" /></label>
+          <label className="ph-field">Seconds for each picture, page or slide<input type="number" inputMode="numeric" min={1} max={3600} value={secs} onChange={(e) => setSecs(Math.max(1, Number(e.target.value) || 1))} /></label>
+        </>}
+
+        {action === "show_now" ? <>
+          <div className="ph-field">For how long<div className="ph-chips" role="group" aria-label="For how long">{[[15, "15 min"], [30, "30 min"], [60, "1 hour"], [120, "2 hours"], [480, "All day"]].map(([m, l]) => <button key={m} className={mins === m ? "on" : ""} aria-pressed={mins === m} onClick={() => setMins(m as number)}>{l}</button>)}</div></div>
+          <p className="ph-muted">Then the screens go back to their schedule by themselves.</p>
+        </> : <>
+          <div className="ph-two">
+            <label className="ph-field">From<input type="date" value={start} min={today} onChange={(e) => setStart(e.target.value)} /></label>
+            <label className="ph-field">Until (optional)<input type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></label>
+          </div>
+          <div className="ph-field">Days<div className="ph-chips" role="group" aria-label="Days">{DAYS.map((d, i) => { const on = days.includes(String(i)); return <button key={d} className={on ? "on" : ""} aria-pressed={on} onClick={() => { const n = on ? days.replace(String(i), "") : [...days, String(i)].sort().join(""); if (n) setDays(n); }}>{d}</button>; })}</div></div>
+          <label className="ph-check"><input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> All day</label>
+          {!allDay && <div className="ph-two">
+            <label className="ph-field">Start<input type="time" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+            <label className="ph-field">End<input type="time" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+          </div>}
+        </>}
+
+        {err && <p className="ph-err" role="alert">{err}</p>}
+        <button className="ph-btn primary wide" disabled={busy || waiting || !target} onClick={go}>
+          {waiting ? "Waiting for the upload…" : !target ? "Choose at least one screen" : busy ? "Sending…" : action === "show_now" ? `Show it on ${target} ${target === 1 ? "screen" : "screens"}` : `Schedule it on ${target} ${target === 1 ? "screen" : "screens"}`}
+        </button>
       </>}
     </div>
   </div>;

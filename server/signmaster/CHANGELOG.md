@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Put photos and files on screens from your phone.** In the phone view, take a photo or video or
+  choose files (photos, videos, PDFs, PowerPoint). They upload while you tick the screens, then
+  **Show now** for a set time or **Add to the schedule** with dates, days and hours. Several files,
+  or a PDF or presentation, play as one playlist.
 - **PowerPoint and PDF uploads.** Upload PPTX, PPT, PPS, PPSX or ODP presentations and PDFs to
   the Media library. Each slide or page becomes an image, and a playlist named after the file
   shows them in order (10 seconds each; change it before uploading, or turn the playlist off).

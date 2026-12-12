@@ -311,6 +311,19 @@ Android. Each button needs the same permission as in the dashboard, so a viewer 
 send messages. Use HTTPS so the phone's connection is encrypted, and two-factor sign-in for
 anyone who can send emergency messages.
 
+### Put photos and files on screens from your phone
+
+Tap **Put photos or files on screens**, then **Take a photo or video** or **Choose files** (photos,
+videos, PDFs and PowerPoint files, as many as you like). They upload while you tick the screens
+they should go on. Then either:
+
+- **Show now** for 15 minutes up to all day, after which the screens go back to their schedule; or
+- **Add to the schedule** from a date, optionally until a date, on chosen days and hours.
+
+Several files, or a PDF or presentation, play as one playlist, each picture, page or slide for the
+seconds you set; videos play to the end. Everything also lands in the Media library. If uploads
+need approval, **Show now** waits until they're approved; a scheduled upload plays once it is.
+
 ## Wayfinding: arrows that point the right way
 
 Arrows on a directions screen depend on where the screen is and which way it faces. Signmaster

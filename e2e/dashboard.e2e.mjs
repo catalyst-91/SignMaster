@@ -316,6 +316,28 @@ try {
     await phoneCtx.close();
   });
 
+  await check("on a phone, two photos upload, become a playlist and show now on the chosen screen, then stop", async () => {
+    const phoneCtx = await browser.newContext(devices["iPhone 13"]);
+    const phone = await phoneCtx.newPage();
+    await phone.goto(BASE + "/m");
+    await phone.getByLabel("Username").fill(ADMIN.user);
+    await phone.locator("input[type=password]").first().fill(ADMIN.pass);
+    await phone.getByRole("button", { name: "Sign in", exact: true }).click();
+    await phone.getByRole("button", { name: "Put photos or files on screens" }).click();
+    const sheet = phone.getByRole("dialog", { name: "Put photos or files on screens" });
+    await sheet.locator("input[type=file][multiple]").setInputFiles([pngFile("phone-1.jpg", "200,60,90"), pngFile("phone-2.jpg", "60,90,200")]);
+    await sheet.getByText("Ready", { exact: true }).nth(1).waitFor({ timeout: 30000 });
+    await sheet.getByRole("checkbox", { name: "Lobby screen" }).check();
+    await sheet.getByLabel("Name").fill("E2E phone photos");
+    await phone.screenshot({ path: join(root, "e2e", "last-phone-upload.png") });
+    await sheet.getByRole("button", { name: "Show it on 1 screen" }).click();
+    await phone.locator(".ph-showing", { hasText: "E2E phone photos" }).waitFor({ timeout: 15000 });
+    await screen.getByText("Today's menu").first().waitFor({ state: "detached", timeout: 20000 });
+    await phone.locator(".ph-showing", { hasText: "E2E phone photos" }).getByRole("button", { name: "Stop and go back to the schedule" }).click();
+    await screen.getByText("Today's menu").first().waitFor({ timeout: 20000 });
+    await phoneCtx.close();
+  });
+
   await check("the QR tool previews a code for a link", async () => {
     await dash.goto(BASE + "/qr");
     await dash.getByLabel("Web address").fill("https://example.com/menu");
