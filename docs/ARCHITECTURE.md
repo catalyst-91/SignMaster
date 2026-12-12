@@ -35,7 +35,9 @@
 - **Manifests** (`manifest.py`): everything a player needs, with content hashes. A deployment
   publishes a manifest; players fetch it with ETags.
 - **Media** (`media_processing.py`): uploads are hashed, probed and thumbnailed with ffmpeg;
-  PDF pages become images with poppler.
+  PDF pages become images with poppler, and presentations are converted to PDF first with
+  LibreOffice (`documents.py`). WebP stays WebP; players that don't list `webp` in their
+  `image_formats` capability get the `compat` PNG, JPEG or GIF copy instead.
 - **Data sources** (`datasources.py`, `integrations.py`): fetched on the server on a timer and
   cached, so players never hold third-party credentials.
 - **Health** (`health.py`): turns heartbeat telemetry into alerts that open and close by

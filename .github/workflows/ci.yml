@@ -9,7 +9,7 @@ jobs:
         with: { python-version: "3.12" }
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg poppler-utils
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg poppler-utils && sudo apt-get install -y --no-install-recommends libreoffice-impress
       - name: Player
         working-directory: player
         run: npm ci && npm run typecheck && npm test && npm run build
@@ -103,6 +103,7 @@ jobs:
           kill -0 $pid && echo "player still running after 15 s"
           kill $pid || true
       - name: Install the server with install-macos.sh
+        env: { SIGNMASTER_SKIP_LIBREOFFICE: "1" }  # a large download the CI checks don't need
         run: ./packaging/macos/install-macos.sh
       - name: The server answers, sets up and survives a restart
         run: |

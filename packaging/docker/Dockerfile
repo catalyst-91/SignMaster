@@ -16,6 +16,7 @@ FROM python:3.12-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 SIGNMASTER_IN_DOCKER=1 \
     SIGNMASTER_DATA_DIR=/data SIGNMASTER_PORT=8080
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg poppler-utils tini \
+       libreoffice-impress fonts-dejavu-core fonts-liberation2 fonts-crosextra-carlito fonts-crosextra-caladea \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --home /data signmaster
 WORKDIR /app

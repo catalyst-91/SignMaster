@@ -81,9 +81,10 @@ def _qr_svg(data: str) -> str:
 
 
 class _Collector:
-    def __init__(self, db: Session, require_approval: bool):
+    def __init__(self, db: Session, require_approval: bool, webp: bool = True):
         self.db = db
         self.require_approval = require_approval
+        self.webp = webp  # False for players that said they can't decode WebP: they get the compat copy
         self.playlists: dict[int, dict] = {}
         self.layouts: dict[int, dict] = {}
         self.media: dict[int, dict] = {}
@@ -119,6 +120,8 @@ class _Collector:
         if not self._approved(m, "media"):
             return False
         variant = next((v for v in m.variants if v.profile == "playback"), None)
+        if not self.webp:
+            variant = next((v for v in m.variants if v.profile == "compat"), variant)
         entry = {
             "id": m.id, "name": m.name, "kind": m.kind,
             "mime": variant.mime if variant else m.mime,
@@ -243,9 +246,15 @@ def resolve_fallback(db: Session, player: Player) -> dict[str, Any] | None:
     return None
 
 
+def player_decodes_webp(player: Player) -> bool:
+    """Players from this version on report the image formats they decode. Older ones don't say,
+    so they get a PNG or JPEG copy of each WebP to be safe."""
+    return "webp" in ((player.capabilities or {}).get("image_formats") or [])
+
+
 def build_manifest(db: Session, player: Player) -> dict[str, Any]:
     require_approval = bool(get_setting(db, "require_approval"))
-    col = _Collector(db, require_approval)
+    col = _Collector(db, require_approval, webp=player_decodes_webp(player))
     tz = player_timezone(db, player)
 
     rules = []

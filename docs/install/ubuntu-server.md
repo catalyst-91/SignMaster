@@ -18,7 +18,7 @@ tar xzf signmaster-server-linux.tar.gz && cd signmaster
 sudo ./packaging/linux/install-ubuntu.sh
 ```
 
-The script installs Python, ffmpeg and poppler, creates the `signmaster` user, installs the
+The script installs Python, ffmpeg, poppler and LibreOffice Impress (for PowerPoint uploads), creates the `signmaster` user, installs the
 server into `/opt/signmaster`, prepares the database, and starts the service. If `ufw` is active,
 it opens TCP 8080 and UDP 8089.
 

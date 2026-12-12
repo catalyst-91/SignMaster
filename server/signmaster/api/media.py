@@ -52,7 +52,7 @@ def _check_quota(db: Session, incoming: int) -> None:
 
 
 def ingest_file(db: Session, actor: Actor, tmp: Path, name: str, content_type: str | None, folder_id: int | None,
-                tags: list[str], require_approval: bool) -> tuple[MediaAsset, bool]:
+                tags: list[str], require_approval: bool, document: dict[str, Any] | None = None) -> tuple[MediaAsset, bool]:
     """Store an uploaded temp file content-addressed and create (or reuse) its asset. Returns (asset, duplicate)."""
     rel, sha, size = store_upload(tmp, name)
     dup = db.scalar(select(MediaAsset).where(MediaAsset.sha256 == sha, trash.alive(MediaAsset)).limit(1))
@@ -61,6 +61,7 @@ def ingest_file(db: Session, actor: Actor, tmp: Path, name: str, content_type: s
     kind, mime = classify(name, content_type)
     asset = MediaAsset(name=Path(name).stem, original_name=name, kind=kind, mime=mime, path=rel, size=size,
                        sha256=sha, folder_id=folder_id, tags=tags,
+                       meta={"document": document} if document and kind in ("pdf", "presentation") else {},
                        approval_status="pending" if require_approval and not actor.can("content.approve") else "approved",
                        created_by=actor.user.id if actor.user else None)
     db.add(asset)
@@ -74,9 +75,13 @@ def ingest_file(db: Session, actor: Actor, tmp: Path, name: str, content_type: s
 
 @router.post("/media", status_code=201)
 async def upload_media(files: list[UploadFile] = File(...), folder_id: int | None = Form(None),
-                       tags: str = Form(""), actor: Actor = Depends(require("media.write")),
+                       tags: str = Form(""), page_seconds: int = Form(10, ge=1, le=3600),
+                       make_playlist: bool = Form(True), actor: Actor = Depends(require("media.write")),
                        db: Session = Depends(get_db)):
-    """Upload one or more files. Identical content (same SHA-256) is detected and reused."""
+    """Upload one or more files. Identical content (same SHA-256) is detected and reused.
+
+    PDFs and presentations (PowerPoint, OpenDocument) are turned into one image per page or slide in
+    the background and, unless make_playlist is false, a playlist showing each for page_seconds."""
     results = []
     require_approval = bool(get_setting(db, "require_approval"))
     for f in files:
@@ -91,7 +96,8 @@ async def upload_media(files: list[UploadFile] = File(...), folder_id: int | Non
             tmp.unlink(missing_ok=True)
             raise
         asset, dup = ingest_file(db, actor, tmp, name, f.content_type, folder_id,
-                                 [t.strip() for t in tags.split(",") if t.strip()], require_approval)
+                                 [t.strip() for t in tags.split(",") if t.strip()], require_approval,
+                                 document={"page_seconds": page_seconds, "make_playlist": make_playlist})
         results.append({**ser_media(asset), "duplicate": dup})
     db.commit()
     return results
@@ -176,8 +182,10 @@ async def replace_media(asset_id: int, file: UploadFile = File(...), actor: Acto
     m = get_or_404(db, MediaAsset, asset_id, "Media")
     name = Path(file.filename or m.original_name).name
     kind, mime = classify(name, file.content_type)
-    if kind != m.kind:
+    documents = ("pdf", "presentation")
+    if kind != m.kind and not (kind in documents and m.kind in documents):
         raise HTTPException(422, f"Replacement must be the same kind ({m.kind})")
+    m.kind = kind
     tmp, _ = await _save_upload(file)
     rel, sha, size = store_upload(tmp, name)
     m.version += 1
@@ -197,6 +205,14 @@ def approve_media(asset_id: int, approved: bool = True, actor: Actor = Depends(r
     m = get_or_404(db, MediaAsset, asset_id, "Media")
     m.approval_status = "approved" if approved else "rejected"
     m.approved_by = actor.user.id if actor.user else None
+    # Pages made from a PDF or presentation, and their playlist, follow the decision on the file.
+    for page_id in (m.meta or {}).get("page_ids") or []:
+        page = db.get(MediaAsset, page_id)
+        if page is not None:
+            page.approval_status, page.approved_by = m.approval_status, m.approved_by
+    pl = db.get(Playlist, (m.meta or {}).get("playlist_id") or 0)
+    if pl is not None:
+        pl.approval_status = m.approval_status
     audit(db, actor, "media.approve" if approved else "media.reject", "media", m.id)
     db.commit()
     content_changed(db)
@@ -281,62 +297,79 @@ def _image_size(path: Path) -> tuple[int, int] | None:
 
 def _pdf_to_pngs(pdf: Path, long_edge: int = 1920, max_pages: int = 50) -> list[Path]:
     """Rasterise PDF pages with pdftoppm (poppler). Returns [] when poppler is unavailable."""
-    import shutil
-    import subprocess
-    tool = get_settings().tool("pdftoppm") or shutil.which("pdftoppm")
-    if not tool:
-        return []
-    prefix = new_tmp_path()
-    try:
-        subprocess.run([tool, "-png", "-scale-to", str(long_edge), "-l", str(max_pages), str(pdf), str(prefix)],
-                       check=True, capture_output=True, timeout=300)
-    except (subprocess.SubprocessError, OSError):
-        return []
-    return sorted(prefix.parent.glob(prefix.name + "-*.png"))
+    from ..documents import pdf_to_pngs
+    return pdf_to_pngs(pdf, long_edge, max_pages)
+
+
+DESIGN_EXT = {".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif", ".mp4"}
 
 
 @router.post("/import/design", status_code=201)
-async def import_design(file: UploadFile = File(...), name: str = Form(""), make_playlist: bool = Form(True),
+async def import_design(files: list[UploadFile] = File(default=[]), file: UploadFile | None = File(None),
+                        name: str = Form(""), make_playlist: bool = Form(True),
                         page_seconds: int = Form(10), actor: Actor = Depends(require("content.write")),
                         db: Session = Depends(get_db)):
-    """Import a design exported from Canva (or any editor) as PNG, JPEG, SVG, PDF or MP4.
-    Each page becomes a full-bleed Studio layout; multi-page designs also get a playlist."""
-    fname = Path(file.filename or "design").name
-    ext = Path(fname).suffix.lower()
-    if ext not in {".png", ".jpg", ".jpeg", ".svg", ".pdf", ".mp4", ".webp"}:
-        raise HTTPException(422, "Export the design as PNG, JPEG, SVG, PDF or MP4")
-    tmp, size = await _save_upload(file)
-    _check_quota(db, size)
-    base = name or Path(fname).stem
+    """Import designs exported from Canva (or any editor), PowerPoint decks and PDFs.
+
+    Choose one file or several: images (PNG, JPEG, WebP, GIF, SVG), MP4 video, PDF or a presentation
+    (PPTX, PPT, PPS, PPSX, ODP). Every image, page and slide becomes a full-bleed Studio layout, in the
+    order chosen; when there's more than one, they also become one playlist."""
+    import shutil
+
+    from ..documents import DOCUMENT_EXT, DocumentError, to_page_images
+
+    uploads = list(files) + ([file] if file is not None else [])
+    if not uploads:
+        raise HTTPException(422, "Choose at least one file to import")
+    names = [Path(u.filename or "design").name for u in uploads]
+    for fname in names:
+        if Path(fname).suffix.lower() not in DESIGN_EXT | DOCUMENT_EXT:
+            raise HTTPException(422, f"{fname}: import images (PNG, JPEG, WebP, GIF, SVG), MP4, PDF or PowerPoint files")
+    base = name or Path(names[0]).stem
     pages: list[tuple[Path, str]] = []
-    if ext == ".pdf":
-        pngs = _pdf_to_pngs(tmp)
-        if not pngs:
-            tmp.unlink(missing_ok=True)
-            raise HTTPException(422, "PDF import needs poppler (pdftoppm) on the server. Export the design as PNG or MP4 instead.")
-        tmp.unlink(missing_ok=True)
-        pages = [(p, f"{base} page {i + 1}.png") for i, p in enumerate(pngs)]
-    else:
-        pages = [(tmp, fname)]
-    require_approval = bool(get_setting(db, "require_approval"))
-    layouts = []
-    for i, (path, pname) in enumerate(pages):
-        dims = _image_size(path) if ext != ".mp4" and ext != ".svg" else None
-        asset, _ = ingest_file(db, actor, path, pname, None, None, ["imported"], require_approval)
-        w, h = dims or (asset.width or 1920, asset.height or 1080)
-        scale = 1920 / max(w, h)
-        W, H = max(64, round(w * scale)), max(64, round(h * scale))
-        el_type = "video" if asset.kind == "video" else "image"
-        doc = {"version": 1, "background": {"color": "#000000"}, "elements": [{
-            "id": "imported", "type": el_type, "name": pname, "x": 0, "y": 0, "w": W, "h": H, "rotation": 0, "opacity": 1,
-            "locked": True, "hidden": False, "style": {}, "props": {"media_id": asset.id, "fit": "contain"},
-            "animation": {"in": "none", "out": "none"}, "timeline": {"start_ms": 0, "end_ms": None}}]}
-        lay = Layout(name=base if len(pages) == 1 else f"{base} page {i + 1}", width=W, height=H,
-                     duration_ms=max(1, page_seconds) * 1000, document=doc,
-                     approval_status="pending" if require_approval and not actor.can("content.approve") else "approved")
-        db.add(lay)
-        db.flush()
-        layouts.append(lay)
+    cleanup: list[Path] = []
+    try:
+        for up, fname in zip(uploads, names):
+            ext = Path(fname).suffix.lower()
+            tmp, size = await _save_upload(up)
+            cleanup.append(tmp)
+            _check_quota(db, size)
+            if ext in DOCUMENT_EXT:
+                try:
+                    pngs, work = to_page_images(tmp, ext)
+                except DocumentError as exc:
+                    raise HTTPException(422, f"{fname}: {exc}") from exc
+                cleanup.append(work)
+                word = "page" if ext == ".pdf" else "slide"
+                pages += [(p, f"{Path(fname).stem} {word} {i + 1}.png") for i, p in enumerate(pngs)]
+            else:
+                pages.append((tmp, fname))
+        require_approval = bool(get_setting(db, "require_approval"))
+        layouts = []
+        for i, (path, pname) in enumerate(pages):
+            ext = Path(pname).suffix.lower()
+            dims = _image_size(path) if ext not in (".mp4", ".svg") else None
+            asset, _ = ingest_file(db, actor, path, pname, None, None, ["imported"], require_approval)
+            w, h = dims or (asset.width or 1920, asset.height or 1080)
+            scale = 1920 / max(w, h)
+            W, H = max(64, round(w * scale)), max(64, round(h * scale))
+            el_type = "video" if asset.kind == "video" else "image"
+            doc = {"version": 1, "background": {"color": "#000000"}, "elements": [{
+                "id": "imported", "type": el_type, "name": pname, "x": 0, "y": 0, "w": W, "h": H, "rotation": 0, "opacity": 1,
+                "locked": True, "hidden": False, "style": {}, "props": {"media_id": asset.id, "fit": "contain"},
+                "animation": {"in": "none", "out": "none"}, "timeline": {"start_ms": 0, "end_ms": None}}]}
+            lay = Layout(name=base if len(pages) == 1 else f"{base} {i + 1}" if len(uploads) > 1 else f"{base} page {i + 1}",
+                         width=W, height=H, duration_ms=max(1, page_seconds) * 1000, document=doc,
+                         approval_status="pending" if require_approval and not actor.can("content.approve") else "approved")
+            db.add(lay)
+            db.flush()
+            layouts.append(lay)
+    finally:
+        for c in cleanup:
+            if c.is_dir():
+                shutil.rmtree(c, ignore_errors=True)
+            else:
+                c.unlink(missing_ok=True)
     playlist_id = None
     if make_playlist and len(layouts) > 1:
         pl = Playlist(name=base, approval_status=layouts[0].approval_status)
@@ -346,10 +379,18 @@ async def import_design(file: UploadFile = File(...), name: str = Form(""), make
             db.add(PlaylistItem(playlist_id=pl.id, position=i, item_type="layout", layout_id=lay.id,
                                 duration_ms=lay.duration_ms, transition="fade", fit="contain"))
         playlist_id = pl.id
-    audit(db, actor, "design.import", "layout", layouts[0].id if layouts else None, {"file": fname, "pages": len(layouts)})
+    audit(db, actor, "design.import", "layout", layouts[0].id if layouts else None,
+          {"files": names, "pages": len(layouts)})
     db.commit()
     content_changed(db)
     return {"layout_ids": [lay.id for lay in layouts], "playlist_id": playlist_id, "pages": len(layouts)}
+
+
+@router.get("/import/formats")
+def import_formats(actor: Actor = Depends(require("media.read"))):
+    """Which document conversions this server can do, so the dashboard can say so before an upload."""
+    from ..documents import tools_available
+    return tools_available()
 
 
 _COLOR = r"^#[0-9a-fA-F]{6}$"

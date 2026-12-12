@@ -24,7 +24,7 @@ from ..deps import client_ip, current_device
 from .. import fleet, health
 from ..emergency import active_broadcasts_for
 from ..events import hub
-from ..manifest import latest_deployment, publish_player
+from ..manifest import latest_deployment, player_decodes_webp, publish_player
 from ..models import (
     Alert, DataSource, Deployment, DeviceCommand, MediaAsset, MediaVariant, PlaybackEvent, Player, PlayerLog,
 )
@@ -148,7 +148,10 @@ def heartbeat(body: HeartbeatIn, request: Request, player: Player = Depends(curr
     if body.os_version:
         player.os_version = body.os_version
     if body.capabilities:
+        was_webp = player_decodes_webp(player)
         player.capabilities = body.capabilities
+        if player_decodes_webp(player) != was_webp and get_setting(db, "auto_publish"):
+            publish_player(db, player, note="player image formats changed")  # WebP or its fallback copy
     if body.manifest_version and body.manifest_version != player.active_manifest_version and body.deployment_status == "active":
         player.active_manifest_version = body.manifest_version
         dep = db.scalar(select(Deployment).where(Deployment.player_id == player.id,

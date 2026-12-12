@@ -34,6 +34,8 @@ if ! command -v brew >/dev/null; then
 fi
 command -v brew >/dev/null || { echo "Install Homebrew first (https://brew.sh), then run this again."; exit 1; }
 brew install python@3.12 ffmpeg poppler
+# LibreOffice turns PowerPoint slides into images. Set SIGNMASTER_SKIP_LIBREOFFICE=1 if you only upload PDFs.
+[ "${SIGNMASTER_SKIP_LIBREOFFICE:-}" = 1 ] || brew list --cask libreoffice >/dev/null 2>&1 || brew install --cask libreoffice || echo "LibreOffice wasn't installed, so PowerPoint uploads won't convert. PDFs still work."
 BREW=$(brew --prefix)
 PY="$BREW/opt/python@3.12/bin/python3.12"
 [ -x "$PY" ] || { echo "Python 3.12 from Homebrew wasn't found at $PY."; exit 1; }
