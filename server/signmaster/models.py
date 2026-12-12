@@ -133,6 +133,10 @@ class User(Base):
     all_sites: Mapped[bool] = mapped_column(Boolean, default=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
+    # an emailed temporary password stops working after this; cleared once they choose their own
+    temp_password_expires_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
+    # parts of SIGNMASTER turned off for this person: USER_SWITCHES keys and optional feature names
+    turned_off: Mapped[list | None] = mapped_column(JSON, nullable=True)
     failed_logins: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
     mfa_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)  # encrypted TOTP secret

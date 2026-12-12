@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { PasswordGate } from "./pages/PasswordGate";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { connectEvents, get, post, setUnauthorizedHandler, useApi, useEvents } from "./api";
 import { AuthCtx, Me } from "./auth";
@@ -102,7 +103,7 @@ const NAV: { group: string; items: { to: string; label: string; perm?: string; f
     { to: "/history", label: "Change history", feature: "history" }, { to: "/qr", label: "QR codes" }, { to: "/trash", label: "Recently deleted" }] },
   { group: "Respond", items: [{ to: "/emergency", label: "Emergency messages" }] },
   { group: "Deliver", items: [{ to: "/deployments", label: "Deployments" }, { to: "/reports", label: "Reports" }, { to: "/insights", label: "Insights", feature: "insights" }] },
-  { group: "Administer", items: [{ to: "/users", label: "Users", perm: "users.manage" }, { to: "/notifications", label: "Notifications", perm: "system.manage" },
+  { group: "Administer", items: [{ to: "/users", label: "People", perm: "users.manage" }, { to: "/notifications", label: "Notifications", perm: "system.manage" },
     { to: "/alert-routes", label: "Alert routing", perm: "system.manage", feature: "alert_routing" }, { to: "/integrations", label: "Integrations", perm: "integrations.manage" },
     { to: "/settings", label: "Settings" }, { to: "/system", label: "System", perm: "system.manage" }] },
 ];
@@ -120,6 +121,7 @@ export default function App() {
   if (loc.pathname === "/cast") return <CastGuest />;
   if (me === undefined) return null;
   if (me === null) return <Login onLogin={refresh} />;
+  if (me.user.must_change_password && me.kind !== "apikey") return <PasswordGate name={me.user.display_name || me.user.username} onDone={refresh} onLogout={logout} />;
   if (me.mfa_enrol_required) return <MfaGate onDone={refresh} onLogout={logout} />;
   if (loc.pathname === "/m" || loc.pathname.startsWith("/m/")) {
     return <AuthCtx.Provider value={{ me, can, logout, refresh }}><Phone /></AuthCtx.Provider>;

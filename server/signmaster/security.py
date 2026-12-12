@@ -87,8 +87,39 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
     },
     "viewer": {"players.read", "media.read", "content.read", "schedules.read", "reports.read", "monitoring.read"},
 }
+# A site admin runs their own sites: everything an editor does, plus approving content, setting up
+# screens and managing the people at those sites. Server settings and integrations stay with admins.
+ROLE_PERMISSIONS["site_admin"] = ROLE_PERMISSIONS["editor"] | {
+    "content.approve", "players.manage", "players.pair", "users.manage"}
+ROLE_PERMISSIONS = {k: ROLE_PERMISSIONS[k] for k in ("admin", "site_admin", "editor", "viewer")}
 
 ROLES = tuple(ROLE_PERMISSIONS)
+
+# Parts of SIGNMASTER that can be turned off for one person, whatever their role allows.
+# key -> (label, permissions it takes away)
+USER_SWITCHES: dict[str, tuple[str, frozenset[str]]] = {
+    "uploads": ("Upload and change media", frozenset({"media.write"})),
+    "designs": ("Create and edit designs and playlists", frozenset({"content.write"})),
+    "schedules": ("Change schedules", frozenset({"schedules.write"})),
+    "show_now": ("Show now, emergency messages and screen commands", frozenset({"display.control"})),
+    "publish": ("Publish to screens", frozenset({"deploy.publish"})),
+    "approve": ("Approve content", frozenset({"content.approve"})),
+    "screens": ("Add, set up and restart screens", frozenset({"players.manage", "players.pair"})),
+    "people": ("Manage people", frozenset({"users.manage"})),
+    "reports": ("Reports", frozenset({"reports.read"})),
+}
+
+
+def denied_permissions(turned_off: list[str] | None) -> set[str]:
+    out: set[str] = set()
+    for key in turned_off or []:
+        if key in USER_SWITCHES:
+            out |= USER_SWITCHES[key][1]
+    return out
+
+
+def effective_permissions(role: str, turned_off: list[str] | None = None) -> set[str]:
+    return ROLE_PERMISSIONS.get(role, set()) - denied_permissions(turned_off)
 
 
 def role_has(role: str, permission: str) -> bool:

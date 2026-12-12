@@ -338,6 +338,40 @@ try {
     await phoneCtx.close();
   });
 
+  await check("an invited person signs in with the temporary password, must choose their own, and can't upload when that's turned off", async () => {
+    await dash.goto(BASE + "/users");
+    await dash.getByRole("button", { name: "Invite by email" }).click();
+    const modal = dash.getByRole("dialog", { name: "Invite someone by email" });
+    await modal.getByLabel("Email address").fill("casey@example.com");
+    await modal.getByLabel("Name (optional)").fill("Casey");
+    await modal.getByRole("checkbox", { name: "Upload and change media" }).uncheck();
+    await modal.getByRole("button", { name: "Send invite" }).click();
+    // No email server in this test, so the temporary password is shown to pass on.
+    const shown = dash.getByRole("dialog", { name: /Casey has been added/ });
+    const temp = (await shown.locator(".code-box").innerText()).trim();
+    assert.equal(temp.length, 12);
+    await shown.getByRole("button", { name: "Done" }).click();
+    await dash.locator("tr", { hasText: "casey@example.com" }).locator(".badge", { hasText: /^invited$/ }).waitFor();
+
+    const ctx = await browser.newContext();
+    const p = await ctx.newPage();
+    await p.goto(BASE + "/");
+    await p.getByLabel("Username").fill("casey@example.com");
+    await p.locator("input[type=password]").first().fill(temp);
+    await p.getByRole("button", { name: "Sign in", exact: true }).click();
+    await p.getByText("Welcome, Casey. Choose your password").waitFor();
+    await p.getByLabel("New password", { exact: true }).fill("CaseysOwnPass1");
+    await p.getByLabel("New password again").fill("CaseysOwnPass1");
+    await p.getByRole("button", { name: "Save and continue" }).click();
+    await p.getByText("Welcome, Casey. Choose your password").waitFor({ state: "detached" });
+    await p.goto(BASE + "/media");
+    await p.getByRole("heading", { name: "Media library" }).waitFor();
+    assert.equal(await p.getByRole("button", { name: "Upload files" }).count(), 0);
+    await ctx.close();
+    await dash.reload();
+    await dash.locator("tr", { hasText: "casey@example.com" }).locator(".badge", { hasText: /^active$/ }).waitFor();
+  });
+
   await check("the QR tool previews a code for a link", async () => {
     await dash.goto(BASE + "/qr");
     await dash.getByLabel("Web address").fill("https://example.com/menu");

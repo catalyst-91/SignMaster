@@ -32,7 +32,9 @@ def ser_user(u: User) -> dict[str, Any]:
     return {"id": u.id, "username": u.username, "display_name": u.display_name, "email": u.email, "role": u.role,
             "is_active": u.is_active, "all_sites": u.all_sites, "site_ids": [a.site_id for a in u.site_access],
             "must_change_password": u.must_change_password, "created_at": iso(u.created_at),
-            "last_login_at": iso(u.last_login_at), "mfa_enabled": bool(u.mfa_secret), "sso": bool(u.sso_subject), "locked": bool(u.locked_until and u.locked_until > datetime.now(timezone.utc))}
+            "last_login_at": iso(u.last_login_at), "mfa_enabled": bool(u.mfa_secret), "sso": bool(u.sso_subject), "locked": bool(u.locked_until and u.locked_until > datetime.now(timezone.utc)),
+            "turned_off": list(u.turned_off or []), "invite_pending": bool(u.must_change_password and u.temp_password_expires_at),
+            "invite_expires_at": iso(u.temp_password_expires_at) if u.must_change_password else None}
 
 
 def player_online(p: Player) -> bool:

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Invite people by email.** Under **People**, enter someone's email, role and sites. They're
+  emailed their username and a random temporary password, which works for 7 days and must be
+  changed at their first sign-in (the dashboard and server now both insist on it).
+  **Resend invite** sends a fresh one.
+- **Site admins.** A new role that runs its own sites, including adding and managing the people
+  there, without server-wide settings.
+- **Turn features off per person.** Untick uploads, schedules, show now, approvals, screen setup,
+  reports or any optional feature for one person, whatever their role allows.
 - **Put photos and files on screens from your phone.** In the phone view, take a photo or video or
   choose files (photos, videos, PDFs, PowerPoint). They upload while you tick the screens, then
   **Show now** for a set time or **Add to the schedule** with dates, days and hours. Several files,
